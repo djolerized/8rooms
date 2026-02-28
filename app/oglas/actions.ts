@@ -36,7 +36,7 @@ export async function markAsSold(listingId: number): Promise<{ error?: string }>
 
 // ─── Obriši oglas ─────────────────────────────────────────────────────────────
 
-export async function deleteListing(listingId: number, slug: string): Promise<{ error?: string }> {
+export async function deleteListing(listingId: number): Promise<{ error?: string }> {
   const supabase = createClient()
   const {
     data: { user },

@@ -7,11 +7,10 @@ import { markAsSold, deleteListing } from '@/app/oglas/actions'
 
 interface OwnerActionsProps {
   listingId: number
-  listingSlug: string
   isSold: boolean
 }
 
-export default function OwnerActions({ listingId, listingSlug, isSold }: OwnerActionsProps) {
+export default function OwnerActions({ listingId, isSold }: OwnerActionsProps) {
   const [pendingSold, startSold] = useTransition()
   const [pendingDelete, startDelete] = useTransition()
 
@@ -27,7 +26,7 @@ export default function OwnerActions({ listingId, listingSlug, isSold }: OwnerAc
   const handleDelete = () => {
     if (!confirm('Da li ste sigurni da želite da obrišete oglas? Ova akcija je nepovratna.')) return
     startDelete(async () => {
-      const result = await deleteListing(listingId, listingSlug)
+      const result = await deleteListing(listingId)
       if (result?.error) alert(result.error)
     })
   }

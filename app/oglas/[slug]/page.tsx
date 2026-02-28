@@ -680,7 +680,6 @@ export default async function OglasPage({ params }: { params: { slug: string } }
             {isOwner && (
               <OwnerActions
                 listingId={listing.id}
-                listingSlug={listing.slug}
                 isSold={isSold}
               />
             )}
