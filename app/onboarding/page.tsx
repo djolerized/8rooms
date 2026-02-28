@@ -28,6 +28,7 @@ export default function OnboardingPage() {
   const { supabase } = useSupabase()
   const router = useRouter()
 
+  const [authChecking, setAuthChecking] = useState(true)
   const [step, setStep] = useState<1 | 2>(1)
   const [accountType, setAccountType] = useState<AccountType | null>(null)
   const [cities, setCities] = useState<City[]>([])
@@ -51,9 +52,15 @@ export default function OnboardingPage() {
     address: '',
   })
 
+  // Proveravamo sesiju bez provere email_confirmed_at — korisnici bez potvrđenog
+  // emaila su dozvoljeni da završe onboarding.
   useEffect(() => {
     supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) router.push('/prijava')
+      if (!user) {
+        router.push('/prijava')
+      } else {
+        setAuthChecking(false)
+      }
     })
   }, [supabase, router])
 
@@ -168,6 +175,8 @@ export default function OnboardingPage() {
       setLoading(false)
     }
   }
+
+  if (authChecking) return null
 
   // --- Korak 1: Izbor tipa naloga ---
   if (step === 1) {

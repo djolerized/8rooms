@@ -57,7 +57,8 @@ export async function middleware(request: NextRequest) {
   const isProtected = PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
   const isExempt = ONBOARDING_EXEMPT.some((route) => pathname.startsWith(route));
 
-  // Ako je korisnik ulogovan i pristupa zaštićenoj ruti, proveri onboarding
+  // Ako je korisnik ulogovan i pristupa zaštićenoj ruti, proveri onboarding.
+  // Namerno NE proveravamo email_confirmed_at — platforma radi i bez potvrde emaila.
   if (user && isProtected && !isExempt) {
     const { data: profile } = await supabase
       .from('profiles')
@@ -65,7 +66,8 @@ export async function middleware(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    if (profile && !profile.onboarding_completed) {
+    // Preusmeri ako profil još ne postoji ILI onboarding nije završen.
+    if (!profile || !profile.onboarding_completed) {
       const url = request.nextUrl.clone();
       url.pathname = '/onboarding';
       return NextResponse.redirect(url);

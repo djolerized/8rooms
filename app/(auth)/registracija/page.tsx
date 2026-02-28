@@ -2,11 +2,13 @@
 
 import { useState, FormEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, CheckCircle } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 export default function RegistracijaPage() {
   const { supabase } = useSupabase()
+  const router = useRouter()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -45,7 +47,7 @@ export default function RegistracijaPage() {
 
     setLoading(true)
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
@@ -59,6 +61,14 @@ export default function RegistracijaPage() {
         } else {
           setServerError('Došlo je do greške. Pokušajte ponovo.')
         }
+        return
+      }
+
+      // Kada je email verifikacija isključena, Supabase odmah vraća sesiju.
+      // U tom slučaju korisnik je već prijavljen — preusmeriti direktno na onboarding.
+      if (data.session) {
+        router.push('/onboarding')
+        router.refresh()
         return
       }
 
