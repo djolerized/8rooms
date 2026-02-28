@@ -137,39 +137,51 @@ export default function OnboardingPage() {
       }
 
       if (accountType === 'individual') {
-        const { error } = await supabase.from('profiles').upsert({
-          id: user.id,
-          display_name: individual.displayName.trim(),
-          phone: individual.phone.trim() || null,
-          city_id: individual.cityId ? parseInt(individual.cityId) : null,
-          address: individual.address.trim() || null,
-          is_company: false,
-          onboarding_completed: true,
-        })
-        if (error) throw error
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            display_name: individual.displayName.trim(),
+            phone: individual.phone.trim() || null,
+            city_id: individual.cityId ? parseInt(individual.cityId) : null,
+            address: individual.address.trim() || null,
+            is_company: false,
+            onboarding_completed: true,
+          })
+          .eq('id', user.id)
+        if (error) {
+          console.error('[Onboarding] profiles UPDATE error:', error)
+          throw error
+        }
       } else {
-        const { error: profileError } = await supabase.from('profiles').upsert({
-          id: user.id,
-          display_name: company.contactName.trim(),
-          phone: company.phone.trim(),
-          city_id: company.cityId ? parseInt(company.cityId) : null,
-          address: company.address.trim() || null,
-          is_company: true,
-          onboarding_completed: true,
-        })
-        if (profileError) throw profileError
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({
+            display_name: company.contactName.trim(),
+            phone: company.phone.trim(),
+            city_id: company.cityId ? parseInt(company.cityId) : null,
+            address: company.address.trim() || null,
+            is_company: true,
+            onboarding_completed: true,
+          })
+          .eq('id', user.id)
+        if (profileError) {
+          console.error('[Onboarding] profiles UPDATE error:', profileError)
+          throw profileError
+        }
 
-        const { error: companyError } = await supabase.from('company_profiles').upsert({
-          user_id: user.id,
-          company_name: company.companyName.trim(),
-          pib: company.pib.trim(),
-        })
-        if (companyError) throw companyError
+        const { error: companyError } = await supabase
+          .from('company_profiles')
+          .upsert({ user_id: user.id, company_name: company.companyName.trim(), pib: company.pib.trim() })
+        if (companyError) {
+          console.error('[Onboarding] company_profiles UPSERT error:', companyError)
+          throw companyError
+        }
       }
 
       router.push('/')
       router.refresh()
-    } catch {
+    } catch (err) {
+      console.error('[Onboarding] handleSubmit greška:', err)
       setServerError('Došlo je do greške. Pokušajte ponovo.')
     } finally {
       setLoading(false)
