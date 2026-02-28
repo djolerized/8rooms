@@ -434,6 +434,13 @@ export default async function OglasPage({ params }: { params: { slug: string } }
             {/* Galerija */}
             <ImageGallery images={images} title={listing.title} />
 
+            {/* Prijavi oglas (ne vlasnik) */}
+            {!isOwner && (
+              <div className="flex justify-end">
+                <ReportModal listingId={listing.id} />
+              </div>
+            )}
+
             {/* Naslov + cena + statusi */}
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -528,12 +535,6 @@ export default async function OglasPage({ params }: { params: { slug: string } }
               </section>
             )}
 
-            {/* ── Prijavi oglas (ne vlasnik) ── */}
-            {!isOwner && (
-              <div className="pt-2 border-t border-gray-200">
-                <ReportModal listingId={listing.id} />
-              </div>
-            )}
           </div>
 
           {/* ════ Desna kolona — Sidebar ════ */}
