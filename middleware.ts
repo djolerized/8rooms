@@ -57,6 +57,14 @@ export async function middleware(request: NextRequest) {
   const isProtected = PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
   const isExempt = ONBOARDING_EXEMPT.some((route) => pathname.startsWith(route));
 
+  // Neulogovani korisnik pristupa zaštićenoj ruti — preusmeri na prijavu.
+  if (!user && isProtected) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/prijava';
+    url.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(url);
+  }
+
   // Ako je korisnik ulogovan i pristupa zaštićenoj ruti, proveri onboarding.
   // Namerno NE proveravamo email_confirmed_at — platforma radi i bez potvrde emaila.
   if (user && isProtected && !isExempt) {
