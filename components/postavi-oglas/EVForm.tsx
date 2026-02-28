@@ -22,7 +22,7 @@ type Props = {
   onEvSubcategoryChange: (val: string) => void
   brandId: string
   onBrandChange: (id: string) => void
-  motoBrands: Brand[]
+  evBrands: Brand[]
   errors: Record<string, string>
 }
 
@@ -30,7 +30,7 @@ export default function EVForm({
   attrs, onChange,
   evSubcategory, onEvSubcategoryChange,
   brandId, onBrandChange,
-  motoBrands, errors,
+  evBrands, errors,
 }: Props) {
   function set(key: string, value: unknown) {
     onChange({ ...attrs, [key]: value })
@@ -65,14 +65,14 @@ export default function EVForm({
           <select
             value={brandId}
             onChange={(e) => {
-              const selected = motoBrands.find((b) => String(b.id) === e.target.value)
+              const selected = evBrands.find((b) => String(b.id) === e.target.value)
               onBrandChange(e.target.value)
               onChange({ ...attrs, brand: selected?.name ?? '' })
             }}
             className={fieldCls(!!errors.brand)}
           >
             <option value="">Odaberite marku</option>
-            {motoBrands.map((b) => (
+            {evBrands.map((b) => (
               <option key={b.id} value={String(b.id)}>{b.name}</option>
             ))}
           </select>

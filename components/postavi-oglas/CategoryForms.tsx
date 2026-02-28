@@ -273,6 +273,15 @@ export function GumaForm({ attrs, onChange, errors }: SimpleProps) {
         </select>
       </FormField>
 
+      <FormField label="DOT oznaka" error={errors.dot}>
+        <input
+          type="text" placeholder="npr. 1823 (opciono)"
+          value={String(attrs.dot ?? '')}
+          onChange={(e) => set('dot', e.target.value)}
+          className={fieldCls(!!errors.dot)}
+        />
+      </FormField>
+
     </div>
   )
 }

@@ -49,6 +49,7 @@ type Condition = 'novo' | 'polovno_garancija' | 'polovno'
 
 type Step2Form = {
   condition:      Condition
+  title:          string
   price:          string
   currency:       'EUR' | 'RSD'
   priceOnRequest: boolean
@@ -80,6 +81,7 @@ export default function PostaviOglasPage() {
   // Step 2
   const [form, setForm] = useState<Step2Form>({
     condition:      'polovno',
+    title:          '',
     price:          '',
     currency:       'EUR',
     priceOnRequest: false,
@@ -117,9 +119,10 @@ export default function PostaviOglasPage() {
         supabase
           .from('brands')
           .select('id, name, category_id')
-          .in('category_id', [1, 3])
+          .in('category_id', [1, 2, 3])
           .eq('is_active', true)
-          .order('name'),
+          .order('sort_order', { ascending: true })
+          .order('name', { ascending: true }),
         supabase.auth.getUser(),
       ])
       if (citiesRes.data) setCities(citiesRes.data)
@@ -142,6 +145,7 @@ export default function PostaviOglasPage() {
   const popularCities = cities.filter((c) => c.is_popular)
   const otherCities   = cities.filter((c) => !c.is_popular)
   const motoBrands    = brands.filter((b) => b.category_id === 1)
+  const evBrands      = brands.filter((b) => b.category_id === 2)
   const kacigaBrands  = brands.filter((b) => b.category_id === 3)
 
   function selectCategory(cat: Category) {
@@ -164,6 +168,9 @@ export default function PostaviOglasPage() {
 
   function validateStep2() {
     const e: Record<string, string> = {}
+    const catId = selectedCategory?.id
+    if ((catId === 7 || catId === 8) && !form.title.trim())
+      e.title = 'Unesite naziv'
     if (!form.priceOnRequest) {
       if (!form.price.trim())
         e.price = 'Unesite cenu ili označite "Po dogovoru"'
@@ -325,6 +332,25 @@ export default function PostaviOglasPage() {
 
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 mt-6">
             <div className="space-y-5">
+
+              {/* Naziv (samo za Delovi i Oprema) */}
+              {(selectedCategory?.id === 7 || selectedCategory?.id === 8) && (
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Naziv <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="npr. Auspuh, GPS nosač..."
+                    value={form.title}
+                    onChange={(e) => setField('title', e.target.value)}
+                    className={inputCls('title')}
+                  />
+                  {errors.title && (
+                    <p className="text-xs text-red-500 mt-1">{errors.title}</p>
+                  )}
+                </div>
+              )}
 
               {/* Stanje */}
               <div>
@@ -503,6 +529,7 @@ export default function PostaviOglasPage() {
               brandId={brandId}
               onBrandChange={setBrandId}
               brands={motoBrands}
+              condition={form.condition}
               errors={errors}
             />
           )}
@@ -515,7 +542,7 @@ export default function PostaviOglasPage() {
               onEvSubcategoryChange={setEvSubcategory}
               brandId={brandId}
               onBrandChange={setBrandId}
-              motoBrands={motoBrands}
+              evBrands={evBrands}
               errors={errors}
             />
           )}

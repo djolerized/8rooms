@@ -20,7 +20,6 @@ const EXTRA_EQUIPMENT = [
 ]
 
 const CURRENT_YEAR = new Date().getFullYear()
-const YEARS = Array.from({ length: CURRENT_YEAR - 1969 }, (_, i) => CURRENT_YEAR - i)
 
 type Props = {
   attrs: Record<string, unknown>
@@ -28,10 +27,11 @@ type Props = {
   brandId: string
   onBrandChange: (id: string) => void
   brands: Brand[]
+  condition: string
   errors: Record<string, string>
 }
 
-export default function MotoForm({ attrs, onChange, brandId, onBrandChange, brands, errors }: Props) {
+export default function MotoForm({ attrs, onChange, brandId, onBrandChange, brands, condition, errors }: Props) {
   const { supabase } = useSupabase()
   const [models, setModels] = useState<Model[]>([])
 
@@ -100,14 +100,15 @@ export default function MotoForm({ attrs, onChange, brandId, onBrandChange, bran
 
       {/* Godište */}
       <FormField label="Godište" required error={errors.year}>
-        <select
+        <input
+          type="number"
+          min={1900}
+          max={condition === 'novo' ? CURRENT_YEAR + 1 : CURRENT_YEAR}
+          placeholder="npr. 2022"
           value={String(attrs.year ?? '')}
           onChange={(e) => set('year', e.target.value ? Number(e.target.value) : '')}
           className={fieldCls(!!errors.year)}
-        >
-          <option value="">Odaberite godište</option>
-          {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-        </select>
+        />
       </FormField>
 
       {/* Tip motocikla */}
