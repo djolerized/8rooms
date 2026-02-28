@@ -389,7 +389,27 @@ expires_at          timestamptz
 
 ---
 
-## RLS Politike (Row Level Security)
+## Logika generisanja slug-a i naslova oglasa
+
+Slug se automatski generiše pri kreiranju oglasa. Format: `{segmenti}-{hash}` gde je hash 6 nasumičnih alfanumeričkih karaktera (velika/mala slova + brojevi).
+
+| Kategorija | Format slug-a | Primer |
+|-----------|---------------|--------|
+| Motocikli | `marka-model-godina-grad-hash` | `honda-nc700x-2013-beograd-aB3cD4` |
+| Električna vozila | `marka-model-godina-grad-hash` | `zero-srf-2022-novi-sad-xY9z12` |
+| Kacige | `marka-tip-grad-hash` | `arai-integralna-beograd-aDs34f` |
+| Odeća | `marka-tip-pol-grad-hash` | `revit-jakna-zenska-sabac-aR2adc` |
+| Obuća | `marka-tip-grad-hash` | `oxford-cizme-beograd-Cv1dd2` |
+| Gume | `sirina-visina-precnik-grad-hash` | `190-70-r16-subotica-3aVad3` |
+| Delovi | `marka-naziv-grad-hash` | `bmw-auspuh-sabac-4Cvv11` |
+| Oprema | `tip-naziv-grad-hash` | `gps-navigacija-jagodina-C216yd` |
+
+**Napomene:**
+- Svi segmenti se konvertuju u lowercase, razmaci u `-`, srpska slova u latinicu (č→c, š→s, ž→z, ć→c, đ→dj)
+- Hash je 6 nasumičnih karaktera — sprečava duplicate slug-ove
+- Naslov oglasa prati istu logiku ali bez hash-a i sa razmacima: `Honda NC700X 2013 Beograd`
+
+---
 
 | Tabela | Čitanje | Pisanje |
 |--------|---------|---------|
