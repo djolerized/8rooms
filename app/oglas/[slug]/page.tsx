@@ -22,6 +22,8 @@ import {
   User,
 } from 'lucide-react'
 
+export const revalidate = 0
+
 // ─── Tipovi ────────────────────────────────────────────────────────────────────
 
 type ListingImage = { url: string; order: number; is_primary: boolean }

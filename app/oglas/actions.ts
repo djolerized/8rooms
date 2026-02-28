@@ -4,6 +4,14 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
+// ─── Revalidacija putanja nakon izmene oglasa ─────────────────────────────────
+
+export async function revalidateListingPaths(slug: string, categorySlug: string) {
+  revalidatePath('/oglas/' + slug)
+  revalidatePath('/' + categorySlug)
+  revalidatePath('/')
+}
+
 // ─── Inkrement pregleda ────────────────────────────────────────────────────────
 
 export async function incrementViews(listingId: number) {

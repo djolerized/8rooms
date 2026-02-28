@@ -21,6 +21,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
+import { revalidateListingPaths } from '@/app/oglas/actions'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
 import {
@@ -589,6 +590,7 @@ export default function UrediOglasPage() {
         if (insertErr) throw insertErr
       }
 
+      await revalidateListingPaths(listingSlug, selectedCategory!.slug)
       router.push(`/oglas/${listingSlug}`)
     } catch (err) {
       console.error(err)
