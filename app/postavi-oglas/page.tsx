@@ -175,7 +175,7 @@ export default function PostaviOglasPage() {
             <p className="text-gray-500 text-sm mt-1">Odaberite kategoriju za vaš oglas</p>
           </div>
 
-          <StepIndicator currentStep={1} />
+          <StepIndicator currentStep={1} onStepClick={() => {}} />
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8">
             {CATEGORIES.map((cat) => {
@@ -226,7 +226,10 @@ export default function PostaviOglasPage() {
           <div className="w-14 flex-shrink-0" />
         </div>
 
-        <StepIndicator currentStep={2} />
+        <StepIndicator
+          currentStep={2}
+          onStepClick={(s) => { setStep(s as 1 | 2); setErrors({}) }}
+        />
 
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 mt-6">
           <div className="space-y-5">
@@ -238,24 +241,18 @@ export default function PostaviOglasPage() {
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 {CONDITIONS.map(({ value, label }) => (
-                  <label
+                  <button
                     key={value}
-                    className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border cursor-pointer transition-colors flex-1 ${
+                    type="button"
+                    onClick={() => setField('condition', value)}
+                    className={`flex-1 px-3 py-2.5 rounded-lg border text-sm font-medium transition-colors ${
                       form.condition === value
-                        ? 'border-primary bg-primary/5'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? 'bg-primary border-primary text-white'
+                        : 'bg-white border-gray-300 text-dark hover:border-gray-400'
                     }`}
                   >
-                    <input
-                      type="radio"
-                      name="condition"
-                      value={value}
-                      checked={form.condition === value}
-                      onChange={() => setField('condition', value)}
-                      className="accent-primary flex-shrink-0"
-                    />
-                    <span className="text-sm font-medium text-dark leading-snug">{label}</span>
-                  </label>
+                    {label}
+                  </button>
                 ))}
               </div>
             </div>
@@ -375,13 +372,33 @@ export default function PostaviOglasPage() {
 
 // ─── Step indicator ────────────────────────────────────────────────────────────
 
-function StepIndicator({ currentStep }: { currentStep: number }) {
+function StepIndicator({
+  currentStep,
+  onStepClick,
+}: {
+  currentStep: number
+  onStepClick: (step: number) => void
+}) {
   return (
     <div className="flex items-center justify-center gap-0">
       {STEP_LABELS.map((label, i) => {
         const num = i + 1
         const isActive = num === currentStep
         const isDone   = num < currentStep
+        const pill = (
+          <div
+            className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+              isActive
+                ? 'bg-primary text-white'
+                : isDone
+                ? 'bg-primary/15 text-primary cursor-pointer hover:bg-primary/25'
+                : 'bg-gray-100 text-gray-400'
+            }`}
+          >
+            <span className="w-4 text-center">{num}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </div>
+        )
         return (
           <div key={num} className="flex items-center">
             {num > 1 && (
@@ -391,18 +408,13 @@ function StepIndicator({ currentStep }: { currentStep: number }) {
                 }`}
               />
             )}
-            <div
-              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-                isActive
-                  ? 'bg-primary text-white'
-                  : isDone
-                  ? 'bg-primary/15 text-primary'
-                  : 'bg-gray-100 text-gray-400'
-              }`}
-            >
-              <span className="w-4 text-center">{num}</span>
-              <span className="hidden sm:inline">{label}</span>
-            </div>
+            {isDone ? (
+              <button type="button" onClick={() => onStepClick(num)}>
+                {pill}
+              </button>
+            ) : (
+              pill
+            )}
           </div>
         )
       })}
