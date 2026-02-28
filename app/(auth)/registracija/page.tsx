@@ -47,6 +47,7 @@ export default function RegistracijaPage() {
 
     setLoading(true)
     try {
+      console.log('[registracija] signUp poziv:', { email: email.trim() })
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -55,11 +56,19 @@ export default function RegistracijaPage() {
         },
       })
 
+      console.log('[registracija] signUp rezultat:', { data, error })
+
       if (error) {
+        console.error('[registracija] signUp greška (status, message, code):', {
+          status: error.status,
+          message: error.message,
+          code: (error as { code?: string }).code,
+          name: error.name,
+        })
         if (error.message.toLowerCase().includes('already registered')) {
           setServerError('Email adresa je već registrovana.')
         } else {
-          setServerError('Došlo je do greške. Pokušajte ponovo.')
+          setServerError(`Greška: ${error.message}`)
         }
         return
       }
@@ -73,7 +82,8 @@ export default function RegistracijaPage() {
       }
 
       setSuccess(true)
-    } catch {
+    } catch (err) {
+      console.error('[registracija] Neočekivana greška:', err)
       setServerError('Došlo je do greške. Pokušajte ponovo.')
     } finally {
       setLoading(false)
