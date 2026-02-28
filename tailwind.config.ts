@@ -28,7 +28,7 @@ const config: Config = {
         info: "#3B82F6",
       },
       fontFamily: {
-        sans: ["Inter", "sans-serif"],
+        sans: ["var(--font-inter)", "sans-serif"],
       },
     },
   },

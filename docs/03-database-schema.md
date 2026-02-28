@@ -443,7 +443,34 @@ Vrednosti za `reason`:
 
 ---
 
-### `global_settings` — Globalna podešavanja sajta
+### `directory_listings` — Moto Adresar
+```sql
+id              serial PRIMARY KEY
+name            varchar(200) NOT NULL
+type            varchar(50) NOT NULL        -- vrednosti ispod
+address         varchar(200)
+city_id         integer REFERENCES cities(id)
+lat             numeric(10,7)               -- geografska širina
+lng             numeric(10,7)               -- geografska dužina
+phone           varchar(20)
+website         varchar(200)
+description     text
+logo_url        text
+is_promoted     boolean DEFAULT false       -- istaknuto na mapi
+is_active       boolean DEFAULT true
+created_at      timestamptz DEFAULT now()
+updated_at      timestamptz DEFAULT now()
+```
+
+Vrednosti za `type`:
+- `servis` — Servis motocikala
+- `prodavnica` — Prodavnica i salon
+- `skola` — Škola vožnje
+- `rental` — Iznajmljivanje motocikala
+- `oprema` — Prodavnica opreme i delova
+- `ostalo` — Ostalo
+
+---
 
 ```sql
 key         varchar(100) PRIMARY KEY

@@ -245,7 +245,34 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 
 ---
 
-### `/registracija` i `/prijava`
+### `/adresar` — Moto Adresar
+
+**Opis:** Interaktivna mapa sa servisima, prodavnicama i ostalim moto objektima u Srbiji. Samo admin dodaje unose, korisnici samo pretražuju.
+
+**Layout:**
+- Leva strana: sidebar sa filterima i listom
+- Desna strana: interaktivna mapa (Leaflet.js — open source, besplatan)
+
+**Sidebar:**
+- Filter po tipu: Svi | Servis | Prodavnica | Škola vožnje | Rental | Oprema
+- Filter po gradu (dropdown)
+- Lista rezultata sa logo, naziv, tip, grad, telefon
+- Klik na unos → centrira mapu na marker i otvara popup
+
+**Mapa:**
+- Markeri u dve boje: narandžasti za promoted, sivi za obične
+- Klik na marker → popup: logo, naziv, tip, adresa, telefon, website link
+- Promoted markeri su veći i uvek iznad ostalih (z-index)
+
+**Mobilni:**
+- Tab navigacija: Mapa | Lista
+- Mapa fullscreen, lista ispod
+
+**SEO:**
+- Title: `Moto Adresar — Servisi i prodavnice motocikala | motooglasi.rs`
+- Description: `Pronađi servis, prodavnicu ili školu vožnje za motocikle u Srbiji.`
+
+---
 
 **Registracija:**
 - Email, lozinka, potvrda lozinke

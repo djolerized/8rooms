@@ -550,6 +550,36 @@ Integracija kartičnog procesora (placeholder, zavisi od odabranog procesora)
 
 ---
 
+## FAZA 12 — Moto Adresar
+
+### TASK 12.1 — Baza i admin
+```
+Kreiraj migraciju za directory_listings tabelu (03-database-schema.md).
+Kreiraj /app/admin/adresar/page.tsx:
+- Tabela svih unosa: naziv, tip, grad, promoted (toggle), aktivan (toggle)
+- Dodaj/Uredi modal: naziv, tip (dropdown), adresa, grad, koordinate (lat/lng),
+  telefon, website, opis, logo upload
+- Toggle promoted i active
+```
+- [ ] TASK 12.1
+
+### TASK 12.2 — Frontend mapa
+```
+Instaliraj: leaflet, react-leaflet, @types/leaflet
+
+Kreiraj /app/adresar/page.tsx:
+- Leaflet mapa (dynamic import, SSR disabled)
+- Narandžasti markeri za promoted, sivi za obične
+- Popup na marker: logo, naziv, tip, adresa, telefon, website
+- Sidebar: filter po tipu i gradu, lista rezultata
+- Klik na sidebar item → focus na marker
+- Mobilni: tab navigacija Mapa/Lista
+- generateMetadata za SEO
+```
+- [ ] TASK 12.2
+
+---
+
 ## Redosled po danima (predlog)
 
 | Dan | Taskovi |
