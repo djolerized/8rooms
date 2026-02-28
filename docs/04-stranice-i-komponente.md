@@ -274,14 +274,12 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 
 ---
 
+### `/registracija` i `/prijava`
+
 **Registracija:**
-- Email, lozinka, potvrda lozinke
-- Ime i prezime
-- Telefon (opciono)
-- Grad (obavezno, dropdown)
-- Adresa (opciono)
-- Checkbox: Firma (otvara dodatna polja: naziv firme, PIB)
-- Checkbox: Prihvatam uslove korišćenja
+- Samo email i lozinka
+- Supabase šalje verification email
+- Prikazuje se poruka "Proverite email i kliknite na link za potvrdu"
 
 **Prijava:**
 - Email + lozinka
@@ -290,6 +288,45 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 
 **Zaboravljena lozinka:**
 - Unos email-a → slanje reset linka
+
+---
+
+### `/onboarding` — Onboarding proces
+*Obavezno nakon verifikacije emaila, pre bilo koje druge akcije*
+
+Korisnik koji nije završio onboarding se uvek redirectuje ovde.
+Status se prati kroz `onboarding_completed` boolean u `profiles` tabeli.
+
+**Korak 1 — Tip naloga:**
+- Dva velika dugmeta/kartice:
+  - "Fizičko lice" — ikona osobe
+  - "Firma / Pravno lice" — ikona firme
+
+**Korak 2 — Osnovni podaci:**
+
+Za fizičko lice:
+- Ime i prezime (obavezno)
+- Telefon (opciono)
+- Grad (obavezno, dropdown sa popularnim gradovima na vrhu)
+- Adresa (opciono)
+
+Za firmu:
+- Naziv firme (obavezno)
+- PIB (obavezno)
+- Ime kontakt osobe (obavezno)
+- Telefon (obavezno)
+- Grad (obavezno)
+- Adresa (opciono)
+
+**Dugme "Završi registraciju":**
+- UPDATE profiles (podaci + onboarding_completed = true)
+- Za firme: INSERT u company_profiles
+- Redirect na homepage
+
+**Middleware logika:**
+- Svaki zaštićeni route proverava `onboarding_completed`
+- Ako false → redirect na /onboarding
+- Iznimke: /onboarding, /prijava, /registracija i sve javne stranice
 
 ---
 

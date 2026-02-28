@@ -30,6 +30,7 @@ is_company      boolean DEFAULT false
 is_admin        boolean DEFAULT false
 is_banned       boolean DEFAULT false  -- admin može banovati korisnika
 custom_listing_limit integer           -- NULL = koristi globalni limit
+onboarding_completed boolean DEFAULT false  -- postavljeno na true nakon onboardinga
 created_at      timestamptz DEFAULT now()
 updated_at      timestamptz DEFAULT now()
 ```

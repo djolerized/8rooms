@@ -112,18 +112,15 @@ Kreiraj /components/layout/Footer.tsx:
 
 ## FAZA 3 — Autentifikacija
 
-### TASK 3.1 — Registracija
+### TASK 3.1 — Registracija i verifikacija emaila
 ```
 Kreiraj /app/(auth)/registracija/page.tsx:
-- Forma: email, lozinka, potvrda lozinke, ime i prezime, telefon (opciono)
-- Grad (dropdown sa popularnim gradovima na vrhu)
-- Adresa (opciono)
-- Checkbox "Firma" — prikazuje: naziv firme, PIB
-- Checkbox prihvatanja uslova
-- Supabase Auth signUp
-- Automatsko kreiranje profiles reda (trigger)
-- Redirect na /moj-nalog nakon uspešne registracije
-- Validacija svih polja
+- Forma: samo email i lozinka
+- Supabase Auth signUp sa emailRedirectTo: /onboarding
+- Nakon submita prikaži poruku "Proverite email i kliknite na link za potvrdu"
+- Link na /prijava
+
+U Supabase dashboard uključiti: Authentication → Email → Enable email confirmations
 ```
 - [ ] TASK 3.1
 
@@ -132,18 +129,37 @@ Kreiraj /app/(auth)/registracija/page.tsx:
 Kreiraj /app/(auth)/prijava/page.tsx:
 - Email + lozinka forma
 - Supabase Auth signInWithPassword
+- Ako onboarding_completed = false → redirect na /onboarding
+- Ako onboarding_completed = true → redirect na /moj-nalog
 - Link "Zaboravili ste lozinku?"
-- Redirect na prethodnu stranicu ili /moj-nalog
+- Link na /registracija
 
 Kreiraj /app/(auth)/zaboravljena-lozinka/page.tsx:
-- Email forma
-- Supabase resetPasswordForEmail
+- Email forma → Supabase resetPasswordForEmail
+- Potvrda da je email poslat
 
 Kreiraj /app/(auth)/nova-lozinka/page.tsx:
-- Nova lozinka + potvrda
-- Supabase updateUser
+- Nova lozinka + potvrda → Supabase updateUser
+- Redirect na /prijava
 ```
 - [ ] TASK 3.2
+
+### TASK 3.3 — Onboarding
+```
+Kreiraj /app/onboarding/page.tsx:
+- Korak 1: Odabir tipa — Fizičko lice ili Firma (dva velika dugmeta/kartice)
+- Korak 2 za fizičko lice: ime i prezime, telefon (opciono), grad (dropdown), adresa (opciono)
+- Korak 2 za firmu: naziv firme, PIB, ime kontakt osobe, telefon, grad, adresa (opciono)
+- Submit → UPDATE profiles (podaci + onboarding_completed = true)
+- Za firme: INSERT u company_profiles
+- Redirect na homepage
+
+Ažuriraj middleware.ts:
+- Zaštićeni routevi proveravaju onboarding_completed
+- Ako false → redirect na /onboarding
+- Iznimke: /onboarding, /prijava, /registracija, sve javne stranice
+```
+- [ ] TASK 3.3
 
 ---
 
