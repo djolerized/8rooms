@@ -5,6 +5,7 @@ import { getMessages, getLocale } from 'next-intl/server'
 import { createClient } from '@/lib/supabase/server'
 import { SupabaseProvider } from '@/components/providers/SupabaseProvider'
 import Header from '@/components/layout/Header'
+import Footer from '@/components/layout/Footer'
 import './globals.css'
 
 const inter = Inter({
@@ -39,6 +40,7 @@ export default async function RootLayout({
           <NextIntlClientProvider messages={messages}>
             <Header />
             {children}
+            <Footer />
           </NextIntlClientProvider>
         </SupabaseProvider>
       </body>
