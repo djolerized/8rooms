@@ -1,101 +1,138 @@
-import Image from "next/image";
+import type { Metadata } from 'next'
+import { createClient } from '@/lib/supabase/server'
+import type { ListingCardListing } from '@/components/listings/ListingCard'
+import ListingCard from '@/components/listings/ListingCard'
+import HeroSearch from '@/components/home/HeroSearch'
+import LatestListings from '@/components/home/LatestListings'
 
-export default function Home() {
+// ─── SEO ──────────────────────────────────────────────────────────────────────
+
+export const metadata: Metadata = {
+  title: 'motooglasi.rs — Oglasi za motocikle, opremu i delove u Srbiji',
+  description:
+    'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+}
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type RawListing = {
+  id: number
+  title: string
+  slug: string
+  price: number | null
+  price_currency: 'EUR' | 'RSD'
+  price_on_request: boolean
+  condition: 'novo' | 'polovno_garancija' | 'polovno' | null
+  promoted_until: string | null
+  promotion_type: string | null
+  created_at: string
+  category: { name: string; slug: string } | null
+  city: { name: string } | null
+  listing_images: { url: string; is_primary: boolean }[]
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function toListingCard(raw: RawListing): ListingCardListing {
+  const primaryImg =
+    raw.listing_images?.find((img) => img.is_primary) ??
+    raw.listing_images?.[0] ??
+    null
+
+  return {
+    id: raw.id,
+    title: raw.title,
+    slug: raw.slug,
+    price: raw.price,
+    price_currency: raw.price_currency,
+    price_on_request: raw.price_on_request,
+    condition: raw.condition ?? 'polovno',
+    promoted_until: raw.promoted_until,
+    promotion_type: raw.promotion_type,
+    created_at: raw.created_at,
+    category: raw.category ?? { name: '', slug: '' },
+    city: raw.city ?? { name: '' },
+    primary_image: primaryImg ? { url: primaryImg.url } : null,
+  }
+}
+
+const LISTING_SELECT = `
+  id, title, slug, price, price_currency, price_on_request,
+  condition, promoted_until, promotion_type, created_at,
+  category:categories(name, slug),
+  city:cities(name),
+  listing_images(url, is_primary)
+`
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default async function HomePage() {
+  const supabase = createClient()
+  const now = new Date().toISOString()
+
+  const [categoriesRes, citiesRes, countRes, featuredRes, latestRes] = await Promise.all([
+    supabase.from('categories').select('id, name, slug, icon').order('sort_order'),
+
+    supabase
+      .from('cities')
+      .select('id, name')
+      .eq('is_active', true)
+      .order('is_popular', { ascending: false })
+      .order('name'),
+
+    supabase
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'active'),
+
+    supabase
+      .from('listings')
+      .select(LISTING_SELECT)
+      .eq('status', 'active')
+      .eq('promotion_type', 'featured')
+      .gt('promoted_until', now)
+      .order('promoted_until', { ascending: false })
+      .limit(8),
+
+    supabase
+      .from('listings')
+      .select(LISTING_SELECT)
+      .eq('status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(8),
+  ])
+
+  const categories = categoriesRes.data ?? []
+  const cities = citiesRes.data ?? []
+  const initialCount = countRes.count ?? 0
+  const featured = ((featuredRes.data ?? []) as unknown as RawListing[]).map(toListingCard)
+  const latest = ((latestRes.data ?? []) as unknown as RawListing[]).map(toListingCard)
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <main>
+      {/* ── 1. Hero pretraga ── */}
+      <HeroSearch
+        categories={categories}
+        cities={cities}
+        initialCount={initialCount}
+      />
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-12">
+        {/* ── 2. Istaknuti oglasi (samo ako postoje) ── */}
+        {featured.length > 0 && (
+          <section>
+            <h2 className="text-2xl font-bold text-dark mb-6">Istaknuti oglasi</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {featured.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ── 3. Najnoviji oglasi ── */}
+        <LatestListings initialListings={latest} />
+      </div>
+    </main>
+  )
 }
