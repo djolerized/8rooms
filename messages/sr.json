@@ -1,0 +1,822 @@
+{
+  "meta": {
+    "home": {
+      "title": "motooglasi.rs — Oglasi za motocikle, opremu i delove u Srbiji",
+      "description": "Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste."
+    },
+    "category": {
+      "title": "{category} na prodaju | motooglasi.rs",
+      "description": "Pogledaj {count} oglasa za {categoryLower}. Kupuj i prodaj na motooglasi.rs"
+    },
+    "brand": {
+      "title": "{brand} {category} na prodaju | motooglasi.rs",
+      "description": "{count} oglasa za {brand} {categoryLower} na motooglasi.rs"
+    },
+    "listing": {
+      "title": "{title} — {price} | motooglasi.rs"
+    }
+  },
+
+  "nav": {
+    "categories": {
+      "motocikli": "Motocikli",
+      "elektricna-vozila": "El. Vozila",
+      "kacige": "Kacige",
+      "odeca": "Odeća",
+      "obuca": "Obuća",
+      "gume": "Gume",
+      "delovi": "Delovi",
+      "oprema": "Oprema"
+    },
+    "postListing": "Postavi oglas",
+    "myAccount": "Moj nalog",
+    "myListings": "Moji oglasi",
+    "messages": "Poruke",
+    "logout": "Odjava",
+    "login": "Prijava",
+    "register": "Registracija",
+    "menu": "Meni"
+  },
+
+  "footer": {
+    "about": "O nama",
+    "contact": "Kontakt",
+    "terms": "Uslovi korišćenja",
+    "privacy": "Politika privatnosti",
+    "copyright": "© {year} motooglasi.rs. Sva prava zadržana.",
+    "categories": "Kategorije"
+  },
+
+  "common": {
+    "save": "Sačuvaj",
+    "cancel": "Otkaži",
+    "delete": "Obriši",
+    "edit": "Uredi",
+    "add": "Dodaj",
+    "close": "Zatvori",
+    "confirm": "Potvrdi",
+    "yes": "Da",
+    "no": "Ne",
+    "back": "Nazad",
+    "next": "Sledeće",
+    "submit": "Pošalji",
+    "search": "Pretraži",
+    "filter": "Filtriraj",
+    "reset": "Resetuj",
+    "apply": "Primeni",
+    "loading": "Učitavanje...",
+    "error": "Došlo je do greške. Pokušajte ponovo.",
+    "success": "Uspešno sačuvano.",
+    "noResults": "Nema rezultata.",
+    "loadMore": "Učitaj više",
+    "all": "Svi",
+    "home": "Početna",
+    "price": "Cena",
+    "negotiable": "Po dogovoru",
+    "featured": "Istaknuto",
+    "new": "Novo",
+    "city": "Grad",
+    "phone": "Telefon",
+    "address": "Adresa",
+    "website": "Website",
+    "description": "Opis",
+    "currency": {
+      "rsd": "RSD",
+      "eur": "EUR"
+    },
+    "condition": {
+      "new": "Novo",
+      "usedWithWarranty": "Polovno sa garancijom",
+      "used": "Polovno"
+    },
+    "listingStatus": {
+      "active": "Aktivan",
+      "sold": "Prodat",
+      "paused": "Pauziran",
+      "expired": "Istekao",
+      "draft": "Nacrt",
+      "rejected": "Odbijen"
+    },
+    "views": "{count, plural, one {# pregled} few {# pregleda} other {# pregleda}}",
+    "postedAt": "Objavljeno",
+    "updatedAt": "Ažurirano",
+    "active": "Aktivan",
+    "inactive": "Neaktivan"
+  },
+
+  "categories": {
+    "motocikli": "Motocikli",
+    "elektricna-vozila": "Električna vozila",
+    "kacige": "Kacige",
+    "odeca": "Odeća",
+    "obuca": "Obuća",
+    "gume": "Gume",
+    "delovi": "Delovi",
+    "oprema": "Oprema"
+  },
+
+  "home": {
+    "searchPlaceholder": "Pretražite oglase (npr. Honda CB500, Arai kacigu...)",
+    "searchButton": "Pretraži",
+    "advancedFilters": "Više filtera",
+    "resetFilters": "Resetuj",
+    "searchCount": "Pretraži {count} oglasa",
+    "searchCountLoading": "Učitavanje...",
+    "featuredListings": "Istaknuti oglasi",
+    "latestListings": "Najnoviji oglasi",
+    "filters": {
+      "brand": "Marka",
+      "model": "Model",
+      "priceTo": "Cena do",
+      "city": "Grad",
+      "yearFrom": "Godište od",
+      "engineTo": "Kubikaža do",
+      "mileageTo": "Kilometraža do",
+      "allBrands": "Sve marke",
+      "allModels": "Svi modeli",
+      "allCities": "Svi gradovi",
+      "allPrices": "Sve cene",
+      "allYears": "Sva godišta",
+      "allEngines": "Sve kubikaže",
+      "allMileages": "Sve kilometraže"
+    }
+  },
+
+  "listingCard": {
+    "featured": "Istaknuto",
+    "negotiable": "Po dogovoru",
+    "condition": {
+      "new": "Novo",
+      "usedWithWarranty": "Polovno sa garancijom",
+      "used": "Polovno"
+    }
+  },
+
+  "listingList": {
+    "breadcrumb": {
+      "home": "Početna"
+    },
+    "filters": {
+      "title": "Filteri",
+      "condition": "Stanje",
+      "priceFrom": "Cena od",
+      "priceTo": "Cena do",
+      "city": "Grad",
+      "brand": "Marka",
+      "model": "Model",
+      "allConditions": "Sva stanja",
+      "allBrands": "Sve marke",
+      "allModels": "Svi modeli",
+      "allCities": "Svi gradovi",
+      "apply": "Primeni filtere",
+      "reset": "Resetuj",
+      "more": "Više filtera"
+    },
+    "sort": {
+      "label": "Sortiraj",
+      "newest": "Najnoviji",
+      "oldest": "Najstariji",
+      "priceAsc": "Cena rastuće",
+      "priceDesc": "Cena opadajuće"
+    },
+    "results": "{count, plural, one {# oglas} few {# oglasa} other {# oglasa}}",
+    "noResults": "Nema oglasa koji odgovaraju vašoj pretrazi.",
+    "pagination": {
+      "previous": "Prethodna",
+      "next": "Sledeća",
+      "page": "Strana {page} od {total}"
+    }
+  },
+
+  "listingDetail": {
+    "price": "Cena",
+    "negotiable": "Po dogovoru",
+    "condition": "Stanje",
+    "city": "Grad",
+    "postedAt": "Objavljeno",
+    "views": "Pregleda",
+    "description": "Opis",
+    "details": "Detalji oglasa",
+    "seller": "Prodavac",
+    "sendMessage": "Pošalji poruku",
+    "callSeller": "Pozovi prodavca",
+    "similarListings": "Slični oglasi",
+    "memberSince": "Član od",
+    "companyProfile": "Profil firme",
+    "ownerActions": {
+      "edit": "Uredi oglas",
+      "markSold": "Označi kao prodato",
+      "delete": "Obriši oglas",
+      "promote": "Promovišite oglas"
+    },
+    "report": {
+      "link": "Prijavi oglas",
+      "title": "Prijavite oglas",
+      "subtitle": "Pomozite nam da održimo kvalitet oglasa",
+      "reason": "Razlog prijave",
+      "reasons": {
+        "inaccurate": "Netačni podaci",
+        "sold": "Oglas je već prodat",
+        "scam": "Sumnja na prevaru",
+        "duplicate": "Više stvari na jednom oglasu",
+        "other": "Ostalo"
+      },
+      "email": "Vaš email",
+      "message": "Poruka (opciono)",
+      "messagePlaceholder": "Opišite problem detaljnije...",
+      "submit": "Pošalji prijavu",
+      "success": "Prijava je uspešno poslata. Hvala!"
+    },
+    "deleteConfirm": "Da li ste sigurni da želite da obrišete ovaj oglas? Ova akcija se ne može poništiti.",
+    "markSoldConfirm": "Da li ste sigurni da želite da označite oglas kao prodat?",
+    "loginToMessage": "Prijavite se da biste poslali poruku"
+  },
+
+  "listingForm": {
+    "title": {
+      "new": "Postavi oglas",
+      "edit": "Uredi oglas"
+    },
+    "steps": {
+      "category": "Kategorija",
+      "basic": "Osnovno",
+      "details": "Detalji",
+      "images": "Slike",
+      "preview": "Pregled"
+    },
+    "step1": {
+      "title": "Odaberite kategoriju",
+      "subtitle": "Šta prodajete?"
+    },
+    "step2": {
+      "title": "Osnovni podaci",
+      "condition": "Stanje",
+      "price": "Cena",
+      "currency": "Valuta",
+      "negotiable": "Po dogovoru",
+      "city": "Grad",
+      "description": "Opis",
+      "descriptionPlaceholder": "Opišite predmet koji prodajete. Što detaljniji opis privlači više kupaca.",
+      "descriptionHint": "Minimum 20 karaktera"
+    },
+    "step3": {
+      "title": "Detalji oglasa",
+      "brand": "Marka",
+      "model": "Model",
+      "year": "Godište",
+      "engineType": "Tip motora",
+      "engineTypes": {
+        "petrol": "Benzin",
+        "diesel": "Dizel",
+        "electric": "Električni",
+        "hybrid": "Hibrid"
+      },
+      "power": "Snaga (KS)",
+      "engineSize": "Kubikaža (cm³)",
+      "mileage": "Kilometraža",
+      "transmission": "Menjač",
+      "transmissions": {
+        "manual": "Ručni",
+        "automatic": "Automatik",
+        "semiAutomatic": "Poluautomat"
+      },
+      "registration": "Registracija",
+      "registrationTo": "Registrovano do",
+      "notRegistered": "Nije registrovan",
+      "color": "Boja",
+      "extras": "Dodatna oprema",
+      "helmetsType": "Tip kacige",
+      "helmetTypes": {
+        "full": "Integral",
+        "open": "Otvorena",
+        "flip": "Preklopna",
+        "offroad": "Off-road",
+        "half": "Polu-kacigu"
+      },
+      "size": "Veličina",
+      "gender": {
+        "label": "Pol",
+        "male": "Muški",
+        "female": "Ženski",
+        "unisex": "Unisex"
+      },
+      "clothingType": "Tip odeće",
+      "shoesType": "Tip obuće",
+      "material": "Materijal",
+      "width": "Širina",
+      "height": "Profil",
+      "diameter": "Prečnik",
+      "position": {
+        "label": "Pozicija",
+        "front": "Prednja",
+        "rear": "Zadnja",
+        "both": "Obe"
+      },
+      "evSubcategory": "Podkategorija",
+      "evSubcategories": {
+        "scooter": "Električni skuter",
+        "motorcycle": "Električni motocikl",
+        "bicycle": "Električni bicikl",
+        "moped": "Električni moped",
+        "other": "Ostalo"
+      },
+      "batteryCapacity": "Kapacitet baterije (kWh)",
+      "range": "Domet (km)",
+      "chargingTime": "Vreme punjenja (h)",
+      "chargerIncluded": "Punjač uključen",
+      "maxSpeed": "Maks. brzina (km/h)",
+      "batteryWarranty": "Garancija baterije (godine)",
+      "cycles": "Ciklusi punjenja (opciono)",
+      "compatibleBrand": "Kompatibilna marka motocikla",
+      "equipmentType": "Tip opreme",
+      "selectBrand": "Odaberite marku",
+      "selectModel": "Odaberite model",
+      "selectCity": "Odaberite grad"
+    },
+    "step4": {
+      "title": "Dodajte slike",
+      "subtitle": "Dodajte do 12 slika. Prva slika biće naslovna.",
+      "dropzone": "Prevucite slike ovde ili kliknite da odaberete",
+      "dropzoneHint": "PNG, JPG, WEBP — maks. 10MB po slici",
+      "coverImage": "Naslovna slika",
+      "setCover": "Postavi kao naslovnu",
+      "remove": "Ukloni",
+      "imageCount": "{count} / 12 slika"
+    },
+    "step5": {
+      "title": "Pregled oglasa",
+      "subtitle": "Proverite podatke pre objave.",
+      "publish": "Objavi oglas",
+      "saveChanges": "Sačuvaj izmene",
+      "publishing": "Objavljivanje...",
+      "saving": "Čuvanje..."
+    },
+    "validation": {
+      "required": "Ovo polje je obavezno",
+      "minImages": "Dodajte barem jednu sliku",
+      "maxImages": "Maksimalan broj slika je 12",
+      "pricePositive": "Cena mora biti pozitivan broj",
+      "descriptionMin": "Opis mora imati najmanje 20 karaktera"
+    }
+  },
+
+  "auth": {
+    "login": {
+      "title": "Prijava",
+      "subtitle": "Dobrodošli nazad!",
+      "email": "Email adresa",
+      "password": "Lozinka",
+      "submit": "Prijavi se",
+      "loggingIn": "Prijava...",
+      "forgotPassword": "Zaboravili ste lozinku?",
+      "noAccount": "Nemate nalog?",
+      "register": "Registrujte se",
+      "error": "Pogrešan email ili lozinka."
+    },
+    "register": {
+      "title": "Registracija",
+      "subtitle": "Kreirajte besplatan nalog",
+      "firstName": "Ime",
+      "lastName": "Prezime",
+      "email": "Email adresa",
+      "password": "Lozinka",
+      "confirmPassword": "Potvrdite lozinku",
+      "phone": "Telefon (opciono)",
+      "city": "Grad",
+      "address": "Adresa (opciono)",
+      "isCompany": "Registrujem se kao firma",
+      "companyName": "Naziv firme",
+      "pib": "PIB",
+      "terms": "Prihvatam uslove korišćenja",
+      "termsLink": "uslove korišćenja",
+      "submit": "Registruj se",
+      "registering": "Registracija...",
+      "hasAccount": "Već imate nalog?",
+      "login": "Prijavite se",
+      "success": "Nalog je kreiran! Proverite email da biste potvrdili registraciju."
+    },
+    "forgotPassword": {
+      "title": "Zaboravljena lozinka",
+      "subtitle": "Unesite email adresu i poslaćemo vam link za reset lozinke.",
+      "email": "Email adresa",
+      "submit": "Pošalji reset link",
+      "sending": "Slanje...",
+      "backToLogin": "Nazad na prijavu",
+      "success": "Email je poslat. Proverite sanduče."
+    },
+    "resetPassword": {
+      "title": "Nova lozinka",
+      "subtitle": "Unesite novu lozinku za vaš nalog.",
+      "password": "Nova lozinka",
+      "confirmPassword": "Potvrdite lozinku",
+      "submit": "Postavi lozinku",
+      "saving": "Čuvanje...",
+      "success": "Lozinka je uspešno promenjena."
+    },
+    "validation": {
+      "emailRequired": "Email adresa je obavezna",
+      "emailInvalid": "Unesite ispravnu email adresu",
+      "passwordRequired": "Lozinka je obavezna",
+      "passwordMin": "Lozinka mora imati najmanje 8 karaktera",
+      "passwordMatch": "Lozinke se ne poklapaju",
+      "firstNameRequired": "Ime je obavezno",
+      "lastNameRequired": "Prezime je obavezno",
+      "cityRequired": "Grad je obavezan",
+      "termsRequired": "Morate prihvatiti uslove korišćenja",
+      "companyNameRequired": "Naziv firme je obavezan",
+      "pibRequired": "PIB je obavezan",
+      "pibInvalid": "PIB mora imati 9 cifara"
+    }
+  },
+
+  "account": {
+    "tabs": {
+      "listings": "Moji oglasi",
+      "profile": "Profil",
+      "company": "Firma",
+      "wallet": "Wallet",
+      "settings": "Podešavanja"
+    },
+    "listings": {
+      "title": "Moji oglasi",
+      "filter": {
+        "all": "Svi",
+        "active": "Aktivni",
+        "paused": "Pauzirani",
+        "sold": "Prodati",
+        "expired": "Istekli",
+        "draft": "Nacrti"
+      },
+      "table": {
+        "listing": "Oglas",
+        "price": "Cena",
+        "status": "Status",
+        "views": "Pregledi",
+        "date": "Datum"
+      },
+      "actions": {
+        "edit": "Uredi",
+        "changeStatus": "Promeni status",
+        "promote": "Promoviši",
+        "delete": "Obriši"
+      },
+      "noListings": "Nemate objavljenih oglasa.",
+      "postFirst": "Postavite prvi oglas",
+      "deleteConfirm": "Da li ste sigurni da želite da obrišete oglas \"{title}\"?"
+    },
+    "profile": {
+      "title": "Profil",
+      "avatar": "Profilna slika",
+      "changeAvatar": "Promeni sliku",
+      "firstName": "Ime",
+      "lastName": "Prezime",
+      "email": "Email",
+      "emailHint": "Email adresa se ne može menjati.",
+      "phone": "Telefon",
+      "city": "Grad",
+      "address": "Adresa",
+      "saveProfile": "Sačuvaj profil",
+      "saving": "Čuvanje...",
+      "changePassword": "Promena lozinke",
+      "currentPassword": "Trenutna lozinka",
+      "newPassword": "Nova lozinka",
+      "confirmPassword": "Potvrdite novu lozinku",
+      "savePassword": "Promeni lozinku"
+    },
+    "company": {
+      "title": "Firma",
+      "isCompany": "Ja sam firma",
+      "isCompanyHint": "Aktiviranjem firma naloga prikazujete se kao firma na svim oglasima.",
+      "name": "Naziv firme",
+      "pib": "PIB",
+      "logo": "Logo firme",
+      "changeLogo": "Promeni logo",
+      "phone1": "Telefon 1",
+      "phone2": "Telefon 2 (opciono)",
+      "address": "Adresa",
+      "city": "Grad",
+      "workingHours": "Radno vreme",
+      "workingHoursPlaceholder": "npr. Pon-Pet 09-17h, Sub 09-13h",
+      "website": "Website",
+      "description": "Opis firme",
+      "descriptionPlaceholder": "Opišite vašu firmu, specijalizaciju, iskustvo...",
+      "save": "Sačuvaj podatke o firmi",
+      "saving": "Čuvanje..."
+    },
+    "wallet": {
+      "title": "Wallet",
+      "balance": "Stanje kredita",
+      "deposit": "Uplati kredit",
+      "history": "Istorija transakcija",
+      "table": {
+        "description": "Opis",
+        "amount": "Iznos",
+        "date": "Datum",
+        "type": "Tip"
+      },
+      "transactionType": {
+        "deposit": "Uplata",
+        "withdrawal": "Odliv",
+        "promotion": "Promocija",
+        "refund": "Povrat"
+      },
+      "noTransactions": "Nema transakcija."
+    },
+    "settings": {
+      "title": "Podešavanja",
+      "notifications": "Notifikacije",
+      "emailNotifications": "Email notifikacije za nove poruke",
+      "save": "Sačuvaj podešavanja",
+      "deleteAccount": "Brisanje naloga",
+      "deleteAccountWarning": "Brisanje naloga je trajno i ne može se poništiti. Svi vaši oglasi i poruke biće obrisani.",
+      "deleteAccountButton": "Obriši nalog",
+      "deleteAccountConfirm": "Da li ste sigurni? Svi vaši podaci i oglasi biće trajno obrisani. Unesite \"OBRISI\" za potvrdu.",
+      "deleteAccountConfirmInput": "OBRISI"
+    }
+  },
+
+  "messages": {
+    "title": "Poruke",
+    "noConversations": "Nemate poruka.",
+    "noConversationsHint": "Poruke se kreiraju kada kontaktirate prodavca na stranici oglasa.",
+    "inputPlaceholder": "Napišite poruku...",
+    "send": "Pošalji",
+    "sending": "Slanje...",
+    "regarding": "Oglas:",
+    "unread": "{count, plural, one {# nepročitana} few {# nepročitane} other {# nepročitanih}}",
+    "today": "Danas",
+    "yesterday": "Juče"
+  },
+
+  "publicProfile": {
+    "memberSince": "Član od",
+    "activeListings": "Aktivni oglasi",
+    "sendMessage": "Pošalji poruku",
+    "noListings": "Ovaj korisnik nema aktivnih oglasa.",
+    "company": {
+      "visitWebsite": "Posetite website",
+      "workingHours": "Radno vreme",
+      "allListings": "Svi oglasi firme"
+    }
+  },
+
+  "wallet": {
+    "title": "Wallet i promocije",
+    "balance": "Vaše stanje",
+    "currency": "RSD",
+    "promotionPackages": "Paketi promocija",
+    "buy": "Kupi",
+    "insufficientFunds": "Nedovoljno sredstava",
+    "duration": "{days} dana",
+    "depositTitle": "Uplata kredita",
+    "depositAmount": "Iznos (RSD)",
+    "depositSubmit": "Nastavi na plaćanje",
+    "depositHint": "Minimalni iznos uplate je 100 RSD.",
+    "promotionTypes": {
+      "featured": "Istaknuti oglas",
+      "bump": "Pomeri na vrh"
+    },
+    "promotionDescriptions": {
+      "featured7": "Vaš oglas se prikazuje u sekciji istaknutih oglasa 7 dana.",
+      "featured14": "Vaš oglas se prikazuje u sekciji istaknutih oglasa 14 dana.",
+      "featured30": "Vaš oglas se prikazuje u sekciji istaknutih oglasa 30 dana.",
+      "bump": "Vaš oglas se pomera na vrh liste."
+    }
+  },
+
+  "admin": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "listings": "Oglasi",
+      "users": "Korisnici",
+      "promotions": "Promocije",
+      "reports": "Prijave",
+      "codebooks": "Šifarnici",
+      "settings": "Podešavanja"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "stats": {
+        "totalListings": "Ukupno oglasa",
+        "newToday": "Novo danas",
+        "activeUsers": "Aktivni korisnici",
+        "monthlyRevenue": "Prihod ovog meseca"
+      },
+      "recentReports": "Poslednje prijave",
+      "viewAll": "Vidi sve"
+    },
+    "listings": {
+      "title": "Oglasi",
+      "search": "Pretraga po naslovu...",
+      "filter": {
+        "all": "Svi",
+        "active": "Aktivni",
+        "sold": "Prodati",
+        "paused": "Pauzirani",
+        "expired": "Istekli",
+        "draft": "Nacrti"
+      },
+      "table": {
+        "listing": "Oglas",
+        "seller": "Prodavac",
+        "price": "Cena",
+        "status": "Status",
+        "views": "Pregledi",
+        "date": "Datum"
+      },
+      "actions": {
+        "open": "Otvori oglas",
+        "edit": "Uredi",
+        "changeStatus": "Promeni status",
+        "customDuration": "Custom trajanje",
+        "customPromotion": "Custom promocija",
+        "delete": "Obriši"
+      },
+      "deleteConfirm": "Da li ste sigurni da želite da obrišete oglas \"{title}\"?"
+    },
+    "users": {
+      "title": "Korisnici",
+      "search": "Pretraga po imenu ili emailu...",
+      "table": {
+        "user": "Korisnik",
+        "email": "Email",
+        "type": "Tip",
+        "status": "Status",
+        "listings": "Oglasi",
+        "registered": "Registrovan"
+      },
+      "type": {
+        "individual": "Fizičko lice",
+        "company": "Firma"
+      },
+      "status": {
+        "active": "Aktivan",
+        "banned": "Banovan"
+      },
+      "actions": {
+        "viewListings": "Vidi oglase",
+        "edit": "Uredi podatke",
+        "changeType": "Promeni tip",
+        "customLimit": "Custom limit oglasa",
+        "makeAdmin": "Promoviši u admina",
+        "removeAdmin": "Oduzmi admin prava",
+        "ban": "Banuj korisnika",
+        "unban": "Odbanuj korisnika"
+      },
+      "banConfirm": "Da li ste sigurni da želite da banujete korisnika {name}?",
+      "makeAdminConfirm": "Da li ste sigurni da želite da promovišete {name} u admina?"
+    },
+    "promotions": {
+      "title": "Promocije i plaćanja",
+      "tabs": {
+        "payments": "Plaćanja",
+        "activePromotions": "Aktivne promocije"
+      },
+      "payments": {
+        "filter": {
+          "all": "Svi",
+          "pending": "Na čekanju",
+          "completed": "Završeni",
+          "failed": "Neuspešni"
+        },
+        "table": {
+          "listing": "Oglas / Korisnik",
+          "amount": "Iznos",
+          "method": "Metoda",
+          "reference": "Referenca",
+          "status": "Status",
+          "date": "Datum"
+        },
+        "method": {
+          "ips": "IPS QR",
+          "transfer": "Uplatnica",
+          "card": "Kartica"
+        },
+        "status": {
+          "pending": "Na čekanju",
+          "completed": "Završen",
+          "failed": "Neuspešan"
+        },
+        "actions": {
+          "approve": "Odobri",
+          "reject": "Odbij"
+        }
+      },
+      "activePromos": {
+        "table": {
+          "listing": "Oglas",
+          "user": "Korisnik",
+          "type": "Tip promocije",
+          "validUntil": "Važi do"
+        }
+      }
+    },
+    "reports": {
+      "title": "Prijave",
+      "filter": {
+        "all": "Sve",
+        "pending": "Na čekanju",
+        "reviewed": "Pregledane",
+        "resolved": "Rešene",
+        "dismissed": "Odbačene"
+      },
+      "table": {
+        "listing": "Oglas",
+        "email": "Email",
+        "reason": "Razlog",
+        "message": "Poruka",
+        "status": "Status",
+        "date": "Datum"
+      },
+      "status": {
+        "pending": "Na čekanju",
+        "reviewed": "Pregledana",
+        "resolved": "Rešena",
+        "dismissed": "Odbačena"
+      },
+      "actions": {
+        "openListing": "Otvori oglas",
+        "changeStatus": "Promeni status",
+        "addNote": "Dodaj napomenu"
+      },
+      "reasons": {
+        "inaccurate": "Netačni podaci",
+        "sold": "Oglas je već prodat",
+        "scam": "Sumnja na prevaru",
+        "duplicate": "Više stvari na jednom oglasu",
+        "other": "Ostalo"
+      }
+    },
+    "codebooks": {
+      "cities": {
+        "title": "Gradovi",
+        "table": {
+          "name": "Naziv",
+          "region": "Region",
+          "popular": "Popularan",
+          "active": "Aktivan"
+        },
+        "addCity": "Dodaj grad",
+        "editCity": "Uredi grad"
+      },
+      "brands": {
+        "title": "Proizvođači",
+        "table": {
+          "name": "Naziv",
+          "category": "Kategorija",
+          "active": "Aktivan",
+          "order": "Redosled"
+        },
+        "addBrand": "Dodaj proizvođača",
+        "editBrand": "Uredi proizvođača",
+        "filterByCategory": "Filter po kategoriji"
+      },
+      "models": {
+        "title": "Modeli",
+        "table": {
+          "name": "Naziv",
+          "brand": "Proizvođač",
+          "active": "Aktivan"
+        },
+        "addModel": "Dodaj model",
+        "editModel": "Uredi model",
+        "filterByBrand": "Filter po proizvođaču"
+      },
+      "promotionPackages": {
+        "title": "Paketi promocija",
+        "table": {
+          "name": "Naziv",
+          "type": "Tip",
+          "duration": "Trajanje (dani)",
+          "price": "Cena (RSD)",
+          "active": "Aktivan"
+        },
+        "addPackage": "Dodaj paket",
+        "editPackage": "Uredi paket"
+      }
+    },
+    "settings": {
+      "title": "Podešavanja platforme",
+      "listingDuration": "Trajanje oglasa (dani)",
+      "featuredDuration": "Trajanje featured promocije (dani)",
+      "listingLimit": "Default limit oglasa po korisniku",
+      "save": "Sačuvaj podešavanja",
+      "saving": "Čuvanje...",
+      "saveSuccess": "Podešavanja su uspešno sačuvana."
+    }
+  },
+
+  "validation": {
+    "required": "Ovo polje je obavezno",
+    "invalidEmail": "Unesite ispravnu email adresu",
+    "invalidPhone": "Unesite ispravan broj telefona",
+    "invalidUrl": "Unesite ispravnu URL adresu",
+    "minLength": "Minimum {min} karaktera",
+    "maxLength": "Maksimum {max} karaktera",
+    "minValue": "Minimalna vrednost je {min}",
+    "maxValue": "Maksimalna vrednost je {max}",
+    "passwordMismatch": "Lozinke se ne poklapaju",
+    "positiveNumber": "Vrednost mora biti pozitivan broj",
+    "integerNumber": "Vrednost mora biti ceo broj"
+  }
+}
