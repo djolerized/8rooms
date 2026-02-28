@@ -1,0 +1,348 @@
+'use client'
+
+import { useState, useCallback, useEffect, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { SlidersHorizontal, ChevronLeft, ChevronRight, Home } from 'lucide-react'
+import ListingCard, { type ListingCardListing } from '@/components/listings/ListingCard'
+import CategoryFilters, {
+  type FilterState,
+  INITIAL_FILTERS,
+} from '@/components/listings/CategoryFilters'
+
+const PER_PAGE = 12
+
+// ─── Tipovi ───────────────────────────────────────────────────────────────────
+
+interface CategoryPageProps {
+  categoryName: string
+  categorySlug: string
+  brandName: string | null
+  brandSlug: string | null
+  brands: { id: number; name: string; slug: string }[]
+  cities: { id: number; name: string }[]
+  initialListings: ListingCardListing[]
+  initialTotal: number
+}
+
+// ─── Sorter ───────────────────────────────────────────────────────────────────
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Najnoviji' },
+  { value: 'oldest', label: 'Najstariji' },
+  { value: 'price_asc', label: 'Cena rastuće' },
+  { value: 'price_desc', label: 'Cena opadajuće' },
+]
+
+// ─── Paginacija ───────────────────────────────────────────────────────────────
+
+function getPageNumbers(current: number, total: number): (number | '...')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const pages: (number | '...')[] = [1]
+  if (current > 3) pages.push('...')
+  for (let p = Math.max(2, current - 1); p <= Math.min(total - 1, current + 1); p++) {
+    pages.push(p)
+  }
+  if (current < total - 2) pages.push('...')
+  if (total > 1) pages.push(total)
+  return pages
+}
+
+// ─── Komponenta ───────────────────────────────────────────────────────────────
+
+export default function CategoryPage({
+  categoryName,
+  categorySlug,
+  brandName,
+  brandSlug,
+  brands,
+  cities,
+  initialListings,
+  initialTotal,
+}: CategoryPageProps) {
+  const router = useRouter()
+
+  // Filter state (pendingFilters = UI vrijednosti, appliedFilters = aktivni filteri)
+  const [pendingFilters, setPendingFilters] = useState<FilterState>(INITIAL_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState<FilterState>(INITIAL_FILTERS)
+  const [sort, setSort] = useState('newest')
+  const [page, setPage] = useState(1)
+
+  // Listings state
+  const [listings, setListings] = useState<ListingCardListing[]>(initialListings)
+  const [total, setTotal] = useState(initialTotal)
+  const [totalPages, setTotalPages] = useState(Math.ceil(initialTotal / PER_PAGE))
+  const [loading, setLoading] = useState(false)
+
+  // Drawer state (mobilni filteri)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  // Preskači inicijalni fetch (koristimo server-rendered podatke)
+  const isFirstRender = useRef(true)
+
+  const fetchListings = useCallback(
+    async (filters: FilterState, currentSort: string, currentPage: number) => {
+      setLoading(true)
+      try {
+        const params = new URLSearchParams()
+        params.set('category', categorySlug)
+        if (brandSlug) params.set('brand', brandSlug)
+        params.set('page', String(currentPage))
+        params.set('sort', currentSort)
+
+        // Dodaj ne-prazne filter vrijednosti
+        for (const [key, value] of Object.entries(filters)) {
+          if (value) params.set(key, value)
+        }
+
+        const res = await fetch(`/api/listings?${params.toString()}`)
+        const json = await res.json()
+
+        setListings(json.listings ?? [])
+        setTotal(json.total ?? 0)
+        setTotalPages(json.total_pages ?? 0)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [categorySlug, brandSlug],
+  )
+
+  // Re-fetch kada se promijene appliedFilters, sort ili page
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+    fetchListings(appliedFilters, sort, page)
+  }, [appliedFilters, sort, page, fetchListings])
+
+  // Handlers
+  function handleFilterChange(key: keyof FilterState, value: string) {
+    setPendingFilters((prev) => ({ ...prev, [key]: value }))
+  }
+
+  function handleApply() {
+    setPage(1)
+    setAppliedFilters(pendingFilters)
+    setDrawerOpen(false)
+  }
+
+  function handleReset() {
+    setPendingFilters(INITIAL_FILTERS)
+    setAppliedFilters(INITIAL_FILTERS)
+    setPage(1)
+    setDrawerOpen(false)
+  }
+
+  function handleSortChange(newSort: string) {
+    setSort(newSort)
+    setPage(1)
+  }
+
+  function handlePageChange(newPage: number) {
+    setPage(newPage)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function handleBrandNavigate(newBrandSlug: string | null) {
+    if (newBrandSlug) {
+      router.push(`/${categorySlug}/${newBrandSlug}`)
+    } else {
+      router.push(`/${categorySlug}`)
+    }
+  }
+
+  // Broj aktivnih filtera (bez brand koji je u URL-u)
+  const activeFilterCount = Object.entries(appliedFilters).filter(([, v]) => v !== '').length
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+
+      {/* ── Breadcrumb ── */}
+      <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-6">
+        <Link href="/" className="hover:text-primary flex items-center gap-1">
+          <Home size={14} />
+          <span>Početna</span>
+        </Link>
+        <span>/</span>
+        {brandName ? (
+          <>
+            <Link href={`/${categorySlug}`} className="hover:text-primary">
+              {categoryName}
+            </Link>
+            <span>/</span>
+            <span className="text-dark font-medium">{brandName}</span>
+          </>
+        ) : (
+          <span className="text-dark font-medium">{categoryName}</span>
+        )}
+      </nav>
+
+      <div className="flex gap-6 items-start">
+
+        {/* ── Sidebar filteri (desktop) ── */}
+        <aside className="hidden lg:block w-72 shrink-0 sticky top-4">
+          <CategoryFilters
+            categorySlug={categorySlug}
+            brands={brands}
+            cities={cities}
+            filters={pendingFilters}
+            selectedBrandSlug={brandSlug}
+            onFilterChange={handleFilterChange}
+            onBrandNavigate={handleBrandNavigate}
+            onApply={handleApply}
+            onReset={handleReset}
+          />
+        </aside>
+
+        {/* ── Sadržaj ── */}
+        <div className="flex-1 min-w-0">
+
+          {/* Toolbar */}
+          <div className="flex items-center gap-3 mb-4 flex-wrap">
+
+            {/* Mobilni filter dugme */}
+            <button
+              onClick={() => setDrawerOpen(true)}
+              className="lg:hidden flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+            >
+              <SlidersHorizontal size={16} />
+              Filteri
+              {activeFilterCount > 0 && (
+                <span className="bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            {/* Broj oglasa */}
+            <span className="text-sm text-gray-500 flex-1">
+              {loading ? 'Učitavanje...' : `${total.toLocaleString('sr-RS')} ${total === 1 ? 'oglas' : total < 5 ? 'oglasa' : 'oglasa'}`}
+            </span>
+
+            {/* Sorter */}
+            <select
+              value={sort}
+              onChange={(e) => handleSortChange(e.target.value)}
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary bg-white"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Naslov kategorije */}
+          <h1 className="text-2xl font-bold text-dark mb-6">
+            {brandName
+              ? `${brandName} — ${categoryName}`
+              : categoryName}
+          </h1>
+
+          {/* Grid oglasa */}
+          <div className={`relative transition-opacity duration-200 ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
+            {listings.length === 0 && !loading ? (
+              <div className="text-center py-16 text-gray-500">
+                <p className="text-lg font-medium mb-2">Nema oglasa</p>
+                <p className="text-sm">Pokušaj sa drugačijim filterima.</p>
+                {activeFilterCount > 0 && (
+                  <button
+                    onClick={handleReset}
+                    className="mt-4 text-primary text-sm hover:underline"
+                  >
+                    Resetuj filtere
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                {listings.map((listing) => (
+                  <ListingCard key={listing.id} listing={listing} />
+                ))}
+              </div>
+            )}
+
+            {/* Loading overlay */}
+            {loading && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              </div>
+            )}
+          </div>
+
+          {/* ── Paginacija ── */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-1 mt-8">
+              <button
+                onClick={() => handlePageChange(page - 1)}
+                disabled={page === 1}
+                className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                aria-label="Prethodna stranica"
+              >
+                <ChevronLeft size={18} />
+              </button>
+
+              {getPageNumbers(page, totalPages).map((p, i) =>
+                p === '...' ? (
+                  <span key={`dots-${i}`} className="px-2 text-gray-400 text-sm">
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={p}
+                    onClick={() => handlePageChange(p)}
+                    className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors ${
+                      p === page
+                        ? 'bg-primary text-white'
+                        : 'border border-gray-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ),
+              )}
+
+              <button
+                onClick={() => handlePageChange(page + 1)}
+                disabled={page === totalPages}
+                className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                aria-label="Sledeća stranica"
+              >
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ── Mobilni Drawer ── */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          {/* Overlay */}
+          <div
+            className="absolute inset-0 bg-black/50"
+            onClick={() => setDrawerOpen(false)}
+          />
+          {/* Panel */}
+          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto">
+            <CategoryFilters
+              categorySlug={categorySlug}
+              brands={brands}
+              cities={cities}
+              filters={pendingFilters}
+              selectedBrandSlug={brandSlug}
+              onFilterChange={handleFilterChange}
+              onBrandNavigate={handleBrandNavigate}
+              onApply={handleApply}
+              onReset={handleReset}
+              onClose={() => setDrawerOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

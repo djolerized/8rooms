@@ -1,0 +1,217 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import type { ListingCardListing } from '@/components/listings/ListingCard'
+import CategoryPage from '@/components/listings/CategoryPage'
+import { CATEGORIES_WITH_BRAND_PAGES } from '@/components/listings/CategoryFilters'
+
+const PER_PAGE = 12
+
+const LISTING_SELECT = `
+  id, title, slug, price, price_currency, price_on_request,
+  condition, promoted_until, promotion_type, created_at,
+  category:categories(name, slug),
+  city:cities(name),
+  listing_images(url, is_primary)
+`
+
+type RawListing = {
+  id: number
+  title: string
+  slug: string
+  price: number | null
+  price_currency: 'EUR' | 'RSD'
+  price_on_request: boolean
+  condition: 'novo' | 'polovno_garancija' | 'polovno' | null
+  promoted_until: string | null
+  promotion_type: string | null
+  created_at: string
+  category: { name: string; slug: string } | null
+  city: { name: string } | null
+  listing_images: { url: string; is_primary: boolean }[]
+}
+
+function toListingCard(raw: RawListing): ListingCardListing {
+  const primaryImg =
+    raw.listing_images?.find((img) => img.is_primary) ??
+    raw.listing_images?.[0] ??
+    null
+  return {
+    id: raw.id,
+    title: raw.title,
+    slug: raw.slug,
+    price: raw.price,
+    price_currency: raw.price_currency,
+    price_on_request: raw.price_on_request,
+    condition: raw.condition ?? 'polovno',
+    promoted_until: raw.promoted_until,
+    promotion_type: raw.promotion_type,
+    created_at: raw.created_at,
+    category: raw.category ?? { name: '', slug: '' },
+    city: raw.city ?? { name: '' },
+    primary_image: primaryImg ? { url: primaryImg.url } : null,
+  }
+}
+
+// ─── Params ───────────────────────────────────────────────────────────────────
+
+interface Params {
+  kategorija: string
+  marka: string
+}
+
+// ─── generateStaticParams ─────────────────────────────────────────────────────
+
+export async function generateStaticParams(): Promise<Params[]> {
+  try {
+    const supabase = createClient()
+
+    // Dohvati samo kategorije koje imaju URL stranice za marke
+    const { data: categories } = await supabase
+      .from('categories')
+      .select('id, slug')
+      .in('slug', CATEGORIES_WITH_BRAND_PAGES)
+
+    if (!categories?.length) return []
+
+    const categoryIds = categories.map((c) => c.id)
+    const categoryMap = Object.fromEntries(categories.map((c) => [c.id, c.slug]))
+
+    const { data: brands } = await supabase
+      .from('brands')
+      .select('slug, category_id')
+      .in('category_id', categoryIds)
+      .eq('is_active', true)
+
+    return (brands ?? []).map((b) => ({
+      kategorija: categoryMap[b.category_id],
+      marka: b.slug,
+    }))
+  } catch {
+    return []
+  }
+}
+
+// ─── generateMetadata ─────────────────────────────────────────────────────────
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Params
+}): Promise<Metadata> {
+  const supabase = createClient()
+
+  const [categoryRes, brandRes] = await Promise.all([
+    supabase.from('categories').select('id, name').eq('slug', params.kategorija).single(),
+    supabase
+      .from('brands')
+      .select('name')
+      .eq('slug', params.marka)
+      .single(),
+  ])
+
+  const category = categoryRes.data
+  const brand = brandRes.data
+
+  if (!category || !brand) {
+    return { title: 'Stranica nije pronađena | motooglasi.rs' }
+  }
+
+  const { count } = await supabase
+    .from('listings')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'active')
+    .eq('category_id', category.id)
+    .eq(
+      'brand_id',
+      (
+        await supabase
+          .from('brands')
+          .select('id')
+          .eq('category_id', category.id)
+          .eq('slug', params.marka)
+          .single()
+      ).data?.id ?? 0,
+    )
+
+  const n = count ?? 0
+
+  return {
+    title: `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`,
+    description: `${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${brand.name} ${category.name.toLowerCase()}. Pronađi polovne i nove ${brand.name} modele na motooglasi.rs`,
+  }
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default async function MarkaPage({ params }: { params: Params }) {
+  // Kategorije bez URL stranica po marki vraćaju 404
+  if (!CATEGORIES_WITH_BRAND_PAGES.includes(params.kategorija)) {
+    notFound()
+  }
+
+  const supabase = createClient()
+
+  // Dohvati kategoriju i gradove paralelno
+  const [categoryRes, citiesRes] = await Promise.all([
+    supabase
+      .from('categories')
+      .select('id, name, slug')
+      .eq('slug', params.kategorija)
+      .single(),
+    supabase
+      .from('cities')
+      .select('id, name')
+      .eq('is_active', true)
+      .order('is_popular', { ascending: false })
+      .order('name'),
+  ])
+
+  const category = categoryRes.data
+  if (!category) notFound()
+
+  // Dohvati konkretnu marku za ovu kategoriju
+  const { data: brand } = await supabase
+    .from('brands')
+    .select('id, name, slug')
+    .eq('category_id', category.id)
+    .eq('slug', params.marka)
+    .single()
+
+  if (!brand) notFound()
+
+  // Dohvati marke za filter dropdown (za kategoriju)
+  const { data: categoryBrands } = await supabase
+    .from('brands')
+    .select('id, name, slug')
+    .eq('category_id', category.id)
+    .eq('is_active', true)
+    .order('name')
+
+  // Dohvati početne listinge filtrirane po kategoriji i marki
+  const { data: listingsData, count } = await supabase
+    .from('listings')
+    .select(LISTING_SELECT, { count: 'exact' })
+    .eq('status', 'active')
+    .eq('category_id', category.id)
+    .eq('brand_id', brand.id)
+    .order('created_at', { ascending: false })
+    .range(0, PER_PAGE - 1)
+
+  const rawListings = (listingsData ?? []) as unknown as RawListing[]
+  const initialListings = rawListings.map(toListingCard)
+  const initialTotal = count ?? 0
+
+  return (
+    <CategoryPage
+      categoryName={category.name}
+      categorySlug={category.slug}
+      brandName={brand.name}
+      brandSlug={brand.slug}
+      brands={categoryBrands ?? []}
+      cities={citiesRes.data ?? []}
+      initialListings={initialListings}
+      initialTotal={initialTotal}
+    />
+  )
+}

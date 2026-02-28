@@ -1,0 +1,178 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import type { ListingCardListing } from '@/components/listings/ListingCard'
+
+export const dynamic = 'force-dynamic'
+
+const PER_PAGE = 12
+
+const LISTING_SELECT = `
+  id, title, slug, price, price_currency, price_on_request,
+  condition, promoted_until, promotion_type, created_at,
+  category:categories(name, slug),
+  city:cities(name),
+  listing_images(url, is_primary)
+`
+
+type RawListing = {
+  id: number
+  title: string
+  slug: string
+  price: number | null
+  price_currency: 'EUR' | 'RSD'
+  price_on_request: boolean
+  condition: 'novo' | 'polovno_garancija' | 'polovno' | null
+  promoted_until: string | null
+  promotion_type: string | null
+  created_at: string
+  category: { name: string; slug: string } | null
+  city: { name: string } | null
+  listing_images: { url: string; is_primary: boolean }[]
+}
+
+function toListingCard(raw: RawListing): ListingCardListing {
+  const primaryImg =
+    raw.listing_images?.find((img) => img.is_primary) ??
+    raw.listing_images?.[0] ??
+    null
+
+  return {
+    id: raw.id,
+    title: raw.title,
+    slug: raw.slug,
+    price: raw.price,
+    price_currency: raw.price_currency,
+    price_on_request: raw.price_on_request,
+    condition: raw.condition ?? 'polovno',
+    promoted_until: raw.promoted_until,
+    promotion_type: raw.promotion_type,
+    created_at: raw.created_at,
+    category: raw.category ?? { name: '', slug: '' },
+    city: raw.city ?? { name: '' },
+    primary_image: primaryImg ? { url: primaryImg.url } : null,
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl
+
+  const categorySlug = searchParams.get('category')
+  const brandSlug = searchParams.get('brand')
+  const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10))
+  const sort = searchParams.get('sort') ?? 'newest'
+
+  // Zajednički filteri
+  const condition = searchParams.get('condition')
+  const priceMin = searchParams.get('price_min')
+  const priceMax = searchParams.get('price_max')
+  const cityId = searchParams.get('city_id')
+
+  // Specifični filteri po kategoriji
+  const motorcycleType = searchParams.get('motorcycle_type')
+  const yearMin = searchParams.get('year_min')
+  const evSubcategory = searchParams.get('ev_subcategory')
+  const helmetType = searchParams.get('helmet_type')
+  const helmetSize = searchParams.get('helmet_size')
+  const clothingType = searchParams.get('clothing_type')
+  const clothingSize = searchParams.get('clothing_size')
+  const gender = searchParams.get('gender')
+  const material = searchParams.get('material')
+  const bootType = searchParams.get('boot_type')
+  const tirePosition = searchParams.get('tire_position')
+  const compatibleBrand = searchParams.get('compatible_brand')
+  const equipmentType = searchParams.get('equipment_type')
+
+  if (!categorySlug) {
+    return NextResponse.json({ error: 'Category required' }, { status: 400 })
+  }
+
+  const supabase = createClient()
+
+  const { data: category } = await supabase
+    .from('categories')
+    .select('id')
+    .eq('slug', categorySlug)
+    .single()
+
+  if (!category) {
+    return NextResponse.json({ error: 'Category not found' }, { status: 404 })
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let query: any = supabase
+    .from('listings')
+    .select(LISTING_SELECT, { count: 'exact' })
+    .eq('status', 'active')
+    .eq('category_id', category.id)
+
+  // Brand filter (preko brand_id kolone)
+  if (brandSlug) {
+    const { data: brand } = await supabase
+      .from('brands')
+      .select('id')
+      .eq('category_id', category.id)
+      .eq('slug', brandSlug)
+      .single()
+    if (brand) {
+      query = query.eq('brand_id', brand.id)
+    }
+  }
+
+  // Zajednički filteri
+  if (condition) query = query.eq('condition', condition)
+  if (priceMin) query = query.gte('price', parseFloat(priceMin))
+  if (priceMax) query = query.lte('price', parseFloat(priceMax))
+  if (cityId) query = query.eq('city_id', parseInt(cityId, 10))
+
+  // EV podkategorija (direktna kolona)
+  if (evSubcategory) query = query.eq('ev_subcategory', evSubcategory)
+
+  // JSONB filteri (text poređenje)
+  if (motorcycleType) query = query.eq('attributes->>motorcycle_type', motorcycleType)
+  if (yearMin) query = query.filter('attributes->>year', 'gte', yearMin)
+  if (helmetType) query = query.eq('attributes->>helmet_type', helmetType)
+  if (helmetSize) query = query.eq('attributes->>size', helmetSize)
+  if (clothingType) query = query.eq('attributes->>clothing_type', clothingType)
+  if (clothingSize) query = query.eq('attributes->>size', clothingSize)
+  if (gender) query = query.eq('attributes->>gender', gender)
+  if (material) query = query.eq('attributes->>material', material)
+  if (bootType) query = query.eq('attributes->>boot_type', bootType)
+  if (tirePosition) query = query.eq('attributes->>position', tirePosition)
+  if (compatibleBrand) query = query.eq('attributes->>compatible_brand', compatibleBrand)
+  if (equipmentType) query = query.eq('attributes->>equipment_type', equipmentType)
+
+  // Sortiranje
+  switch (sort) {
+    case 'oldest':
+      query = query.order('created_at', { ascending: true })
+      break
+    case 'price_asc':
+      query = query.order('price', { ascending: true, nullsFirst: false })
+      break
+    case 'price_desc':
+      query = query.order('price', { ascending: false, nullsFirst: false })
+      break
+    default:
+      query = query.order('created_at', { ascending: false })
+  }
+
+  // Paginacija
+  const from = (page - 1) * PER_PAGE
+  query = query.range(from, from + PER_PAGE - 1)
+
+  const { data, count, error } = await query
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 })
+  }
+
+  const listings: ListingCardListing[] = ((data ?? []) as unknown as RawListing[]).map(toListingCard)
+
+  return NextResponse.json({
+    listings,
+    total: count ?? 0,
+    page,
+    per_page: PER_PAGE,
+    total_pages: Math.ceil((count ?? 0) / PER_PAGE),
+  })
+}
