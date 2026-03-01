@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import OglasiTable from './OglasiTable'
 
 export const metadata = { title: 'Oglasi | Admin | motooglasi.rs' }
@@ -32,7 +32,7 @@ export default async function AdminOglasiPage({
 }: {
   searchParams: { q?: string; status?: string; page?: string }
 }) {
-  const supabase = createClient()
+  const supabase = createAdminClient()
 
   const q = searchParams.q ?? ''
   const status = searchParams.status ?? 'svi'

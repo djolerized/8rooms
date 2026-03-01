@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { FileText, Users, TrendingUp, Wallet, AlertCircle } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // ─── Tipovi ────────────────────────────────────────────────────────────────────
 
@@ -66,7 +66,7 @@ function StatCard({
 // ─── Dashboard page ────────────────────────────────────────────────────────────
 
 export default async function AdminDashboardPage() {
-  const supabase = createClient()
+  const supabase = createAdminClient()
 
   // 1. Ukupno oglasa
   const { count: totalListings } = await supabase

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import KorisniciTable from './KorisniciTable'
 
 export const metadata = { title: 'Korisnici | Admin | motooglasi.rs' }
@@ -36,7 +36,7 @@ export default async function AdminKorisniciPage({
 }: {
   searchParams: { q?: string; page?: string }
 }) {
-  const supabase = createClient()
+  const supabase = createAdminClient()
 
   const q = searchParams.q ?? ''
   const page = Math.max(1, parseInt(searchParams.page ?? '1', 10))
