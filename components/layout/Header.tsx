@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Menu, X, ChevronDown, MessageCircle } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
@@ -21,6 +21,7 @@ const NAV_LINKS = [
 export default function Header() {
   const { session, supabase } = useSupabase()
   const pathname = usePathname()
+  const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -91,6 +92,7 @@ export default function Header() {
   const handleSignOut = async () => {
     await supabase.auth.signOut()
     setDropdownOpen(false)
+    router.push('/')
   }
 
   const isActive = (href: string) =>
