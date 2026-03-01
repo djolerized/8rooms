@@ -1,0 +1,970 @@
+'use client'
+
+import { useState, useRef, useTransition } from 'react'
+import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import Link from 'next/link'
+import Image from 'next/image'
+import {
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Check,
+  AlertTriangle,
+  Pencil,
+  ArrowLeftRight,
+  SlidersHorizontal,
+  Shield,
+  ShieldCheck,
+  Ban,
+  CheckCircle,
+  User,
+  Building2,
+} from 'lucide-react'
+import clsx from 'clsx'
+import type { AdminUser, AdminCity } from './page'
+import {
+  adminUpdateUserProfile,
+  adminUpdateUserType,
+  adminSetListingLimit,
+  adminToggleAdmin,
+  adminToggleBan,
+} from './actions'
+
+// ─── Tipovi ───────────────────────────────────────────────────────────────────
+
+type ModalState =
+  | null
+  | { type: 'edit'; user: AdminUser }
+  | { type: 'changetype'; user: AdminUser }
+  | { type: 'limit'; user: AdminUser }
+  | { type: 'admin'; user: AdminUser }
+  | { type: 'ban'; user: AdminUser }
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString('sr-RS', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+function getInitials(name: string) {
+  return name
+    .split(' ')
+    .map((n) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+}
+
+// ─── Modalni overlay ──────────────────────────────────────────────────────────
+
+function Modal({
+  title,
+  onClose,
+  children,
+}: {
+  title: string
+  onClose: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <h3 className="font-semibold text-dark">{title}</h3>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <div className="px-6 py-5">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Modal: Uredi podatke korisnika ──────────────────────────────────────────
+
+function EditModal({
+  user,
+  cities,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser
+  cities: AdminCity[]
+  onClose: () => void
+  onSubmit: (
+    userId: string,
+    data: { display_name: string; phone: string | null; city_id: number | null; address: string | null }
+  ) => Promise<void>
+}) {
+  const [displayName, setDisplayName] = useState(user.display_name)
+  const [phone, setPhone] = useState(user.phone ?? '')
+  const [cityId, setCityId] = useState<number | null>(user.city_id)
+  const [address, setAddress] = useState(user.address ?? '')
+  const [loading, setLoading] = useState(false)
+  const [nameError, setNameError] = useState('')
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!displayName.trim()) {
+      setNameError('Ime je obavezno.')
+      return
+    }
+    setNameError('')
+    setLoading(true)
+    await onSubmit(user.id, {
+      display_name: displayName,
+      phone: phone.trim() || null,
+      city_id: cityId,
+      address: address.trim() || null,
+    })
+    setLoading(false)
+  }
+
+  const inputClass =
+    'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+
+  return (
+    <Modal title="Uredi podatke korisnika" onClose={onClose}>
+      <p className="text-xs text-gray-400 mb-4 font-mono truncate">{user.email}</p>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Ime i prezime <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            required
+            className={clsx(inputClass, nameError && 'border-red-400')}
+          />
+          {nameError && <p className="text-xs text-red-500 mt-1">{nameError}</p>}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Telefon</label>
+          <input
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+381 6x xxx xxxx"
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Grad</label>
+          <select
+            value={cityId ?? ''}
+            onChange={(e) => setCityId(e.target.value ? Number(e.target.value) : null)}
+            className={inputClass}
+          >
+            <option value="">— nije odabrano —</option>
+            {cities.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Adresa</label>
+          <input
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Ulica i broj"
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+          >
+            Otkaži
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-dark disabled:opacity-60 transition-colors"
+          >
+            {loading ? 'Čuvanje...' : 'Sačuvaj'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// ─── Modal: Promeni tip naloga ────────────────────────────────────────────────
+
+function ChangeTypeModal({
+  user,
+  onClose,
+  onConfirm,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onConfirm: (userId: string, isCompany: boolean) => Promise<void>
+}) {
+  const [loading, setLoading] = useState(false)
+  const newType = !user.is_company
+
+  async function handleConfirm() {
+    setLoading(true)
+    await onConfirm(user.id, newType)
+    setLoading(false)
+  }
+
+  return (
+    <Modal title="Promeni tip naloga" onClose={onClose}>
+      <div className="flex items-start gap-3 mb-6">
+        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+          <ArrowLeftRight size={18} className="text-blue-600" />
+        </div>
+        <div>
+          <p className="text-sm text-gray-700 mb-1">
+            Promeniti tip naloga za{' '}
+            <span className="font-semibold text-dark">{user.display_name}</span>?
+          </p>
+          <p className="text-sm text-gray-500">
+            Trenutni tip:{' '}
+            <span className="font-medium">
+              {user.is_company ? 'Firma' : 'Fizičko lice'}
+            </span>
+            {' → '}
+            <span className="font-medium text-primary">
+              {newType ? 'Firma' : 'Fizičko lice'}
+            </span>
+          </p>
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          Otkaži
+        </button>
+        <button
+          onClick={handleConfirm}
+          disabled={loading}
+          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
+        >
+          {loading ? 'Menjanje...' : 'Promeni tip'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+// ─── Modal: Custom limit oglasa ───────────────────────────────────────────────
+
+function LimitModal({
+  user,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onSubmit: (userId: string, limit: number | null) => Promise<void>
+}) {
+  const [limit, setLimit] = useState<string>(
+    user.custom_listing_limit != null ? String(user.custom_listing_limit) : ''
+  )
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+    const parsed = limit.trim() === '' ? null : parseInt(limit, 10)
+    await onSubmit(user.id, parsed)
+    setLoading(false)
+  }
+
+  return (
+    <Modal title="Custom limit oglasa" onClose={onClose}>
+      <p className="text-sm text-gray-500 mb-4">
+        Korisnik:{' '}
+        <span className="font-semibold text-dark">{user.display_name}</span>
+      </p>
+      {user.custom_listing_limit != null ? (
+        <div className="text-xs text-blue-600 bg-blue-50 border border-blue-100 rounded-lg p-2.5 mb-4">
+          Trenutni custom limit:{' '}
+          <span className="font-bold">{user.custom_listing_limit}</span> oglasa
+        </div>
+      ) : (
+        <div className="text-xs text-gray-500 bg-gray-50 border border-gray-100 rounded-lg p-2.5 mb-4">
+          Koristi globalni limit (podešavanja sajta)
+        </div>
+      )}
+      <form onSubmit={handleSubmit}>
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">
+          Broj oglasa (prazno = globalni limit)
+        </label>
+        <input
+          type="number"
+          value={limit}
+          onChange={(e) => setLimit(e.target.value)}
+          min={0}
+          max={9999}
+          placeholder="npr. 20"
+          className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+        />
+        <p className="text-xs text-gray-400 mt-1.5">
+          Ostavite prazno da se primeni globalni limit.
+        </p>
+        <div className="flex gap-2 mt-5">
+          {user.custom_listing_limit != null && (
+            <button
+              type="button"
+              onClick={async () => {
+                setLoading(true)
+                await onSubmit(user.id, null)
+                setLoading(false)
+              }}
+              disabled={loading}
+              className="px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 disabled:opacity-60 transition-colors"
+            >
+              Resetuj na globalni
+            </button>
+          )}
+          <div className="ml-auto flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+            >
+              Otkaži
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-dark disabled:opacity-60 transition-colors"
+            >
+              {loading ? 'Čuvanje...' : 'Sačuvaj limit'}
+            </button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// ─── Modal: Promeni admin prava ───────────────────────────────────────────────
+
+function AdminModal({
+  user,
+  onClose,
+  onConfirm,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onConfirm: (userId: string, isAdmin: boolean) => Promise<void>
+}) {
+  const [loading, setLoading] = useState(false)
+  const newIsAdmin = !user.is_admin
+
+  async function handleConfirm() {
+    setLoading(true)
+    await onConfirm(user.id, newIsAdmin)
+    setLoading(false)
+  }
+
+  return (
+    <Modal
+      title={newIsAdmin ? 'Promoviši u admina' : 'Oduzmi admin prava'}
+      onClose={onClose}
+    >
+      <div className="flex items-start gap-3 mb-6">
+        <div
+          className={clsx(
+            'flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center',
+            newIsAdmin ? 'bg-yellow-100' : 'bg-red-100'
+          )}
+        >
+          {newIsAdmin ? (
+            <ShieldCheck size={18} className="text-yellow-600" />
+          ) : (
+            <Shield size={18} className="text-red-600" />
+          )}
+        </div>
+        <div>
+          <p className="text-sm text-gray-700 mb-1">
+            {newIsAdmin ? (
+              <>
+                Promovisati{' '}
+                <span className="font-semibold text-dark">{user.display_name}</span> u
+                admina?
+              </>
+            ) : (
+              <>
+                Oduzeti admin prava korisniku{' '}
+                <span className="font-semibold text-dark">{user.display_name}</span>?
+              </>
+            )}
+          </p>
+          <p className="text-xs text-gray-400">
+            {newIsAdmin
+              ? 'Korisnik će dobiti pun pristup admin panelu.'
+              : 'Korisnik više neće moći da pristupi admin panelu.'}
+          </p>
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          Otkaži
+        </button>
+        <button
+          onClick={handleConfirm}
+          disabled={loading}
+          className={clsx(
+            'px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-60 transition-colors',
+            newIsAdmin
+              ? 'bg-yellow-500 hover:bg-yellow-600'
+              : 'bg-red-600 hover:bg-red-700'
+          )}
+        >
+          {loading
+            ? 'Primena...'
+            : newIsAdmin
+            ? 'Promoviši u admina'
+            : 'Oduzmi prava'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+// ─── Modal: Banuj / Odbanuj ───────────────────────────────────────────────────
+
+function BanModal({
+  user,
+  onClose,
+  onConfirm,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onConfirm: (userId: string, isBanned: boolean) => Promise<void>
+}) {
+  const [loading, setLoading] = useState(false)
+  const newIsBanned = !user.is_banned
+
+  async function handleConfirm() {
+    setLoading(true)
+    await onConfirm(user.id, newIsBanned)
+    setLoading(false)
+  }
+
+  return (
+    <Modal
+      title={newIsBanned ? 'Banuj korisnika' : 'Odbanuj korisnika'}
+      onClose={onClose}
+    >
+      <div className="flex items-start gap-3 mb-6">
+        <div
+          className={clsx(
+            'flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center',
+            newIsBanned ? 'bg-red-100' : 'bg-green-100'
+          )}
+        >
+          {newIsBanned ? (
+            <Ban size={18} className="text-red-600" />
+          ) : (
+            <CheckCircle size={18} className="text-green-600" />
+          )}
+        </div>
+        <div>
+          <p className="text-sm text-gray-700 mb-1">
+            {newIsBanned ? (
+              <>
+                Banovati korisnika{' '}
+                <span className="font-semibold text-dark">{user.display_name}</span>?
+              </>
+            ) : (
+              <>
+                Odbanuj korisnika{' '}
+                <span className="font-semibold text-dark">{user.display_name}</span>?
+              </>
+            )}
+          </p>
+          <p className="text-xs text-gray-400">
+            {newIsBanned
+              ? 'Korisnik neće moći da se prijavi ni koristi sajt.'
+              : 'Korisnik će ponovo dobiti pun pristup sajtu.'}
+          </p>
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          Otkaži
+        </button>
+        <button
+          onClick={handleConfirm}
+          disabled={loading}
+          className={clsx(
+            'px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-60 transition-colors',
+            newIsBanned
+              ? 'bg-red-600 hover:bg-red-700'
+              : 'bg-green-600 hover:bg-green-700'
+          )}
+        >
+          {loading ? 'Primena...' : newIsBanned ? 'Banuj korisnika' : 'Odbanuj korisnika'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+
+function Toast({ type, message }: { type: 'success' | 'error'; message: string }) {
+  return (
+    <div
+      className={clsx(
+        'fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-in slide-in-from-bottom-2',
+        type === 'success' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+      )}
+    >
+      {type === 'success' ? <Check size={15} /> : <AlertTriangle size={15} />}
+      {message}
+    </div>
+  )
+}
+
+// ─── Glavna komponenta ────────────────────────────────────────────────────────
+
+export default function KorisniciTable({
+  users,
+  total,
+  page,
+  pageSize,
+  q,
+  cities,
+}: {
+  users: AdminUser[]
+  total: number
+  page: number
+  pageSize: number
+  q: string
+  cities: AdminCity[]
+}) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const pathname = usePathname()
+
+  const [searchValue, setSearchValue] = useState(q)
+  const searchTimeout = useRef<ReturnType<typeof setTimeout>>()
+  const [modal, setModal] = useState<ModalState>(null)
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [, startTransition] = useTransition()
+
+  const totalPages = Math.ceil(total / pageSize)
+
+  // ─── URL helpers ─────────────────────────────────────────────────────────────
+
+  function buildUrl(updates: Record<string, string | null>) {
+    const params = new URLSearchParams(searchParams.toString())
+    for (const [key, value] of Object.entries(updates)) {
+      if (value == null) params.delete(key)
+      else params.set(key, value)
+    }
+    return `${pathname}?${params.toString()}`
+  }
+
+  function handleSearchChange(value: string) {
+    setSearchValue(value)
+    clearTimeout(searchTimeout.current)
+    searchTimeout.current = setTimeout(() => {
+      startTransition(() => {
+        router.push(buildUrl({ q: value || null, page: null }))
+      })
+    }, 400)
+  }
+
+  // ─── Toast helper ─────────────────────────────────────────────────────────────
+
+  function showToast(type: 'success' | 'error', message: string) {
+    setToast({ type, message })
+    setTimeout(() => setToast(null), 3500)
+  }
+
+  // ─── Akcije ──────────────────────────────────────────────────────────────────
+
+  async function handleEditSubmit(
+    userId: string,
+    data: { display_name: string; phone: string | null; city_id: number | null; address: string | null }
+  ) {
+    const result = await adminUpdateUserProfile(userId, data)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', 'Profil ažuriran.')
+      router.refresh()
+    }
+  }
+
+  async function handleTypeChange(userId: string, isCompany: boolean) {
+    const result = await adminUpdateUserType(userId, isCompany)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', `Tip promenjen u ${isCompany ? 'Firma' : 'Fizičko lice'}.`)
+      router.refresh()
+    }
+  }
+
+  async function handleLimitSubmit(userId: string, limit: number | null) {
+    const result = await adminSetListingLimit(userId, limit)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', limit != null ? `Limit postavljen na ${limit}.` : 'Limit resetovan.')
+      router.refresh()
+    }
+  }
+
+  async function handleAdminToggle(userId: string, isAdmin: boolean) {
+    const result = await adminToggleAdmin(userId, isAdmin)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', isAdmin ? 'Korisnik promovisan u admina.' : 'Admin prava oduzeta.')
+      router.refresh()
+    }
+  }
+
+  async function handleBanToggle(userId: string, isBanned: boolean) {
+    const result = await adminToggleBan(userId, isBanned)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', isBanned ? 'Korisnik banovan.' : 'Korisnik odbanovan.')
+      router.refresh()
+    }
+  }
+
+  // ─── Render ──────────────────────────────────────────────────────────────────
+
+  return (
+    <>
+      {/* Search + ukupno */}
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search
+            size={15}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+          />
+          <input
+            type="text"
+            value={searchValue}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Pretraži po imenu ili emailu..."
+            className="w-full pl-9 pr-4 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+          />
+        </div>
+        <span className="text-sm text-gray-500 whitespace-nowrap">
+          Ukupno:{' '}
+          <strong className="text-dark">{total.toLocaleString('sr-RS')}</strong> korisnika
+        </span>
+      </div>
+
+      {/* Tabela */}
+      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        {users.length === 0 ? (
+          <p className="text-center text-sm text-gray-400 py-16">
+            Nema korisnika za prikazivanje.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-gray-50 text-left text-xs text-gray-500 uppercase tracking-wide border-b border-gray-200">
+                  <th className="px-4 py-3 font-semibold">Korisnik</th>
+                  <th className="px-4 py-3 font-semibold">Email</th>
+                  <th className="px-4 py-3 font-semibold">Tip</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold text-right">Oglasi</th>
+                  <th className="px-4 py-3 font-semibold">Registrovan</th>
+                  <th className="px-4 py-3 font-semibold text-right">Akcije</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {users.map((user) => {
+                  return (
+                    <tr
+                      key={user.id}
+                      className="hover:bg-gray-50/70 transition-colors"
+                    >
+                      {/* Avatar + Ime */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {/* Avatar */}
+                          <div className="w-9 h-9 flex-shrink-0 rounded-full overflow-hidden bg-primary/10 flex items-center justify-center">
+                            {user.avatar_url ? (
+                              <Image
+                                src={user.avatar_url}
+                                alt={user.display_name}
+                                width={36}
+                                height={36}
+                                className="w-full h-full object-cover"
+                                unoptimized
+                              />
+                            ) : (
+                              <span className="text-xs font-bold text-primary">
+                                {getInitials(user.display_name)}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Ime + grad */}
+                          <div className="min-w-0">
+                            <p
+                              className="font-medium text-dark leading-tight max-w-[160px] truncate"
+                              title={user.display_name}
+                            >
+                              {user.display_name}
+                            </p>
+                            {user.city_name && (
+                              <p className="text-xs text-gray-400 mt-0.5">{user.city_name}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Email */}
+                      <td className="px-4 py-3">
+                        <span
+                          className="text-sm text-gray-600 max-w-[200px] truncate block"
+                          title={user.email}
+                        >
+                          {user.email}
+                        </span>
+                      </td>
+
+                      {/* Tip */}
+                      <td className="px-4 py-3">
+                        <span
+                          className={clsx(
+                            'inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full',
+                            user.is_company
+                              ? 'bg-blue-50 text-blue-700'
+                              : 'bg-gray-100 text-gray-600'
+                          )}
+                        >
+                          {user.is_company ? (
+                            <Building2 size={11} />
+                          ) : (
+                            <User size={11} />
+                          )}
+                          {user.is_company ? 'Firma' : 'Fizičko'}
+                        </span>
+                        {user.is_admin && (
+                          <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-50 text-yellow-700">
+                            <ShieldCheck size={10} />
+                            Admin
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-4 py-3">
+                        {user.is_banned ? (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-red-100 text-red-700">
+                            <Ban size={11} />
+                            Banovan
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-green-100 text-green-700">
+                            <CheckCircle size={11} />
+                            Aktivan
+                          </span>
+                        )}
+                        {user.custom_listing_limit != null && (
+                          <p className="text-[10px] text-primary mt-0.5 font-medium">
+                            Limit: {user.custom_listing_limit} oglasa
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Broj oglasa — klik vodi na filtriranu listu */}
+                      <td className="px-4 py-3 text-right">
+                        <Link
+                          href={`/admin/oglasi?user_id=${user.id}`}
+                          className="text-sm font-medium text-primary hover:text-primary-dark hover:underline transition-colors"
+                          title="Pogledaj sve oglase korisnika"
+                        >
+                          {user.listing_count.toLocaleString('sr-RS')} oglasa
+                        </Link>
+                      </td>
+
+                      {/* Datum registracije */}
+                      <td className="px-4 py-3 whitespace-nowrap text-xs text-gray-400">
+                        {formatDate(user.created_at)}
+                      </td>
+
+                      {/* Akcije */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-end gap-0.5">
+                          {/* Uredi podatke */}
+                          <button
+                            onClick={() => setModal({ type: 'edit', user })}
+                            title="Uredi podatke korisnika"
+                            className="p-2 rounded-lg text-gray-400 hover:text-primary hover:bg-primary/10 transition-colors"
+                          >
+                            <Pencil size={14} />
+                          </button>
+
+                          {/* Promeni tip */}
+                          <button
+                            onClick={() => setModal({ type: 'changetype', user })}
+                            title={user.is_company ? 'Promeni u fizičko lice' : 'Promeni u firmu'}
+                            className="p-2 rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                          >
+                            <ArrowLeftRight size={14} />
+                          </button>
+
+                          {/* Custom limit */}
+                          <button
+                            onClick={() => setModal({ type: 'limit', user })}
+                            title="Postavi custom limit oglasa"
+                            className="p-2 rounded-lg text-gray-400 hover:text-purple-600 hover:bg-purple-50 transition-colors"
+                          >
+                            <SlidersHorizontal size={14} />
+                          </button>
+
+                          {/* Admin toggle */}
+                          <button
+                            onClick={() => setModal({ type: 'admin', user })}
+                            title={user.is_admin ? 'Oduzmi admin prava' : 'Promoviši u admina'}
+                            className={clsx(
+                              'p-2 rounded-lg transition-colors',
+                              user.is_admin
+                                ? 'text-yellow-600 bg-yellow-50 hover:bg-yellow-100'
+                                : 'text-gray-400 hover:text-yellow-600 hover:bg-yellow-50'
+                            )}
+                          >
+                            {user.is_admin ? <ShieldCheck size={14} /> : <Shield size={14} />}
+                          </button>
+
+                          {/* Ban toggle */}
+                          <button
+                            onClick={() => setModal({ type: 'ban', user })}
+                            title={user.is_banned ? 'Odbanuj korisnika' : 'Banuj korisnika'}
+                            className={clsx(
+                              'p-2 rounded-lg transition-colors',
+                              user.is_banned
+                                ? 'text-red-600 bg-red-50 hover:bg-red-100'
+                                : 'text-gray-400 hover:text-red-600 hover:bg-red-50'
+                            )}
+                          >
+                            <Ban size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Paginacija */}
+      {totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <span className="text-gray-500">
+            Stranica <strong>{page}</strong> od <strong>{totalPages}</strong>
+          </span>
+          <div className="flex gap-2">
+            {page > 1 && (
+              <Link
+                href={buildUrl({ page: String(page - 1) })}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                <ChevronLeft size={15} />
+                Prethodna
+              </Link>
+            )}
+            {page < totalPages && (
+              <Link
+                href={buildUrl({ page: String(page + 1) })}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                Sledeća
+                <ChevronRight size={15} />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ─── Modali ─────────────────────────────────────────────────────────────── */}
+
+      {modal?.type === 'edit' && (
+        <EditModal
+          user={modal.user}
+          cities={cities}
+          onClose={() => setModal(null)}
+          onSubmit={handleEditSubmit}
+        />
+      )}
+
+      {modal?.type === 'changetype' && (
+        <ChangeTypeModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onConfirm={handleTypeChange}
+        />
+      )}
+
+      {modal?.type === 'limit' && (
+        <LimitModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onSubmit={handleLimitSubmit}
+        />
+      )}
+
+      {modal?.type === 'admin' && (
+        <AdminModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onConfirm={handleAdminToggle}
+        />
+      )}
+
+      {modal?.type === 'ban' && (
+        <BanModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onConfirm={handleBanToggle}
+        />
+      )}
+
+      {/* Toast notifikacija */}
+      {toast && <Toast type={toast.type} message={toast.message} />}
+    </>
+  )
+}
