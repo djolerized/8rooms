@@ -11,17 +11,16 @@ type SupabaseContextType = {
 
 const SupabaseContext = createContext<SupabaseContextType | undefined>(undefined)
 
-export function SupabaseProvider({
-  children,
-  session: initialSession,
-}: {
-  children: React.ReactNode
-  session: Session | null
-}) {
+export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   const [supabase] = useState(() => createClient())
-  const [session, setSession] = useState<Session | null>(initialSession)
+  const [session, setSession] = useState<Session | null>(null)
 
   useEffect(() => {
+    // Read the current session from cookies (no server prop needed)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+    })
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
