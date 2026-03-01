@@ -46,6 +46,15 @@ type CompForm = {
   workingHours: string; website: string; description: string
 }
 
+type WalletTransaction = {
+  id: number
+  amount: number
+  type: string
+  description: string | null
+  listing_id: number | null
+  created_at: string
+}
+
 // ─── Konstante ─────────────────────────────────────────────────────────────────
 
 const STATUS_LABELS: Record<string, string> = {
@@ -71,6 +80,12 @@ const TABS: { key: TabKey; label: string; Icon: React.ElementType }[] = [
   { key: 'wallet',      label: 'Wallet',        Icon: Wallet },
   { key: 'podesavanja', label: 'Podešavanja',   Icon: Settings },
 ]
+
+const TX_TYPE_LABELS: Record<string, string> = {
+  deposit: 'Uplata kredita',
+  promotion_purchase: 'Kupovina promocije',
+  refund: 'Povrat',
+}
 
 const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'svi',       label: 'Svi' },
@@ -176,6 +191,14 @@ export default function MojNalogPage() {
   const [showNewPw, setShowNewPw] = useState(false)
   const [showConfirmPw, setShowConfirmPw] = useState(false)
 
+  // ── Wallet tab ────────────────────────────────────────────────────────────────
+  const [walletBalance, setWalletBalance] = useState<number | null>(null)
+  const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([])
+  const [walletLoaded, setWalletLoaded] = useState(false)
+  const [walletFetching, setWalletFetching] = useState(false)
+  const [depositAmount, setDepositAmount] = useState('')
+  const [showDepositForm, setShowDepositForm] = useState(false)
+
   // ── Firma tab ─────────────────────────────────────────────────────────────────
   const [isCompany, setIsCompany] = useState(false)
   const [companyLoaded, setCompanyLoaded] = useState(false)
@@ -252,6 +275,35 @@ export default function MojNalogPage() {
 
     init()
   }, [supabase, router])
+
+  // ── Wallet: učitaj podatke kad se otvori tab ─────────────────────────────────
+  useEffect(() => {
+    if (activeTab !== 'wallet' || walletLoaded) return
+
+    setWalletFetching(true)
+
+    async function fetchWallet() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setWalletFetching(false); return }
+
+      const [{ data: walletData }, { data: txData }] = await Promise.all([
+        supabase.from('wallets').select('balance').eq('user_id', user.id).maybeSingle(),
+        supabase
+          .from('wallet_transactions')
+          .select('id, amount, type, description, listing_id, created_at')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(50),
+      ])
+
+      setWalletBalance(walletData?.balance ?? 0)
+      setWalletTransactions((txData as WalletTransaction[]) ?? [])
+      setWalletFetching(false)
+      setWalletLoaded(true)
+    }
+
+    fetchWallet()
+  }, [activeTab, walletLoaded, supabase])
 
   // ── Firma: učitaj company_profiles kad se otvori tab ─────────────────────────
   useEffect(() => {
@@ -1482,8 +1534,159 @@ export default function MojNalogPage() {
         </div>
       )}
 
-      {/* ════ Ostali tabovi — placeholder ════ */}
-      {(activeTab === 'wallet' || activeTab === 'podesavanja') && (
+      {/* ════ Tab: Wallet ════ */}
+      {activeTab === 'wallet' && (
+        <div className="max-w-2xl space-y-6">
+          {walletFetching ? (
+            <div className="flex justify-center py-20">
+              <Loader2 size={32} className="animate-spin text-gray-400" />
+            </div>
+          ) : (
+            <>
+              {/* ── Stanje kredita ── */}
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Stanje kredita</p>
+                    <p className="text-3xl font-bold text-dark">
+                      {walletBalance !== null
+                        ? new Intl.NumberFormat('sr-RS', {
+                            style: 'currency',
+                            currency: 'RSD',
+                            minimumFractionDigits: 0,
+                          }).format(walletBalance)
+                        : '—'}
+                    </p>
+                  </div>
+                  <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Wallet size={24} className="text-primary" />
+                  </div>
+                </div>
+
+                <div className="mt-5 pt-5 border-t border-gray-100">
+                  {!showDepositForm ? (
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => setShowDepositForm(true)}
+                        className="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors"
+                      >
+                        Uplati kredit
+                      </button>
+                      <Link
+                        href="/wallet"
+                        className="flex items-center gap-1.5 text-sm text-primary hover:underline font-medium"
+                      >
+                        <Zap size={14} /> Paketi promocija
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <p className="text-sm font-semibold text-dark">Uplata kredita</p>
+                      <div className="flex gap-2 flex-wrap">
+                        <input
+                          type="number"
+                          min="100"
+                          step="100"
+                          value={depositAmount}
+                          onChange={(e) => setDepositAmount(e.target.value)}
+                          placeholder="Iznos u RSD"
+                          className="w-40 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                        />
+                        <button
+                          disabled
+                          className="px-4 py-2 bg-gray-200 text-gray-400 text-sm font-semibold rounded-lg cursor-not-allowed"
+                          title="Platni sistem dolazi u sledećoj fazi"
+                        >
+                          Nastavi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setShowDepositForm(false); setDepositAmount('') }}
+                          className="px-3 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+                        >
+                          Otkaži
+                        </button>
+                      </div>
+                      <p className="text-xs text-gray-400">
+                        Platni sistem (kartica, IPS QR, uplatnica) — dostupno uskoro
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* ── Istorija transakcija ── */}
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100">
+                  <h2 className="text-base font-semibold text-dark">Istorija transakcija</h2>
+                </div>
+
+                {walletTransactions.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-12">
+                    <p className="text-gray-500 text-sm">Nemate transakcija</p>
+                    <Link
+                      href="/wallet"
+                      className="mt-3 text-sm text-primary hover:underline font-medium flex items-center gap-1"
+                    >
+                      <Zap size={13} /> Pogledaj pakete promocija
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-gray-50 border-b border-gray-200 text-left">
+                          <th className="px-6 py-3 font-semibold text-gray-600">Opis</th>
+                          <th className="px-4 py-3 font-semibold text-gray-600">Tip</th>
+                          <th className="px-4 py-3 font-semibold text-gray-600">Datum</th>
+                          <th className="px-4 py-3 font-semibold text-gray-600 text-right">Iznos</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {walletTransactions.map((tx) => (
+                          <tr key={tx.id} className="hover:bg-gray-50 transition-colors">
+                            <td className="px-6 py-3 text-dark">
+                              {tx.description ?? TX_TYPE_LABELS[tx.type] ?? tx.type}
+                            </td>
+                            <td className="px-4 py-3">
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                                tx.type === 'deposit'
+                                  ? 'bg-green-100 text-green-700'
+                                  : tx.type === 'refund'
+                                  ? 'bg-blue-100 text-blue-700'
+                                  : 'bg-orange-100 text-orange-700'
+                              }`}>
+                                {TX_TYPE_LABELS[tx.type] ?? tx.type}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                              {formatDate(tx.created_at)}
+                            </td>
+                            <td className={`px-4 py-3 text-right font-semibold whitespace-nowrap ${
+                              tx.amount > 0 ? 'text-green-600' : 'text-red-600'
+                            }`}>
+                              {tx.amount > 0 ? '+' : ''}
+                              {new Intl.NumberFormat('sr-RS', {
+                                style: 'currency',
+                                currency: 'RSD',
+                                minimumFractionDigits: 0,
+                              }).format(tx.amount)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* ════ Tab: Podešavanja — placeholder ════ */}
+      {activeTab === 'podesavanja' && (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           {(() => {
             const tab = TABS.find((t) => t.key === activeTab)!
