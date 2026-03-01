@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
-import { MessageCircle, Loader2 } from 'lucide-react'
+import { MessageCircle, Loader2, ArrowLeft, Send } from 'lucide-react'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 // ─── Tipovi ────────────────────────────────────────────────────────────────────
@@ -52,7 +53,11 @@ function formatTime(dateStr: string): string {
   return date.toLocaleDateString('sr-RS', { day: '2-digit', month: '2-digit' })
 }
 
-// ─── ConversationItem komponenta ───────────────────────────────────────────────
+function formatChatTime(dateStr: string): string {
+  return new Date(dateStr).toLocaleTimeString('sr-RS', { hour: '2-digit', minute: '2-digit' })
+}
+
+// ─── ConversationItem ──────────────────────────────────────────────────────────
 
 function ConversationItem({
   conv,
@@ -109,7 +114,6 @@ function ConversationItem({
 
       {/* Tekst */}
       <div className="flex-1 min-w-0">
-        {/* Red 1: ime sagovornika + vreme + badge */}
         <div className="flex items-baseline justify-between gap-1">
           <span
             className={`text-sm truncate ${
@@ -132,10 +136,8 @@ function ConversationItem({
           </div>
         </div>
 
-        {/* Red 2: naziv oglasa */}
         <p className="text-xs text-gray-400 truncate mt-0.5">{conv.listings.title}</p>
 
-        {/* Red 3: poslednja poruka */}
         <p
           className={`text-xs mt-0.5 truncate ${
             unread > 0 ? 'font-semibold text-gray-700' : 'text-gray-400'
@@ -145,6 +147,234 @@ function ConversationItem({
         </p>
       </div>
     </button>
+  )
+}
+
+// ─── ChatPanel ─────────────────────────────────────────────────────────────────
+
+function ChatPanel({
+  conversationId,
+  userId,
+  supabase,
+  otherName,
+  listingTitle,
+  onBack,
+  onRefresh,
+}: {
+  conversationId: number
+  userId: string
+  supabase: SupabaseClient
+  otherName: string
+  listingTitle: string
+  onBack: () => void
+  onRefresh: () => void
+}) {
+  const [messages, setMessages] = useState<RawMessage[]>([])
+  const [loadingMsgs, setLoadingMsgs] = useState(true)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  // Učitaj poruke
+  useEffect(() => {
+    setLoadingMsgs(true)
+    setMessages([])
+
+    supabase
+      .from('messages')
+      .select('id, content, sender_id, is_read, created_at')
+      .eq('conversation_id', conversationId)
+      .order('created_at', { ascending: true })
+      .then(({ data }) => {
+        if (data) setMessages(data as RawMessage[])
+        setLoadingMsgs(false)
+      })
+  }, [conversationId, supabase])
+
+  // Označi sve nepročitane kao pročitane kad se otvori razgovor
+  useEffect(() => {
+    supabase
+      .from('messages')
+      .update({ is_read: true })
+      .eq('conversation_id', conversationId)
+      .eq('is_read', false)
+      .neq('sender_id', userId)
+      .then(() => onRefresh())
+  }, [conversationId, userId, supabase, onRefresh])
+
+  // Supabase Realtime — pretplata na nove poruke u ovom razgovoru
+  useEffect(() => {
+    const channel = supabase
+      .channel(`chat-${conversationId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `conversation_id=eq.${conversationId}`,
+        },
+        (payload) => {
+          const newMsg = payload.new as RawMessage
+          setMessages((prev) => {
+            // Zaobiđi duplikate (poruka već ubačena optimistički)
+            if (prev.some((m) => m.id === newMsg.id)) return prev
+            return [...prev, newMsg]
+          })
+          // Automatski označi kao pročitano ako je od drugog korisnika
+          if (newMsg.sender_id !== userId) {
+            supabase
+              .from('messages')
+              .update({ is_read: true })
+              .eq('id', newMsg.id)
+              .then(() => onRefresh())
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [conversationId, userId, supabase, onRefresh])
+
+  // Auto-scroll na poslednju poruku
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  // Fokusiraj input kad se otvori razgovor
+  useEffect(() => {
+    inputRef.current?.focus()
+  }, [conversationId])
+
+  // Pošalji poruku
+  async function handleSend() {
+    if (!text.trim() || sending) return
+
+    const content = text.trim()
+    setText('')
+    setSending(true)
+
+    // Optimistički prikaz — privremeni negativni ID
+    const tempId = -Date.now()
+    const tempMsg: RawMessage = {
+      id: tempId,
+      content,
+      sender_id: userId,
+      is_read: false,
+      created_at: new Date().toISOString(),
+    }
+    setMessages((prev) => [...prev, tempMsg])
+
+    const { data: newMsg } = await supabase
+      .from('messages')
+      .insert({ conversation_id: conversationId, sender_id: userId, content })
+      .select('id, content, sender_id, is_read, created_at')
+      .single()
+
+    // Zameni privremenu poruku sa stvarnom (RT će preskoćiti jer ID već postoji)
+    if (newMsg) {
+      setMessages((prev) => prev.map((m) => (m.id === tempId ? (newMsg as RawMessage) : m)))
+    }
+
+    // Ažuriraj updated_at razgovora da se lista sortira ispravno
+    await supabase
+      .from('conversations')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', conversationId)
+
+    setSending(false)
+    inputRef.current?.focus()
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Chat header */}
+      <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-3 flex-shrink-0">
+        <button
+          onClick={onBack}
+          className="md:hidden flex-shrink-0 p-1.5 -ml-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+          aria-label="Nazad na listu"
+        >
+          <ArrowLeft size={20} />
+        </button>
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold text-dark truncate">{otherName}</h2>
+          <p className="text-xs text-gray-400 truncate">{listingTitle}</p>
+        </div>
+      </div>
+
+      {/* Lista poruka */}
+      <div className="flex-1 overflow-y-auto min-h-0 px-4 py-4 flex flex-col gap-2">
+        {loadingMsgs ? (
+          <div className="flex items-center justify-center flex-1 py-12">
+            <Loader2 size={24} className="animate-spin text-gray-300" />
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="flex items-center justify-center flex-1 py-12">
+            <p className="text-sm text-gray-400">Započnite razgovor</p>
+          </div>
+        ) : (
+          messages.map((msg) => {
+            const isMine = msg.sender_id === userId
+            return (
+              <div
+                key={msg.id}
+                className={`flex ${isMine ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-snug ${
+                    isMine
+                      ? 'bg-primary text-white rounded-br-sm'
+                      : 'bg-gray-100 text-dark rounded-bl-sm'
+                  }`}
+                >
+                  <p className="break-words">{msg.content}</p>
+                  <p
+                    className={`text-[10px] mt-1 text-right ${
+                      isMine ? 'text-white/60' : 'text-gray-400'
+                    }`}
+                  >
+                    {formatChatTime(msg.created_at)}
+                  </p>
+                </div>
+              </div>
+            )
+          })
+        )}
+        {/* Anchor za auto-scroll */}
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Input za slanje */}
+      <div className="px-4 py-3 border-t border-gray-200 flex gap-2 items-center flex-shrink-0">
+        <input
+          ref={inputRef}
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              handleSend()
+            }
+          }}
+          placeholder="Napišite poruku..."
+          className="flex-1 px-4 py-2.5 text-sm border border-gray-200 rounded-full bg-gray-50 focus:outline-none focus:border-primary focus:bg-white transition-colors"
+          autoComplete="off"
+        />
+        <button
+          onClick={handleSend}
+          disabled={!text.trim() || sending}
+          className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-primary text-white hover:bg-primary-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Pošalji"
+        >
+          {sending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -158,50 +388,73 @@ export default function PorukePage() {
 
   const userId = session?.user?.id
 
+  const loadConversations = useCallback(async () => {
+    if (!userId) return
+
+    const { data } = await supabase
+      .from('conversations')
+      .select(`
+        id,
+        listing_id,
+        buyer_id,
+        seller_id,
+        updated_at,
+        listings!listing_id(
+          title,
+          slug,
+          listing_images(url, is_primary)
+        ),
+        buyer:profiles!buyer_id(display_name),
+        seller:profiles!seller_id(display_name),
+        messages(id, content, is_read, sender_id, created_at)
+      `)
+      .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
+      .order('updated_at', { ascending: false })
+
+    if (data) setConversations(data as unknown as ConversationRow[])
+    setLoading(false)
+  }, [userId, supabase])
+
+  // Inicijalno učitavanje
+  useEffect(() => {
+    loadConversations()
+  }, [loadConversations])
+
+  // RT: osvežavaj listu kad se razgovor ažurira (nova poruka od drugog korisnika)
   useEffect(() => {
     if (!userId) return
 
-    async function load() {
-      const { data } = await supabase
-        .from('conversations')
-        .select(`
-          id,
-          listing_id,
-          buyer_id,
-          seller_id,
-          updated_at,
-          listings!listing_id(
-            title,
-            slug,
-            listing_images(url, is_primary)
-          ),
-          buyer:profiles!buyer_id(display_name),
-          seller:profiles!seller_id(display_name),
-          messages(id, content, is_read, sender_id, created_at)
-        `)
-        .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
-        .order('updated_at', { ascending: false })
+    const channel = supabase
+      .channel('conversations-rt')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'conversations' },
+        () => loadConversations()
+      )
+      .subscribe()
 
-      if (data) setConversations(data as unknown as ConversationRow[])
-      setLoading(false)
+    return () => {
+      supabase.removeChannel(channel)
     }
+  }, [userId, supabase, loadConversations])
 
-    load()
-  }, [userId, supabase])
-
-  // Na mobilnom: lista se prikazuje dok nema aktivnog razgovora
+  const activeConv = conversations.find((c) => c.id === activeId) ?? null
+  // Na mobilnom: lista vidljiva samo ako nema aktivnog razgovora
   const showList = activeId === null
+
+  const getOtherName = (conv: ConversationRow) =>
+    (conv.buyer_id === userId ? conv.seller : conv.buyer)?.display_name ?? 'Korisnik'
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-gray-50">
       <div className="max-w-6xl mx-auto px-0 sm:px-4 lg:px-8 py-0 sm:py-8">
+        {/* Kartica sa fiksnom visinom — potrebno da bi scroll u chat-u radio */}
         <div
-          className="bg-white sm:rounded-xl sm:shadow-sm overflow-hidden flex"
-          style={{ minHeight: 'calc(100vh - 8rem)' }}
+          className="bg-white sm:rounded-xl sm:shadow-sm overflow-hidden flex h-[calc(100vh-4rem)] sm:h-[calc(100vh-8rem)]"
         >
           {/* ── Leva kolona — lista razgovora ─────────────────────────── */}
           <div
-            className={`w-full md:w-[340px] lg:w-[380px] flex-shrink-0 border-r border-gray-200 flex flex-col ${
+            className={`w-full md:w-[340px] lg:w-[380px] flex-shrink-0 border-r border-gray-200 flex flex-col min-h-0 ${
               showList ? 'flex' : 'hidden md:flex'
             }`}
           >
@@ -210,8 +463,8 @@ export default function PorukePage() {
               <h1 className="text-lg font-bold text-dark">Poruke</h1>
             </div>
 
-            {/* Sadržaj liste */}
-            <div className="flex-1 overflow-y-auto">
+            {/* Scroll lista razgovora */}
+            <div className="flex-1 overflow-y-auto min-h-0">
               {loading ? (
                 <div className="flex items-center justify-center py-20">
                   <Loader2 size={24} className="animate-spin text-gray-300" />
@@ -238,16 +491,30 @@ export default function PorukePage() {
             </div>
           </div>
 
-          {/* ── Desna kolona — placeholder (deo B) ───────────────────── */}
+          {/* ── Desna kolona — chat panel ili prazno stanje ───────────── */}
           <div
-            className={`flex-1 items-center justify-center ${
-              showList ? 'hidden md:flex' : 'flex'
-            }`}
+            className={`flex-1 flex flex-col min-h-0 ${showList ? 'hidden md:flex' : 'flex'}`}
           >
-            <div className="text-center select-none">
-              <MessageCircle size={52} className="text-gray-100 mx-auto mb-3" />
-              <p className="text-sm text-gray-400">Odaberite razgovor</p>
-            </div>
+            {activeId && activeConv && userId ? (
+              // key={activeId} forsirano remountuje ChatPanel pri promeni razgovora
+              <ChatPanel
+                key={activeId}
+                conversationId={activeId}
+                userId={userId}
+                supabase={supabase}
+                otherName={getOtherName(activeConv)}
+                listingTitle={activeConv.listings.title}
+                onBack={() => setActiveId(null)}
+                onRefresh={loadConversations}
+              />
+            ) : (
+              <div className="flex-1 flex items-center justify-center">
+                <div className="text-center select-none">
+                  <MessageCircle size={52} className="text-gray-100 mx-auto mb-3" />
+                  <p className="text-sm text-gray-400">Odaberite razgovor</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

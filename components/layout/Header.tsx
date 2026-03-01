@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { Menu, X, ChevronDown } from 'lucide-react'
+import { Menu, X, ChevronDown, MessageCircle } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 const NAV_LINKS = [
@@ -23,7 +23,54 @@ export default function Header() {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
   const dropdownRef = useRef<HTMLDivElement>(null)
+
+  // Badge — broj nepročitanih poruka
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) {
+      setUnreadCount(0)
+      return
+    }
+
+    let cancelled = false
+
+    async function fetchUnread() {
+      const { data: convs } = await supabase
+        .from('conversations')
+        .select('id')
+        .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
+
+      const ids = convs?.map((c: { id: number }) => c.id) ?? []
+      if (!ids.length) {
+        if (!cancelled) setUnreadCount(0)
+        return
+      }
+
+      const { count } = await supabase
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .in('conversation_id', ids)
+        .eq('is_read', false)
+        .neq('sender_id', userId)
+
+      if (!cancelled) setUnreadCount(count ?? 0)
+    }
+
+    fetchUnread()
+
+    // Re-fetch kad god se neka poruka doda ili ažurira
+    const channel = supabase
+      .channel('header-unread')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, fetchUnread)
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      supabase.removeChannel(channel)
+    }
+  }, [session?.user?.id, supabase])
 
   // Zatvori dropdown klikom van njega
   useEffect(() => {
@@ -96,6 +143,20 @@ export default function Header() {
 
             {/* Auth section */}
             {session ? (
+              <>
+              {/* Ikona poruka sa badge-om */}
+              <Link
+                href="/poruke"
+                className="relative p-1.5 rounded-lg text-gray-400 hover:text-white transition-colors"
+                aria-label="Poruke"
+              >
+                <MessageCircle size={20} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-primary text-white text-[9px] font-bold px-0.5 leading-none">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </Link>
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setDropdownOpen((o) => !o)}
@@ -134,9 +195,14 @@ export default function Header() {
                     <Link
                       href="/poruke"
                       onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                      className="flex items-center justify-between px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
                     >
-                      Poruke
+                      <span>Poruke</span>
+                      {unreadCount > 0 && (
+                        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none">
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
                     </Link>
                     <hr className="my-1 border-gray-200" />
                     <button
@@ -148,6 +214,7 @@ export default function Header() {
                   </div>
                 )}
               </div>
+              </>
             ) : (
               <div className="hidden sm:flex items-center gap-1">
                 <Link
@@ -203,6 +270,20 @@ export default function Header() {
             >
               Postavi oglas
             </Link>
+
+            {session && (
+              <Link
+                href="/poruke"
+                className="flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded border border-white/10 text-gray-400 hover:text-white transition-colors"
+              >
+                <span>Poruke</span>
+                {unreadCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             {!session && (
               <div className="flex gap-2">
