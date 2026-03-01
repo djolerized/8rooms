@@ -69,6 +69,49 @@ export async function deleteListing(listingId: number): Promise<{ error?: string
   redirect('/')
 }
 
+// ─── Pošalji poruku — kreiraj ili otvori razgovor ────────────────────────────
+
+export async function startConversation(
+  listingId: number,
+  sellerId: string,
+  slug: string
+): Promise<void> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    redirect(`/prijava?callbackUrl=/oglas/${slug}`)
+  }
+
+  // Vlasnik ne može slati sebi poruku
+  if (user.id === sellerId) return
+
+  // Proveri da li razgovor već postoji
+  const { data: existing } = await supabase
+    .from('conversations')
+    .select('id')
+    .eq('listing_id', listingId)
+    .eq('buyer_id', user.id)
+    .single()
+
+  if (existing) {
+    redirect(`/poruke?conv=${existing.id}`)
+  }
+
+  // Kreiraj novi razgovor
+  const { data: newConv } = await supabase
+    .from('conversations')
+    .insert({ listing_id: listingId, buyer_id: user.id, seller_id: sellerId })
+    .select('id')
+    .single()
+
+  if (!newConv) return
+
+  redirect(`/poruke?conv=${newConv.id}`)
+}
+
 // ─── Prijava oglasa ────────────────────────────────────────────────────────────
 
 export async function submitReport(

@@ -21,6 +21,7 @@ import {
   Building2,
   User,
 } from 'lucide-react'
+import { startConversation } from '@/app/oglas/actions'
 
 export const revalidate = 0
 
@@ -362,6 +363,19 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   )
 
   const isOwner = user?.id === listing.user_id
+
+  // Provjeri da li već postoji razgovor za ovaj oglas i prijavljenog kupca
+  let existingConvId: number | null = null
+  if (user && !isOwner) {
+    const { data: conv } = await supabase
+      .from('conversations')
+      .select('id')
+      .eq('listing_id', listing.id)
+      .eq('buyer_id', user.id)
+      .single()
+    existingConvId = conv?.id ?? null
+  }
+
   const condition = (listing.condition ?? 'polovno') as keyof typeof CONDITION_LABELS
   const isSold = listing.status === 'sold'
   const isPromoted =
@@ -652,19 +666,47 @@ export default async function OglasPage({ params }: { params: { slug: string } }
                 </>
               )}
 
-              {/* Pošalji poruku (auth required) */}
+              {/* Pošalji poruku (auth required, ne vlasnik) */}
               {!isOwner && (
-                <Link
-                  href={
-                    user
-                      ? `/poruke?oglas=${listing.id}&prodavac=${listing.profile?.id ?? ''}`
-                      : `/prijava?callbackUrl=/oglas/${listing.slug}`
-                  }
-                  className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
-                >
-                  <MessageCircle size={16} />
-                  Pošalji poruku
-                </Link>
+                user ? (
+                  existingConvId !== null ? (
+                    /* Razgovor postoji → direktan link */
+                    <Link
+                      href={`/poruke?conv=${existingConvId}`}
+                      className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
+                    >
+                      <MessageCircle size={16} />
+                      Pošalji poruku
+                    </Link>
+                  ) : (
+                    /* Razgovor ne postoji → server action ga kreira */
+                    <form
+                      action={startConversation.bind(
+                        null,
+                        listing.id,
+                        listing.user_id,
+                        listing.slug
+                      )}
+                    >
+                      <button
+                        type="submit"
+                        className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
+                      >
+                        <MessageCircle size={16} />
+                        Pošalji poruku
+                      </button>
+                    </form>
+                  )
+                ) : (
+                  /* Nije ulogovan → redirect na prijavu */
+                  <Link
+                    href={`/prijava?callbackUrl=/oglas/${listing.slug}`}
+                    className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
+                  >
+                    <MessageCircle size={16} />
+                    Pošalji poruku
+                  </Link>
+                )
               )}
 
               {/* Link na profil prodavca */}

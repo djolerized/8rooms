@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { MessageCircle, Loader2, ArrowLeft, Send } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -380,11 +381,15 @@ function ChatPanel({
 
 // ─── Glavna stranica ───────────────────────────────────────────────────────────
 
-export default function PorukePage() {
+function PorukePage() {
   const { supabase, session } = useSupabase()
+  const searchParams = useSearchParams()
   const [conversations, setConversations] = useState<ConversationRow[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeId, setActiveId] = useState<number | null>(null)
+  const [activeId, setActiveId] = useState<number | null>(() => {
+    const conv = searchParams.get('conv')
+    return conv ? Number(conv) : null
+  })
 
   const userId = session?.user?.id
 
@@ -519,5 +524,13 @@ export default function PorukePage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function Page() {
+  return (
+    <Suspense>
+      <PorukePage />
+    </Suspense>
   )
 }
