@@ -42,7 +42,11 @@ export default async function AdminKorisniciPage({
   const page = Math.max(1, parseInt(searchParams.page ?? '1', 10))
   const offset = (page - 1) * PAGE_SIZE
 
-  const [{ data: raw }, { data: countRaw }, { data: citiesRaw }] = await Promise.all([
+  const [
+    { data: raw, error: listError },
+    { data: countRaw, error: countError },
+    { data: citiesRaw },
+  ] = await Promise.all([
     supabase.rpc('admin_list_users', {
       p_search: q,
       p_limit: PAGE_SIZE,
@@ -51,6 +55,21 @@ export default async function AdminKorisniciPage({
     supabase.rpc('admin_count_users', { p_search: q }),
     supabase.from('cities').select('id, name').eq('is_active', true).order('name'),
   ])
+
+  // ─── DEBUG ────────────────────────────────────────────────────────────────────
+  console.log('[admin/korisnici] listError:', listError)
+  console.log('[admin/korisnici] countError:', countError)
+  console.log('[admin/korisnici] raw (prvi red):', Array.isArray(raw) ? raw[0] : raw)
+  console.log('[admin/korisnici] countRaw:', countRaw)
+
+  // Jednostavan fallback upit — proverava da li admin klijent uopšte čita profiles
+  const { data: profilesTest, error: profilesTestError } = await supabase
+    .from('profiles')
+    .select('id, display_name, is_admin')
+    .limit(3)
+  console.log('[admin/korisnici] profilesTest:', profilesTest)
+  console.log('[admin/korisnici] profilesTestError:', profilesTestError)
+  // ─────────────────────────────────────────────────────────────────────────────
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const users: AdminUser[] = ((raw ?? []) as any[]).map((u) => ({
