@@ -1,28 +1,21 @@
 'use client'
 
-import { useState, useEffect, useTransition } from 'react'
+import { useState, useEffect, useTransition, useRef, FormEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
-  ListFilter,
-  Pencil,
-  Trash2,
-  Zap,
-  Loader2,
-  ChevronDown,
-  Eye,
-  Calendar,
-  Tag,
-  ImageIcon,
-  User,
-  Building2,
-  Wallet,
-  Settings,
-  LayoutDashboard,
+  ListFilter, Pencil, Trash2, Zap, Loader2, ChevronDown,
+  Eye, EyeOff, Calendar, Tag, ImageIcon, User, Building2,
+  Wallet, Settings, LayoutDashboard, Camera, Upload, CheckCircle,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
-import { updateListingStatus, deleteUserListing } from './actions'
+import {
+  updateListingStatus,
+  deleteUserListing,
+  updateProfile,
+  saveCompanyProfile,
+} from './actions'
 
 // ─── Tipovi ────────────────────────────────────────────────────────────────────
 
@@ -43,6 +36,15 @@ type UserListing = {
 
 type TabKey = 'oglasi' | 'profil' | 'firma' | 'wallet' | 'podesavanja'
 type StatusFilter = 'svi' | 'aktivni' | 'pauzirani' | 'prodati' | 'istekli'
+type City = { id: number; name: string; is_popular: boolean }
+type ProfForm = { displayName: string; phone: string; cityId: string; address: string }
+type PwForm = { old: string; new_: string; confirm: string }
+type CompForm = {
+  companyName: string; pib: string
+  phone1: string; phone2: string
+  address: string; cityId: string
+  workingHours: string; website: string; description: string
+}
 
 // ─── Konstante ─────────────────────────────────────────────────────────────────
 
@@ -118,12 +120,28 @@ function matchesFilter(listing: UserListing, filter: StatusFilter): boolean {
   }
 }
 
+function fieldCls(hasError: boolean): string {
+  return `w-full px-3 py-2.5 border rounded-lg text-sm text-dark bg-white focus:outline-none focus:ring-2 transition-colors ${
+    hasError
+      ? 'border-red-400 focus:ring-red-200'
+      : 'border-gray-300 focus:ring-primary/20 focus:border-primary'
+  }`
+}
+
+function validateImageFile(file: File): string | null {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+    return 'Podržani formati: JPG, PNG, WebP'
+  if (file.size > 2 * 1024 * 1024) return 'Maksimalna veličina fajla je 2MB'
+  return null
+}
+
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function MojNalogPage() {
   const { supabase } = useSupabase()
   const router = useRouter()
 
+  // ── Listings tab ──────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState<TabKey>('oglasi')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('svi')
   const [listings, setListings] = useState<UserListing[]>([])
@@ -132,20 +150,64 @@ export default function MojNalogPage() {
   const [pendingId, setPendingId] = useState<number | null>(null)
   const [, startTransition] = useTransition()
 
-  // Dohvati oglase korisnika
+  // ── Shared ────────────────────────────────────────────────────────────────────
+  const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null)
+  const [cities, setCities] = useState<City[]>([])
+
+  // ── Profil tab ────────────────────────────────────────────────────────────────
+  const [profForm, setProfForm] = useState<ProfForm>({
+    displayName: '', phone: '', cityId: '', address: '',
+  })
+  const [profSaving, setProfSaving] = useState(false)
+  const [profSuccess, setProfSuccess] = useState(false)
+  const [profError, setProfError] = useState('')
+  const [profFieldErrors, setProfFieldErrors] = useState<Record<string, string>>({})
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
+
+  // ── Password ──────────────────────────────────────────────────────────────────
+  const [pwForm, setPwForm] = useState<PwForm>({ old: '', new_: '', confirm: '' })
+  const [pwSaving, setPwSaving] = useState(false)
+  const [pwSuccess, setPwSuccess] = useState(false)
+  const [pwError, setPwError] = useState('')
+  const [pwFieldErrors, setPwFieldErrors] = useState<Record<string, string>>({})
+  const [showOldPw, setShowOldPw] = useState(false)
+  const [showNewPw, setShowNewPw] = useState(false)
+  const [showConfirmPw, setShowConfirmPw] = useState(false)
+
+  // ── Firma tab ─────────────────────────────────────────────────────────────────
+  const [isCompany, setIsCompany] = useState(false)
+  const [companyLoaded, setCompanyLoaded] = useState(false)
+  const [companyFetching, setCompanyFetching] = useState(false)
+  const [compForm, setCompForm] = useState<CompForm>({
+    companyName: '', pib: '', phone1: '', phone2: '',
+    address: '', cityId: '', workingHours: '', website: '', description: '',
+  })
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
+  const [compSaving, setCompSaving] = useState(false)
+  const [compSuccess, setCompSuccess] = useState(false)
+  const [compError, setCompError] = useState('')
+  const [compFieldErrors, setCompFieldErrors] = useState<Record<string, string>>({})
+
+  // ── Init: auth + listings + profil + gradovi ──────────────────────────────────
   useEffect(() => {
-    async function fetchListings() {
+    async function init() {
       setLoading(true)
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
+      const { data: { user } } = await supabase.auth.getUser()
 
       if (!user) {
         router.push('/prijava?callbackUrl=/moj-nalog')
         return
       }
 
-      const { data } = await supabase
+      setCurrentUser({ id: user.id, email: user.email ?? '' })
+
+      // Listings
+      const { data: listingsData } = await supabase
         .from('listings')
         .select(`
           id, title, slug, price, price_currency, price_on_request,
@@ -156,24 +218,92 @@ export default function MojNalogPage() {
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
 
-      setListings((data as unknown as UserListing[]) ?? [])
+      setListings((listingsData as unknown as UserListing[]) ?? [])
+
+      // Profil
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('display_name, phone, city_id, address, avatar_url, is_company')
+        .eq('id', user.id)
+        .single()
+
+      if (profileData) {
+        setProfForm({
+          displayName: profileData.display_name ?? '',
+          phone: profileData.phone ?? '',
+          cityId: profileData.city_id ? String(profileData.city_id) : '',
+          address: profileData.address ?? '',
+        })
+        setAvatarPreview(profileData.avatar_url ?? null)
+        setIsCompany(profileData.is_company ?? false)
+      }
+
+      // Gradovi
+      const { data: citiesData } = await supabase
+        .from('cities')
+        .select('id, name, is_popular')
+        .eq('is_active', true)
+        .order('is_popular', { ascending: false })
+        .order('name')
+
+      setCities(citiesData ?? [])
       setLoading(false)
     }
 
-    fetchListings()
+    init()
   }, [supabase, router])
 
-  // Zatvori dropdown klikom izvan
+  // ── Firma: učitaj company_profiles kad se otvori tab ─────────────────────────
+  useEffect(() => {
+    if (activeTab !== 'firma' || companyLoaded) return
+
+    setCompanyFetching(true)
+
+    async function fetchCompany() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setCompanyFetching(false); return }
+
+      const { data } = await supabase
+        .from('company_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      if (data) {
+        setCompForm({
+          companyName: data.company_name ?? '',
+          pib: data.pib ?? '',
+          phone1: data.phone_1 ?? '',
+          phone2: data.phone_2 ?? '',
+          address: data.address ?? '',
+          cityId: data.city_id ? String(data.city_id) : '',
+          workingHours: data.working_hours ?? '',
+          website: data.website ?? '',
+          description: data.description ?? '',
+        })
+        setLogoPreview(data.logo_url ?? null)
+        setLogoUrl(data.logo_url ?? null)
+      }
+
+      setCompanyFetching(false)
+      setCompanyLoaded(true)
+    }
+
+    fetchCompany()
+  }, [activeTab, companyLoaded, supabase])
+
+  // ── Zatvori dropdown klikom izvan ─────────────────────────────────────────────
   useEffect(() => {
     if (openDropdown === null) return
-    function handleClickOutside() {
-      setOpenDropdown(null)
-    }
+    function handleClickOutside() { setOpenDropdown(null) }
     document.addEventListener('click', handleClickOutside)
     return () => document.removeEventListener('click', handleClickOutside)
   }, [openDropdown])
 
+  // ── Izvedene vrednosti ────────────────────────────────────────────────────────
   const filtered = listings.filter((l) => matchesFilter(l, statusFilter))
+  const popularCities = cities.filter((c) => c.is_popular)
+  const otherCities = cities.filter((c) => !c.is_popular)
 
   function getFilterCount(filter: StatusFilter): number {
     return filter === 'svi'
@@ -181,6 +311,23 @@ export default function MojNalogPage() {
       : listings.filter((l) => matchesFilter(l, filter)).length
   }
 
+  // ── Field setteri ─────────────────────────────────────────────────────────────
+  function setProfField<K extends keyof ProfForm>(key: K, value: string) {
+    setProfForm((p) => ({ ...p, [key]: value }))
+    setProfFieldErrors((e) => { const n = { ...e }; delete n[key]; return n })
+  }
+
+  function setPwField<K extends keyof PwForm>(key: K, value: string) {
+    setPwForm((p) => ({ ...p, [key]: value }))
+    setPwFieldErrors((e) => { const n = { ...e }; delete n[key]; return n })
+  }
+
+  function setCompField<K extends keyof CompForm>(key: K, value: string) {
+    setCompForm((p) => ({ ...p, [key]: value }))
+    setCompFieldErrors((e) => { const n = { ...e }; delete n[key]; return n })
+  }
+
+  // ── Listings handleri ─────────────────────────────────────────────────────────
   function handleStatusChange(listingId: number, newStatus: string) {
     setOpenDropdown(null)
     setPendingId(listingId)
@@ -212,8 +359,201 @@ export default function MojNalogPage() {
     })
   }
 
-  // ─── Status badge helper ──────────────────────────────────────────────────────
+  // ── Profil handleri ───────────────────────────────────────────────────────────
+  function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const err = validateImageFile(file)
+    if (err) { setProfError(err); return }
+    setAvatarFile(file)
+    setAvatarPreview(URL.createObjectURL(file))
+    setProfError('')
+  }
 
+  async function handleProfileSave(e: FormEvent) {
+    e.preventDefault()
+    setProfFieldErrors({})
+    setProfError('')
+    setProfSuccess(false)
+
+    const errs: Record<string, string> = {}
+    if (!profForm.displayName.trim()) errs.displayName = 'Ime i prezime je obavezno'
+    if (Object.keys(errs).length > 0) { setProfFieldErrors(errs); return }
+
+    setProfSaving(true)
+    try {
+      let newAvatarUrl: string | undefined = undefined
+
+      if (avatarFile && currentUser) {
+        const ext = avatarFile.name.split('.').pop() ?? 'jpg'
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(`${currentUser.id}/avatar.${ext}`, avatarFile, {
+            upsert: true, contentType: avatarFile.type,
+          })
+
+        if (uploadError) {
+          setProfError('Greška pri uploadu fotografije. Pokušajte ponovo.')
+          return
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(uploadData.path)
+
+        newAvatarUrl = publicUrl
+        setAvatarPreview(publicUrl)
+        setAvatarFile(null)
+      }
+
+      const result = await updateProfile({
+        displayName: profForm.displayName.trim(),
+        phone: profForm.phone.trim() || null,
+        cityId: profForm.cityId ? parseInt(profForm.cityId) : null,
+        address: profForm.address.trim() || null,
+        ...(newAvatarUrl !== undefined && { avatarUrl: newAvatarUrl }),
+      })
+
+      if (result.error) {
+        setProfError(result.error)
+      } else {
+        setProfSuccess(true)
+        setTimeout(() => setProfSuccess(false), 3000)
+      }
+    } catch {
+      setProfError('Došlo je do greške. Pokušajte ponovo.')
+    } finally {
+      setProfSaving(false)
+    }
+  }
+
+  // ── Password handleri ─────────────────────────────────────────────────────────
+  async function handlePasswordChange(e: FormEvent) {
+    e.preventDefault()
+    setPwFieldErrors({})
+    setPwError('')
+    setPwSuccess(false)
+
+    const errs: Record<string, string> = {}
+    if (!pwForm.old) errs.old = 'Unesite staru lozinku'
+    if (!pwForm.new_) errs.new_ = 'Unesite novu lozinku'
+    else if (pwForm.new_.length < 8) errs.new_ = 'Lozinka mora imati najmanje 8 karaktera'
+    if (!pwForm.confirm) errs.confirm = 'Potvrdite novu lozinku'
+    else if (pwForm.new_ !== pwForm.confirm) errs.confirm = 'Lozinke se ne poklapaju'
+
+    if (Object.keys(errs).length > 0) { setPwFieldErrors(errs); return }
+    if (!currentUser) return
+
+    setPwSaving(true)
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: currentUser.email,
+        password: pwForm.old,
+      })
+
+      if (signInError) {
+        setPwError('Stara lozinka nije ispravna.')
+        return
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: pwForm.new_ })
+
+      if (updateError) {
+        setPwError('Greška pri promeni lozinke. Pokušajte ponovo.')
+      } else {
+        setPwSuccess(true)
+        setPwForm({ old: '', new_: '', confirm: '' })
+        setTimeout(() => setPwSuccess(false), 4000)
+      }
+    } catch {
+      setPwError('Došlo je do greške. Pokušajte ponovo.')
+    } finally {
+      setPwSaving(false)
+    }
+  }
+
+  // ── Firma handleri ────────────────────────────────────────────────────────────
+  function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const err = validateImageFile(file)
+    if (err) { setCompError(err); return }
+    setLogoFile(file)
+    setLogoPreview(URL.createObjectURL(file))
+    setCompError('')
+  }
+
+  async function handleCompanySave(e: FormEvent) {
+    e.preventDefault()
+    setCompFieldErrors({})
+    setCompError('')
+    setCompSuccess(false)
+
+    if (isCompany) {
+      const errs: Record<string, string> = {}
+      if (!compForm.companyName.trim()) errs.companyName = 'Naziv firme je obavezan'
+      if (Object.keys(errs).length > 0) { setCompFieldErrors(errs); return }
+    }
+
+    setCompSaving(true)
+    try {
+      let newLogoUrl = logoUrl
+
+      if (logoFile && currentUser && isCompany) {
+        const ext = logoFile.name.split('.').pop() ?? 'jpg'
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(`${currentUser.id}/logo.${ext}`, logoFile, {
+            upsert: true, contentType: logoFile.type,
+          })
+
+        if (uploadError) {
+          setCompError('Greška pri uploadu loga. Pokušajte ponovo.')
+          return
+        }
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(uploadData.path)
+
+        newLogoUrl = publicUrl
+        setLogoPreview(publicUrl)
+        setLogoUrl(publicUrl)
+        setLogoFile(null)
+      }
+
+      const result = await saveCompanyProfile(
+        isCompany,
+        isCompany
+          ? {
+              companyName: compForm.companyName.trim(),
+              pib: compForm.pib.trim() || null,
+              logoUrl: newLogoUrl,
+              phone1: compForm.phone1.trim() || null,
+              phone2: compForm.phone2.trim() || null,
+              address: compForm.address.trim() || null,
+              cityId: compForm.cityId ? parseInt(compForm.cityId) : null,
+              workingHours: compForm.workingHours.trim() || null,
+              website: compForm.website.trim() || null,
+              description: compForm.description.trim() || null,
+            }
+          : undefined
+      )
+
+      if (result.error) {
+        setCompError(result.error)
+      } else {
+        setCompSuccess(true)
+        setTimeout(() => setCompSuccess(false), 3000)
+      }
+    } catch {
+      setCompError('Došlo je do greške. Pokušajte ponovo.')
+    } finally {
+      setCompSaving(false)
+    }
+  }
+
+  // ── Status badge ──────────────────────────────────────────────────────────────
   function StatusBadge({ listing }: { listing: UserListing }) {
     const expired = isExpired(listing.expires_at)
     if (expired && listing.status === 'active') {
@@ -234,8 +574,7 @@ export default function MojNalogPage() {
     )
   }
 
-  // ─── Status dropdown (shared) ─────────────────────────────────────────────────
-
+  // ── Status dropdown ───────────────────────────────────────────────────────────
   function StatusDropdown({
     listing,
     align = 'right',
@@ -282,7 +621,45 @@ export default function MojNalogPage() {
     )
   }
 
-  // ─── Render ───────────────────────────────────────────────────────────────────
+  // ── City select helper ────────────────────────────────────────────────────────
+  function CitySelect({
+    value,
+    onChange,
+    error,
+  }: {
+    value: string
+    onChange: (v: string) => void
+    error?: string
+  }) {
+    return (
+      <>
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={fieldCls(!!error)}
+        >
+          <option value="">Odaberite grad</option>
+          {popularCities.length > 0 && (
+            <optgroup label="Popularni gradovi">
+              {popularCities.map((c) => (
+                <option key={c.id} value={String(c.id)}>{c.name}</option>
+              ))}
+            </optgroup>
+          )}
+          {otherCities.length > 0 && (
+            <optgroup label="Svi gradovi">
+              {otherCities.map((c) => (
+                <option key={c.id} value={String(c.id)}>{c.name}</option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+        {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+      </>
+    )
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────────
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
@@ -591,8 +968,522 @@ export default function MojNalogPage() {
         </div>
       )}
 
+      {/* ════ Tab: Profil ════ */}
+      {activeTab === 'profil' && (
+        <div className="max-w-2xl space-y-6">
+
+          {/* ── Lični podaci ── */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <h2 className="text-base font-semibold text-dark mb-5">Lični podaci</h2>
+
+            <form onSubmit={handleProfileSave} noValidate>
+              {/* Avatar */}
+              <div className="flex items-center gap-5 mb-6 pb-6 border-b border-gray-100">
+                <div className="relative flex-shrink-0">
+                  <div className="w-20 h-20 rounded-full overflow-hidden bg-gray-100 border-2 border-gray-200">
+                    {avatarPreview ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={avatarPreview}
+                        alt="Profilna fotografija"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <User size={32} className="text-gray-400" />
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="absolute -bottom-0.5 -right-0.5 w-7 h-7 bg-primary rounded-full flex items-center justify-center shadow-sm hover:bg-primary-dark transition-colors"
+                    title="Promeni fotografiju"
+                  >
+                    <Camera size={13} className="text-white" />
+                  </button>
+                </div>
+
+                <div>
+                  <p className="text-sm font-medium text-dark">Profilna fotografija</p>
+                  <p className="text-xs text-gray-500 mt-0.5">JPG, PNG ili WebP. Maks 2MB.</p>
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="mt-2 text-xs text-primary hover:underline font-medium"
+                  >
+                    Promeni fotografiju
+                  </button>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleAvatarChange}
+                  />
+                </div>
+              </div>
+
+              {/* Forma */}
+              <div className="space-y-4">
+                {/* Ime i prezime */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Ime i prezime <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={profForm.displayName}
+                    onChange={(e) => setProfField('displayName', e.target.value)}
+                    className={fieldCls(!!profFieldErrors.displayName)}
+                    placeholder="Marko Petrović"
+                    autoComplete="name"
+                  />
+                  {profFieldErrors.displayName && (
+                    <p className="text-xs text-red-500 mt-1">{profFieldErrors.displayName}</p>
+                  )}
+                </div>
+
+                {/* Telefon */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Telefon{' '}
+                    <span className="text-gray-400 font-normal">(opciono)</span>
+                  </label>
+                  <input
+                    type="tel"
+                    value={profForm.phone}
+                    onChange={(e) => setProfField('phone', e.target.value)}
+                    className={fieldCls(false)}
+                    placeholder="+381 60 123 4567"
+                    autoComplete="tel"
+                  />
+                </div>
+
+                {/* Grad */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Grad{' '}
+                    <span className="text-gray-400 font-normal">(opciono)</span>
+                  </label>
+                  <CitySelect
+                    value={profForm.cityId}
+                    onChange={(v) => setProfField('cityId', v)}
+                    error={profFieldErrors.cityId}
+                  />
+                </div>
+
+                {/* Adresa */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Adresa{' '}
+                    <span className="text-gray-400 font-normal">(opciono)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={profForm.address}
+                    onChange={(e) => setProfField('address', e.target.value)}
+                    className={fieldCls(false)}
+                    placeholder="Ulica i broj"
+                    autoComplete="street-address"
+                  />
+                </div>
+              </div>
+
+              {/* Feedback + dugme */}
+              <div className="mt-6 flex items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={profSaving}
+                  className="px-5 py-2.5 bg-primary hover:bg-primary-dark disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+                >
+                  {profSaving && <Loader2 size={15} className="animate-spin" />}
+                  {profSaving ? 'Čuvanje...' : 'Sačuvaj izmene'}
+                </button>
+
+                {profSuccess && (
+                  <span className="flex items-center gap-1.5 text-sm text-green-600 font-medium">
+                    <CheckCircle size={16} />
+                    Sačuvano!
+                  </span>
+                )}
+                {profError && (
+                  <span className="text-sm text-red-600">{profError}</span>
+                )}
+              </div>
+            </form>
+          </div>
+
+          {/* ── Promena lozinke ── */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <h2 className="text-base font-semibold text-dark mb-5">Promena lozinke</h2>
+
+            <form onSubmit={handlePasswordChange} noValidate>
+              <div className="space-y-4">
+                {/* Stara lozinka */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Trenutna lozinka <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showOldPw ? 'text' : 'password'}
+                      value={pwForm.old}
+                      onChange={(e) => setPwField('old', e.target.value)}
+                      className={`${fieldCls(!!pwFieldErrors.old)} pr-10`}
+                      placeholder="••••••••"
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowOldPw((s) => !s)}
+                      className="absolute inset-y-0 right-0 px-3 text-gray-400 hover:text-gray-600 transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showOldPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {pwFieldErrors.old && (
+                    <p className="text-xs text-red-500 mt-1">{pwFieldErrors.old}</p>
+                  )}
+                </div>
+
+                {/* Nova lozinka */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Nova lozinka <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showNewPw ? 'text' : 'password'}
+                      value={pwForm.new_}
+                      onChange={(e) => setPwField('new_', e.target.value)}
+                      className={`${fieldCls(!!pwFieldErrors.new_)} pr-10`}
+                      placeholder="Najmanje 8 karaktera"
+                      autoComplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPw((s) => !s)}
+                      className="absolute inset-y-0 right-0 px-3 text-gray-400 hover:text-gray-600 transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showNewPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {pwFieldErrors.new_ && (
+                    <p className="text-xs text-red-500 mt-1">{pwFieldErrors.new_}</p>
+                  )}
+                </div>
+
+                {/* Potvrda lozinke */}
+                <div>
+                  <label className="block text-sm font-medium text-dark mb-1">
+                    Potvrda nove lozinke <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showConfirmPw ? 'text' : 'password'}
+                      value={pwForm.confirm}
+                      onChange={(e) => setPwField('confirm', e.target.value)}
+                      className={`${fieldCls(!!pwFieldErrors.confirm)} pr-10`}
+                      placeholder="Ponovite novu lozinku"
+                      autoComplete="new-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPw((s) => !s)}
+                      className="absolute inset-y-0 right-0 px-3 text-gray-400 hover:text-gray-600 transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showConfirmPw ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {pwFieldErrors.confirm && (
+                    <p className="text-xs text-red-500 mt-1">{pwFieldErrors.confirm}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Feedback + dugme */}
+              <div className="mt-6 flex items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="px-5 py-2.5 bg-dark hover:bg-dark/85 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+                >
+                  {pwSaving && <Loader2 size={15} className="animate-spin" />}
+                  {pwSaving ? 'Promena...' : 'Promeni lozinku'}
+                </button>
+
+                {pwSuccess && (
+                  <span className="flex items-center gap-1.5 text-sm text-green-600 font-medium">
+                    <CheckCircle size={16} />
+                    Lozinka promenjena!
+                  </span>
+                )}
+                {pwError && (
+                  <span className="text-sm text-red-600">{pwError}</span>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ════ Tab: Firma ════ */}
+      {activeTab === 'firma' && (
+        <div className="max-w-2xl">
+          {companyFetching ? (
+            <div className="flex justify-center py-20">
+              <Loader2 size={32} className="animate-spin text-gray-400" />
+            </div>
+          ) : (
+            <form onSubmit={handleCompanySave} noValidate className="space-y-6">
+
+              {/* ── Toggle ── */}
+              <div className="bg-white rounded-xl border border-gray-200 p-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-semibold text-dark">Ja sam firma</p>
+                    <p className="text-sm text-gray-500 mt-0.5">
+                      Prikazuje firmene podatke na vašem javnom profilu
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isCompany}
+                    onClick={() => { setIsCompany((v) => !v); setCompSuccess(false) }}
+                    className={`relative flex-shrink-0 inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ${
+                      isCompany ? 'bg-primary' : 'bg-gray-200'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                        isCompany ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* ── Podaci firme (vidljivo kad je is_company = true) ── */}
+              {isCompany && (
+                <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+                  <h2 className="text-base font-semibold text-dark">Podaci firme</h2>
+
+                  {/* Naziv firme */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      Naziv firme <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={compForm.companyName}
+                      onChange={(e) => setCompField('companyName', e.target.value)}
+                      className={fieldCls(!!compFieldErrors.companyName)}
+                      placeholder="Moto d.o.o."
+                      autoComplete="organization"
+                    />
+                    {compFieldErrors.companyName && (
+                      <p className="text-xs text-red-500 mt-1">{compFieldErrors.companyName}</p>
+                    )}
+                  </div>
+
+                  {/* PIB */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      PIB{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={compForm.pib}
+                      onChange={(e) =>
+                        setCompField('pib', e.target.value.replace(/\D/g, '').slice(0, 9))
+                      }
+                      className={fieldCls(false)}
+                      placeholder="123456789"
+                      maxLength={9}
+                    />
+                  </div>
+
+                  {/* Logo */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-2">
+                      Logo firme{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <div
+                      onClick={() => logoInputRef.current?.click()}
+                      className="flex items-center gap-4 p-4 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-primary/40 hover:bg-gray-50 transition-colors"
+                    >
+                      {logoPreview ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={logoPreview}
+                          alt="Logo"
+                          className="w-14 h-14 object-contain rounded-lg border border-gray-200 bg-white flex-shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center bg-gray-50 flex-shrink-0">
+                          <Upload size={20} className="text-gray-400" />
+                        </div>
+                      )}
+                      <div>
+                        <p className="text-sm font-medium text-dark">
+                          {logoPreview ? 'Promeni logo' : 'Dodajte logo firme'}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          JPG, PNG ili WebP. Maks 2MB.
+                        </p>
+                      </div>
+                    </div>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="hidden"
+                      onChange={handleLogoChange}
+                    />
+                  </div>
+
+                  {/* Telefoni */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-dark mb-1">
+                        Telefon 1{' '}
+                        <span className="text-gray-400 font-normal">(opciono)</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={compForm.phone1}
+                        onChange={(e) => setCompField('phone1', e.target.value)}
+                        className={fieldCls(false)}
+                        placeholder="+381 11 123 4567"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-dark mb-1">
+                        Telefon 2{' '}
+                        <span className="text-gray-400 font-normal">(opciono)</span>
+                      </label>
+                      <input
+                        type="tel"
+                        value={compForm.phone2}
+                        onChange={(e) => setCompField('phone2', e.target.value)}
+                        className={fieldCls(false)}
+                        placeholder="+381 60 123 4567"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Adresa */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      Adresa{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={compForm.address}
+                      onChange={(e) => setCompField('address', e.target.value)}
+                      className={fieldCls(false)}
+                      placeholder="Ulica i broj"
+                      autoComplete="street-address"
+                    />
+                  </div>
+
+                  {/* Grad */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      Grad{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <CitySelect
+                      value={compForm.cityId}
+                      onChange={(v) => setCompField('cityId', v)}
+                      error={compFieldErrors.cityId}
+                    />
+                  </div>
+
+                  {/* Radno vreme */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      Radno vreme{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={compForm.workingHours}
+                      onChange={(e) => setCompField('workingHours', e.target.value)}
+                      className={fieldCls(false)}
+                      placeholder="Pon–Pet 09:00–17:00"
+                    />
+                  </div>
+
+                  {/* Website */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      Website{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={compForm.website}
+                      onChange={(e) => setCompField('website', e.target.value)}
+                      className={fieldCls(false)}
+                      placeholder="https://www.firma.rs"
+                    />
+                  </div>
+
+                  {/* Opis */}
+                  <div>
+                    <label className="block text-sm font-medium text-dark mb-1">
+                      Opis firme{' '}
+                      <span className="text-gray-400 font-normal">(opciono)</span>
+                    </label>
+                    <textarea
+                      value={compForm.description}
+                      onChange={(e) => setCompField('description', e.target.value)}
+                      rows={4}
+                      className={`${fieldCls(false)} resize-none`}
+                      placeholder="Kratki opis vaše firme..."
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ── Feedback + dugme ── */}
+              <div className="flex items-center gap-4">
+                <button
+                  type="submit"
+                  disabled={compSaving}
+                  className="px-5 py-2.5 bg-primary hover:bg-primary-dark disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+                >
+                  {compSaving && <Loader2 size={15} className="animate-spin" />}
+                  {compSaving ? 'Čuvanje...' : 'Sačuvaj'}
+                </button>
+
+                {compSuccess && (
+                  <span className="flex items-center gap-1.5 text-sm text-green-600 font-medium">
+                    <CheckCircle size={16} />
+                    Sačuvano!
+                  </span>
+                )}
+                {compError && (
+                  <span className="text-sm text-red-600">{compError}</span>
+                )}
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
       {/* ════ Ostali tabovi — placeholder ════ */}
-      {activeTab !== 'oglasi' && (
+      {(activeTab === 'wallet' || activeTab === 'podesavanja') && (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           {(() => {
             const tab = TABS.find((t) => t.key === activeTab)!

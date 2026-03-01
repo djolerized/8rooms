@@ -57,3 +57,101 @@ export async function deleteUserListing(
   revalidatePath('/')
   return {}
 }
+
+// ─── Ažuriraj profil ────────────────────────────────────────────────────────────
+
+export async function updateProfile(data: {
+  displayName: string
+  phone: string | null
+  cityId: number | null
+  address: string | null
+  avatarUrl?: string | null
+}): Promise<{ error?: string }> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'Niste prijavljeni.' }
+
+  const payload: Record<string, unknown> = {
+    display_name: data.displayName,
+    phone: data.phone,
+    city_id: data.cityId,
+    address: data.address,
+  }
+
+  if ('avatarUrl' in data) {
+    payload.avatar_url = data.avatarUrl
+  }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update(payload)
+    .eq('id', user.id)
+
+  if (error) return { error: 'Greška pri čuvanju profila.' }
+
+  revalidatePath('/moj-nalog')
+  revalidatePath('/', 'layout')
+  return {}
+}
+
+// ─── Sačuvaj podatke firme ─────────────────────────────────────────────────────
+
+export async function saveCompanyProfile(
+  isCompany: boolean,
+  companyData?: {
+    companyName: string
+    pib: string | null
+    logoUrl: string | null
+    phone1: string | null
+    phone2: string | null
+    address: string | null
+    cityId: number | null
+    workingHours: string | null
+    website: string | null
+    description: string | null
+  }
+): Promise<{ error?: string }> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'Niste prijavljeni.' }
+
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .update({ is_company: isCompany })
+    .eq('id', user.id)
+
+  if (profileError) return { error: 'Greška pri ažuriranju profila.' }
+
+  if (isCompany && companyData) {
+    const { error: companyError } = await supabase
+      .from('company_profiles')
+      .upsert(
+        {
+          user_id: user.id,
+          company_name: companyData.companyName,
+          pib: companyData.pib,
+          logo_url: companyData.logoUrl,
+          phone_1: companyData.phone1,
+          phone_2: companyData.phone2,
+          address: companyData.address,
+          city_id: companyData.cityId,
+          working_hours: companyData.workingHours,
+          website: companyData.website,
+          description: companyData.description,
+        },
+        { onConflict: 'user_id' }
+      )
+
+    if (companyError) return { error: 'Greška pri čuvanju podataka firme.' }
+  }
+
+  revalidatePath('/moj-nalog')
+  revalidatePath('/', 'layout')
+  return {}
+}
