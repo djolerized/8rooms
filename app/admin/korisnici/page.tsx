@@ -42,52 +42,67 @@ export default async function AdminKorisniciPage({
   const page = Math.max(1, parseInt(searchParams.page ?? '1', 10))
   const offset = (page - 1) * PAGE_SIZE
 
+  // ─── Osnovni upit ─────────────────────────────────────────────────────────
+  let profilesQuery = supabase
+    .from('profiles')
+    .select('*, cities(name), company_profiles(*)', { count: 'exact' })
+
+  if (q) {
+    profilesQuery = profilesQuery.ilike('display_name', `%${q}%`)
+  }
+
   const [
-    { data: raw, error: listError },
-    { data: countRaw, error: countError },
+    { data: profilesData, count: totalCount },
     { data: citiesRaw },
   ] = await Promise.all([
-    supabase.rpc('admin_list_users', {
-      p_search: q,
-      p_limit: PAGE_SIZE,
-      p_offset: offset,
-    }),
-    supabase.rpc('admin_count_users', { p_search: q }),
+    profilesQuery.order('created_at', { ascending: false }).range(offset, offset + PAGE_SIZE - 1),
     supabase.from('cities').select('id, name').eq('is_active', true).order('name'),
   ])
 
-  // ─── DEBUG ────────────────────────────────────────────────────────────────────
-  console.log('[admin/korisnici] listError:', listError)
-  console.log('[admin/korisnici] countError:', countError)
-  console.log('[admin/korisnici] raw (prvi red):', Array.isArray(raw) ? raw[0] : raw)
-  console.log('[admin/korisnici] countRaw:', countRaw)
+  const profiles = profilesData ?? []
 
-  // Jednostavan fallback upit — proverava da li admin klijent uopšte čita profiles
-  const { data: profilesTest, error: profilesTestError } = await supabase
-    .from('profiles')
-    .select('id, display_name, is_admin')
-    .limit(3)
-  console.log('[admin/korisnici] profilesTest:', profilesTest)
-  console.log('[admin/korisnici] profilesTestError:', profilesTestError)
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ─── Email-ovi iz auth ────────────────────────────────────────────────────
+  const { data: authData } = await supabase.auth.admin.listUsers({ perPage: 1000 })
+  const emailMap: Record<string, string> = {}
+  for (const u of authData?.users ?? []) {
+    emailMap[u.id] = u.email ?? ''
+  }
 
+  // ─── Broj oglasa za ovu stranicu korisnika ────────────────────────────────
+  const listingCounts: Record<string, number> = {}
+  if (profiles.length > 0) {
+    const { data: countRows } = await supabase
+      .from('listings')
+      .select('user_id')
+      .in('user_id', profiles.map((p) => p.id))
+    for (const row of countRows ?? []) {
+      if (row.user_id) {
+        listingCounts[row.user_id] = (listingCounts[row.user_id] ?? 0) + 1
+      }
+    }
+  }
+
+  // ─── Mapiranje ────────────────────────────────────────────────────────────
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const users: AdminUser[] = ((raw ?? []) as any[]).map((u) => ({
-    id: u.id,
-    email: u.email ?? '',
-    display_name: u.display_name ?? '',
-    avatar_url: u.avatar_url ?? null,
-    is_company: u.is_company ?? false,
-    is_admin: u.is_admin ?? false,
-    is_banned: u.is_banned ?? false,
-    custom_listing_limit: u.custom_listing_limit ?? null,
-    city_id: u.city_id ?? null,
-    city_name: u.city_name ?? null,
-    phone: u.phone ?? null,
-    address: u.address ?? null,
-    created_at: u.created_at,
-    listing_count: Number(u.listing_count ?? 0),
-  }))
+  const users: AdminUser[] = profiles.map((p: any) => {
+    const cp = Array.isArray(p.company_profiles) ? p.company_profiles[0] : null
+    return {
+      id: p.id,
+      email: emailMap[p.id] ?? '',
+      display_name: p.display_name ?? '',
+      avatar_url: p.avatar_url ?? null,
+      is_company: p.is_company ?? false,
+      is_admin: p.is_admin ?? false,
+      is_banned: p.is_banned ?? false,
+      custom_listing_limit: p.custom_listing_limit ?? null,
+      city_id: p.city_id ?? null,
+      city_name: p.cities?.name ?? null,
+      phone: p.phone ?? cp?.phone_1 ?? null,
+      address: p.address ?? cp?.address ?? null,
+      created_at: p.created_at,
+      listing_count: listingCounts[p.id] ?? 0,
+    }
+  })
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const cities: AdminCity[] = ((citiesRaw ?? []) as any[]).map((c) => ({
@@ -100,7 +115,7 @@ export default async function AdminKorisniciPage({
       <h1 className="text-2xl font-bold text-dark mb-6">Korisnici</h1>
       <KorisniciTable
         users={users}
-        total={Number(countRaw ?? 0)}
+        total={totalCount ?? 0}
         page={page}
         pageSize={PAGE_SIZE}
         q={q}
