@@ -135,10 +135,18 @@ export async function generateMetadata({
     )
 
   const n = count ?? 0
+  const title = `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`
+  const description = `${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${brand.name} ${category.name.toLowerCase()}. Pronađi polovne i nove ${brand.name} modele na motooglasi.rs`
 
   return {
-    title: `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`,
-    description: `${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${brand.name} ${category.name.toLowerCase()}. Pronađi polovne i nove ${brand.name} modele na motooglasi.rs`,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `https://motooglasi.rs/${params.kategorija}/${params.marka}`,
+      type: 'website',
+    },
   }
 }
 

@@ -97,10 +97,18 @@ export async function generateMetadata({
     ).data?.id ?? 0)
 
   const n = count ?? 0
+  const title = `${category.name} na prodaju | motooglasi.rs`
+  const description = `Pogledaj ${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${category.name.toLowerCase()}. Kupuj i prodaj ${category.name.toLowerCase()} na motooglasi.rs`
 
   return {
-    title: `${category.name} na prodaju | motooglasi.rs`,
-    description: `Pogledaj ${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${category.name.toLowerCase()}. Kupuj i prodaj ${category.name.toLowerCase()} na motooglasi.rs`,
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `https://motooglasi.rs/${params.kategorija}`,
+      type: 'website',
+    },
   }
 }
 

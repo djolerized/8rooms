@@ -11,6 +11,13 @@ export const metadata: Metadata = {
   title: 'motooglasi.rs — Oglasi za motocikle, opremu i delove u Srbiji',
   description:
     'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+  openGraph: {
+    title: 'motooglasi.rs — Oglasi za motocikle, opremu i delove u Srbiji',
+    description:
+      'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+    url: 'https://motooglasi.rs',
+    type: 'website',
+  },
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────

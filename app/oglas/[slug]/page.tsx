@@ -125,6 +125,14 @@ function formatDate(dateString: string): string {
   })
 }
 
+// ─── JSON-LD condition map ─────────────────────────────────────────────────────
+
+const CONDITION_SCHEMA: Record<string, string> = {
+  novo: 'https://schema.org/NewCondition',
+  polovno_garancija: 'https://schema.org/UsedCondition',
+  polovno: 'https://schema.org/UsedCondition',
+}
+
 // ─── Attributes renderer ──────────────────────────────────────────────────────
 
 type AttrRow = { label: string; value: string }
@@ -267,13 +275,13 @@ export async function generateMetadata({
   return {
     title: `${listing.title} — ${priceStr} | motooglasi.rs`,
     description,
-    openGraph: primaryImg
-      ? {
-          images: [{ url: primaryImg.url }],
-          title: `${listing.title} — ${priceStr}`,
-          description,
-        }
-      : undefined,
+    openGraph: {
+      title: `${listing.title} — ${priceStr}`,
+      description,
+      url: `https://motooglasi.rs/oglas/${params.slug}`,
+      type: 'website',
+      ...(primaryImg ? { images: [{ url: primaryImg.url }] } : {}),
+    },
   }
 }
 
@@ -387,18 +395,22 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   )
 
   // JSON-LD Product schema
+  const conditionSchema = CONDITION_SCHEMA[listing.condition ?? 'polovno']
+  const primaryImageUrl = images[0]?.url
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: listing.title,
     description: listing.description ?? listing.title,
-    image: images.map((i) => i.url),
+    ...(primaryImageUrl ? { image: primaryImageUrl } : {}),
+    itemCondition: conditionSchema,
     offers: listing.price_on_request
       ? undefined
       : {
           '@type': 'Offer',
           price: listing.price,
           priceCurrency: listing.price_currency,
+          itemCondition: conditionSchema,
           availability: isSold
             ? 'https://schema.org/SoldOut'
             : 'https://schema.org/InStock',

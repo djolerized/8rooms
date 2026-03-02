@@ -14,9 +14,15 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://motooglasi.rs'),
   title: 'motooglasi.rs — Oglasi za motocikle u Srbiji',
   description:
     'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+  openGraph: {
+    siteName: 'motooglasi.rs',
+    locale: 'sr_RS',
+    type: 'website',
+  },
 }
 
 export default async function RootLayout({
