@@ -55,20 +55,15 @@ export default async function AdminPrijjavePage({
     .order('created_at', { ascending: false })
     .range(offset, offset + PAGE_SIZE - 1)
 
-  switch (statusFilter) {
-    case 'na-cekanju':
-      query = query.eq('status', 'pending')
-      break
-    case 'pregledane':
-      query = query.eq('status', 'reviewed')
-      break
-    case 'resene':
-      query = query.eq('status', 'resolved')
-      break
-    case 'odbacene':
-      query = query.eq('status', 'dismissed')
-      break
-    // 'sve' — bez filtera
+  if (statusFilter && statusFilter !== 'sve') {
+    const statusMap: Record<string, string> = {
+      'na-cekanju': 'pending',
+      'pregledane': 'reviewed',
+      'resene': 'resolved',
+      'odbacene': 'dismissed',
+    }
+    const dbStatus = statusMap[statusFilter]
+    if (dbStatus) query = query.eq('status', dbStatus)
   }
 
   const { data: raw, count } = await query
