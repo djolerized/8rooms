@@ -27,6 +27,7 @@ export interface ListingCardListing {
 
 interface ListingCardProps {
   listing: ListingCardListing
+  priority?: boolean
 }
 
 const CONDITION_LABELS: Record<ListingCardListing['condition'], string> = {
@@ -72,7 +73,7 @@ function isPromoted(promotedUntil: string | null): boolean {
   return new Date(promotedUntil) > new Date()
 }
 
-export default function ListingCard({ listing }: ListingCardProps) {
+export default function ListingCard({ listing, priority = false }: ListingCardProps) {
   const promoted = isPromoted(listing.promoted_until)
 
   return (
@@ -89,6 +90,7 @@ export default function ListingCard({ listing }: ListingCardProps) {
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
             className="object-cover"
+            priority={priority}
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">

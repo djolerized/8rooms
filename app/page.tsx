@@ -130,15 +130,15 @@ export default async function HomePage() {
           <section>
             <h2 className="text-2xl font-bold text-dark mb-6">Istaknuti oglasi</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {featured.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} />
+              {featured.map((listing, i) => (
+                <ListingCard key={listing.id} listing={listing} priority={i < 4} />
               ))}
             </div>
           </section>
         )}
 
         {/* ── 3. Najnoviji oglasi ── */}
-        <LatestListings initialListings={latest} />
+        <LatestListings initialListings={latest} priorityCount={featured.length === 0 ? 4 : 0} />
       </div>
     </main>
   )

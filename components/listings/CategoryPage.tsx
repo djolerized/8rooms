@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { SlidersHorizontal, ChevronLeft, ChevronRight, Home } from 'lucide-react'
 import ListingCard, { type ListingCardListing } from '@/components/listings/ListingCard'
+import ListingCardSkeleton from '@/components/ui/ListingCardSkeleton'
+import ErrorBoundary from '@/components/ui/ErrorBoundary'
 import CategoryFilters, {
   type FilterState,
   INITIAL_FILTERS,
@@ -50,7 +52,7 @@ function getPageNumbers(current: number, total: number): (number | '...')[] {
 
 // ─── Komponenta ───────────────────────────────────────────────────────────────
 
-export default function CategoryPage({
+function CategoryPageInner({
   categoryName,
   categorySlug,
   brandName,
@@ -243,35 +245,32 @@ export default function CategoryPage({
           </h1>
 
           {/* Grid oglasa */}
-          <div className={`relative transition-opacity duration-200 ${loading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {listings.length === 0 && !loading ? (
-              <div className="text-center py-16 text-gray-500">
-                <p className="text-lg font-medium mb-2">Nema oglasa</p>
-                <p className="text-sm">Pokušaj sa drugačijim filterima.</p>
-                {activeFilterCount > 0 && (
-                  <button
-                    onClick={handleReset}
-                    className="mt-4 text-primary text-sm hover:underline"
-                  >
-                    Resetuj filtere
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                {listings.map((listing) => (
-                  <ListingCard key={listing.id} listing={listing} />
-                ))}
-              </div>
-            )}
-
-            {/* Loading overlay */}
-            {loading && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-          </div>
+          {loading ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              {Array.from({ length: PER_PAGE }).map((_, i) => (
+                <ListingCardSkeleton key={i} />
+              ))}
+            </div>
+          ) : listings.length === 0 ? (
+            <div className="text-center py-16 text-gray-500">
+              <p className="text-lg font-medium mb-2">Nema oglasa</p>
+              <p className="text-sm">Pokušaj sa drugačijim filterima.</p>
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={handleReset}
+                  className="mt-4 text-primary text-sm hover:underline"
+                >
+                  Resetuj filtere
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              {listings.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+          )}
 
           {/* ── Paginacija ── */}
           {totalPages > 1 && (
@@ -344,5 +343,13 @@ export default function CategoryPage({
         </div>
       )}
     </div>
+  )
+}
+
+export default function CategoryPage(props: CategoryPageProps) {
+  return (
+    <ErrorBoundary>
+      <CategoryPageInner {...props} />
+    </ErrorBoundary>
   )
 }
