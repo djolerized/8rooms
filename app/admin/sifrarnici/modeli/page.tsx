@@ -53,10 +53,5 @@ export default async function AdminModeliPage() {
     name: b.name,
   }))
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-dark mb-6">Modeli motocikala</h1>
-      <ModeliTable models={models} brands={brands} />
-    </div>
-  )
+  return <ModeliTable models={models} brands={brands} />
 }

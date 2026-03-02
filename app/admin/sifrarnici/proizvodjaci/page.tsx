@@ -50,10 +50,5 @@ export default async function AdminProizvojaciPage() {
     name: c.name,
   }))
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-dark mb-6">Proizvođači</h1>
-      <ProizvojaciTable brands={brands} categories={categories} />
-    </div>
-  )
+  return <ProizvojaciTable brands={brands} categories={categories} />
 }

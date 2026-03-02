@@ -34,10 +34,5 @@ export default async function AdminGradoviPage() {
     is_active: c.is_active ?? true,
   }))
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-dark mb-6">Gradovi</h1>
-      <GradoviTable cities={cities} />
-    </div>
-  )
+  return <GradoviTable cities={cities} />
 }

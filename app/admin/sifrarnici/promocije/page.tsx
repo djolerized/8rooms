@@ -36,10 +36,5 @@ export default async function AdminPaketiPage() {
     is_active: p.is_active ?? true,
   }))
 
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-dark mb-6">Paketi promocija</h1>
-      <PaketiTable packages={packages} />
-    </div>
-  )
+  return <PaketiTable packages={packages} />
 }
