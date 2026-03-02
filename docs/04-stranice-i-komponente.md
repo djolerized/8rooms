@@ -245,32 +245,46 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 
 ---
 
-### `/adresar` — Moto Adresar
+### `/adresar` i `/adresar/[slug]` — Moto Adresar
 
-**Opis:** Interaktivna mapa sa servisima, prodavnicama i ostalim moto objektima u Srbiji. Samo admin dodaje unose, korisnici samo pretražuju.
+**Opis:** Interaktivna mapa sa servisima, prodavnicama i ostalim moto objektima u Srbiji. Samo admin dodaje unose, korisnici samo pretražuju. SPA iskustvo — sve se dešava na jednoj stranici bez reload-a, ali URL se menja po slug-u za SEO.
+
+**URL struktura:**
+- `/adresar` — početno stanje, svi markeri na mapi
+- `/adresar/yamaha-doo-beograd` — fokus na konkretnu firmu, URL se menja bez reload-a
 
 **Layout:**
-- Leva strana: sidebar sa filterima i listom
+- Leva strana: sidebar sa filterima i listom kartica
 - Desna strana: interaktivna mapa (Leaflet.js — open source, besplatan)
+
+**Ponašanje:**
+- Klik na karticu u listi → URL se menja na `/adresar/[slug]` bez reload-a (shallow routing)
+- Mapa se fokusira i zoom-uje na marker firme
+- Kartica u listi se highlight-uje
+- Klik na marker → isto kao klik na karticu
+- Browser back/forward dugmad rade ispravno
 
 **Sidebar:**
 - Filter po tipu: Svi | Servis | Prodavnica | Škola vožnje | Rental | Oprema
 - Filter po gradu (dropdown)
-- Lista rezultata sa logo, naziv, tip, grad, telefon
-- Klik na unos → centrira mapu na marker i otvara popup
+- Lista kartica: logo, naziv, tip, grad, telefon
+- Aktivna kartica (odabrana) dobija narandžasti border
 
 **Mapa:**
-- Markeri u dve boje: narandžasti za promoted, sivi za obične
-- Klik na marker → popup: logo, naziv, tip, adresa, telefon, website link
+- Narandžasti markeri za promoted, sivi za obične
 - Promoted markeri su veći i uvek iznad ostalih (z-index)
+- Klik na marker → popup: logo, naziv, tip, adresa, telefon, website link
+- Smooth zoom animacija pri fokusu
+
+**SEO:**
+- `generateStaticParams` za sve slugove
+- `generateMetadata` po slug-u: unique title i description za svaku firmu
+- Title: `{naziv firme} — {tip} u {grad} | motooglasi.rs`
+- Description: adresa, telefon, opis firme
 
 **Mobilni:**
 - Tab navigacija: Mapa | Lista
-- Mapa fullscreen, lista ispod
-
-**SEO:**
-- Title: `Moto Adresar — Servisi i prodavnice motocikala | motooglasi.rs`
-- Description: `Pronađi servis, prodavnicu ili školu vožnje za motocikle u Srbiji.`
+- Mapa fullscreen, lista kao overlay odozdo
 
 ---
 
