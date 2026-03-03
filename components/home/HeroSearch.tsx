@@ -50,6 +50,7 @@ interface HeroSearchProps {
   categories: Category[]
   cities: City[]
   initialCount: number
+  onCategoryChange?: (category: Category | null) => void
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -168,7 +169,7 @@ function SelectField({
 
 // ─── Main Component ────────────────────────────────────────────────────────────
 
-export default function HeroSearch({ categories, cities, initialCount }: HeroSearchProps) {
+export default function HeroSearch({ categories, cities, initialCount, onCategoryChange }: HeroSearchProps) {
   const router = useRouter()
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
@@ -259,7 +260,8 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
 
   function handleCategorySelect(cat: Category) {
     const isDeselecting = selectedCategory?.id === cat.id
-    setSelectedCategory(isDeselecting ? null : cat)
+    const next = isDeselecting ? null : cat
+    setSelectedCategory(next)
     setEngineType(null)
     setTransmission(null)
     setMinYear(null)
@@ -268,11 +270,9 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
     setMaxCc(null)
     setMaxKm(null)
 
-    if (isDeselecting) {
-      router.push('/', { scroll: false })
-    } else {
-      router.push(`/${cat.slug}`, { scroll: false })
-    }
+    // Update URL without navigation
+    window.history.pushState(null, '', next ? `/${next.slug}` : '/')
+    onCategoryChange?.(next)
   }
 
   function handleSearch() {

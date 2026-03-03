@@ -1,9 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
-import ListingCard from '@/components/listings/ListingCard'
-import HeroSearch from '@/components/home/HeroSearch'
-import LatestListings from '@/components/home/LatestListings'
+import HomeClient from '@/components/home/HomeClient'
 
 // ─── SEO ──────────────────────────────────────────────────────────────────────
 
@@ -117,29 +115,13 @@ export default async function HomePage() {
 
   return (
     <main>
-      {/* ── 1. Hero pretraga ── */}
-      <HeroSearch
+      <HomeClient
         categories={categories}
         cities={cities}
         initialCount={initialCount}
+        featured={featured}
+        latest={latest}
       />
-
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 space-y-12">
-        {/* ── 2. Istaknuti oglasi (samo ako postoje) ── */}
-        {featured.length > 0 && (
-          <section>
-            <h2 className="text-2xl font-bold text-dark mb-6">Istaknuti oglasi</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {featured.map((listing, i) => (
-                <ListingCard key={listing.id} listing={listing} priority={i < 4} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ── 3. Najnoviji oglasi ── */}
-        <LatestListings initialListings={latest} priorityCount={featured.length === 0 ? 4 : 0} />
-      </div>
     </main>
   )
 }

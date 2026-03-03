@@ -9,13 +9,18 @@ import { loadMoreListings } from '@/app/actions'
 interface Props {
   initialListings: ListingCardListing[]
   priorityCount?: number
+  filterCategorySlug?: string | null
 }
 
-function LatestListingsInner({ initialListings, priorityCount = 0 }: Props) {
+function LatestListingsInner({ initialListings, priorityCount = 0, filterCategorySlug }: Props) {
   const [listings, setListings] = useState(initialListings)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [hasMore, setHasMore] = useState(initialListings.length === 8)
+
+  const displayedListings = filterCategorySlug
+    ? listings.filter((l) => l.category.slug === filterCategorySlug)
+    : listings
 
   async function handleLoadMore() {
     setLoading(true)
@@ -33,11 +38,11 @@ function LatestListingsInner({ initialListings, priorityCount = 0 }: Props) {
     <section>
       <h2 className="text-2xl font-bold text-dark mb-6">Najnoviji oglasi</h2>
 
-      {listings.length === 0 ? (
+      {displayedListings.length === 0 ? (
         <p className="text-gray-500 text-sm">Nema oglasa za prikaz.</p>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {listings.map((listing, i) => (
+          {displayedListings.map((listing, i) => (
             <ListingCard key={listing.id} listing={listing} priority={i < priorityCount} />
           ))}
           {loading && Array.from({ length: 8 }).map((_, i) => (
