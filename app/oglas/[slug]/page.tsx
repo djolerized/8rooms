@@ -92,10 +92,10 @@ const CONDITION_LABELS = {
   polovno: 'Polovno',
 } as const
 
-const CONDITION_STYLES = {
-  novo: 'bg-green-100 text-green-700',
-  polovno_garancija: 'bg-yellow-100 text-yellow-700',
-  polovno: 'bg-gray-100 text-gray-600',
+const CONDITION_BADGE = {
+  novo: 'bg-white border border-green-500 text-green-600',
+  polovno_garancija: 'bg-white border border-yellow-500 text-yellow-600',
+  polovno: 'bg-white border border-gray-300 text-gray-500',
 } as const
 
 const STATUS_LABELS: Record<string, string> = {
@@ -290,12 +290,10 @@ export async function generateMetadata({
 export default async function OglasPage({ params }: { params: { slug: string } }) {
   const supabase = createClient()
 
-  // Auth korisnik (server-side)
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  // Dohvati oglas sa svim relacijama
   const { data: raw } = await supabase
     .from('listings')
     .select(`
@@ -315,14 +313,12 @@ export default async function OglasPage({ params }: { params: { slug: string } }
 
   const listing = raw as unknown as ListingFull
 
-  // Sortiraj slike po redosledu (primary first ako nema order)
   const images = [...(listing.listing_images ?? [])].sort((a, b) => {
     if (a.is_primary && !b.is_primary) return -1
     if (!a.is_primary && b.is_primary) return 1
     return (a.order ?? 0) - (b.order ?? 0)
   })
 
-  // Firmeni profil (samo ako je firma)
   let company: CompanyProfile | null = null
   if (listing.profile?.is_company) {
     const { data: cp } = await supabase
@@ -333,7 +329,6 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     company = cp as CompanyProfile | null
   }
 
-  // Slični oglasi (ista kategorija, isključi trenutni)
   const { data: similarRaw } = await supabase
     .from('listings')
     .select(`
@@ -372,7 +367,6 @@ export default async function OglasPage({ params }: { params: { slug: string } }
 
   const isOwner = user?.id === listing.user_id
 
-  // Provjeri da li već postoji razgovor za ovaj oglas i prijavljenog kupca
   let existingConvId: number | null = null
   if (user && !isOwner) {
     const { data: conv } = await supabase
@@ -394,7 +388,6 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     listing.attributes ?? {}
   )
 
-  // JSON-LD Product schema
   const conditionSchema = CONDITION_SCHEMA[listing.condition ?? 'polovno']
   const primaryImageUrl = images[0]?.url
   const jsonLd = {
@@ -422,85 +415,57 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   const brandHref =
     listing.brand ? `/${listing.category.slug}/${listing.brand.slug}` : null
 
+  // ─── Message button helper ──────────────────────────────────────────────────
+  const msgBtnClass =
+    'flex items-center justify-center gap-2 w-full px-4 py-3 bg-[#E86517] text-white rounded-lg text-sm font-semibold hover:bg-[#C4530E] transition-colors'
+
   return (
     <>
-      {/* JSON-LD */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-
-      {/* Inkrement pregleda (client-side, nevidljiva komponenta) */}
       <ViewsTracker listingId={listing.id} />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+      <main className="max-w-[1280px] mx-auto px-6 py-8">
         {/* ── Breadcrumb ── */}
-        <nav className="flex items-center gap-1 text-sm text-gray-500 mb-5 flex-wrap">
-          <Link href="/" className="hover:text-dark transition-colors">
+        <nav className="flex items-center gap-1.5 text-sm text-[#717171] mb-6 flex-wrap">
+          <Link href="/" className="hover:text-[#1A1A1A] transition-colors">
             Početna
           </Link>
           <ChevronRight size={14} />
-          <Link href={categoryHref} className="hover:text-dark transition-colors">
+          <Link href={categoryHref} className="hover:text-[#1A1A1A] transition-colors">
             {listing.category.name}
           </Link>
           {listing.brand && brandHref && (
             <>
               <ChevronRight size={14} />
-              <Link href={brandHref} className="hover:text-dark transition-colors">
+              <Link href={brandHref} className="hover:text-[#1A1A1A] transition-colors">
                 {listing.brand.name}
               </Link>
             </>
           )}
           <ChevronRight size={14} />
-          <span className="text-dark line-clamp-1 max-w-[200px]">{listing.title}</span>
+          <span className="text-[#1A1A1A] line-clamp-1 max-w-[200px]">{listing.title}</span>
         </nav>
 
-        {/* ── Glavni grid (galerija + info | sidebar) ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* ════ Leva / Glavna kolona (2/3) ════ */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Galerija */}
+        {/* ── Title row (mobile: above gallery) ── */}
+        <h1 className="text-2xl font-semibold text-[#1A1A1A] leading-snug mb-4 lg:hidden">
+          {listing.title}
+        </h1>
+
+        {/* ── Main grid: 60% gallery + 40% info panel ── */}
+        <div className="flex flex-col lg:flex-row gap-8">
+          {/* ════ Left — Gallery + details (60%) ════ */}
+          <div className="lg:w-[60%] space-y-8">
             <ImageGallery images={images} title={listing.title} />
 
-            {/* Prijavi oglas (ne vlasnik) */}
-            {!isOwner && (
-              <div className="flex justify-end">
-                <ReportModal listingId={listing.id} />
-              </div>
-            )}
-
-            {/* Naslov + cena + statusi */}
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                {isPromoted && (
-                  <span className="bg-primary text-white text-xs font-semibold px-2 py-0.5 rounded-md">
-                    Istaknuto
-                  </span>
-                )}
-                <span
-                  className={`text-xs font-medium px-2 py-0.5 rounded-md ${CONDITION_STYLES[condition]}`}
-                >
-                  {CONDITION_LABELS[condition]}
-                </span>
-                {listing.status !== 'active' && STATUS_LABELS[listing.status] && (
-                  <span className="bg-red-100 text-red-600 text-xs font-semibold px-2 py-0.5 rounded-md">
-                    {STATUS_LABELS[listing.status]}
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-2xl font-bold text-dark leading-snug mb-3">
+            {/* Title — desktop only (below gallery) */}
+            <div className="hidden lg:block">
+              <h1 className="text-2xl font-semibold text-[#1A1A1A] leading-snug">
                 {listing.title}
               </h1>
-
-              <p className="text-3xl font-extrabold text-dark">
-                {listing.price_on_request
-                  ? 'Po dogovoru'
-                  : formatPrice(listing.price, listing.price_currency)}
-              </p>
-
-              {/* Grad, datum, pregledi */}
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
+              <div className="flex flex-wrap items-center gap-3 mt-3 text-sm text-[#717171]">
                 {listing.city && (
                   <span className="flex items-center gap-1">
                     <MapPin size={14} />
@@ -518,15 +483,36 @@ export default async function OglasPage({ params }: { params: { slug: string } }
               </div>
             </div>
 
+            {/* Meta — mobile only */}
+            <div className="lg:hidden flex flex-wrap items-center gap-3 text-sm text-[#717171] -mt-4">
+              {listing.city && (
+                <span className="flex items-center gap-1">
+                  <MapPin size={14} />
+                  {listing.city.name}
+                </span>
+              )}
+              <span className="flex items-center gap-1">
+                <Calendar size={14} />
+                {formatDate(listing.created_at)}
+              </span>
+              <span className="flex items-center gap-1">
+                <Eye size={14} />
+                {listing.views_count} pregleda
+              </span>
+            </div>
+
             {/* ── Detalji oglasa ── */}
             {attrRows.length > 0 && (
               <section>
-                <h2 className="text-lg font-bold text-dark mb-3">Detalji</h2>
-                <div className="bg-gray-50 rounded-xl divide-y divide-gray-200 border border-gray-200">
+                <h2 className="text-lg font-semibold text-[#1A1A1A] mb-4">Detalji</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
                   {attrRows.map(({ label, value }) => (
-                    <div key={label} className="flex items-start px-4 py-3 gap-4">
-                      <span className="text-sm text-gray-500 w-36 flex-shrink-0">{label}</span>
-                      <span className="text-sm font-medium text-dark">{value}</span>
+                    <div
+                      key={label}
+                      className="flex items-baseline justify-between py-3 border-b border-[#EBEBEB]"
+                    >
+                      <span className="text-sm text-[#717171]">{label}</span>
+                      <span className="text-sm font-medium text-[#1A1A1A]">{value}</span>
                     </div>
                   ))}
                 </div>
@@ -536,211 +522,240 @@ export default async function OglasPage({ params }: { params: { slug: string } }
             {/* ── Opis ── */}
             {listing.description && (
               <section>
-                <h2 className="text-lg font-bold text-dark mb-3">Opis</h2>
-                <div className="prose prose-sm max-w-none text-gray-700 whitespace-pre-line bg-gray-50 rounded-xl p-4 border border-gray-200">
+                <h2 className="text-lg font-semibold text-[#1A1A1A] mb-4">Opis</h2>
+                <p className="text-[15px] text-[#1A1A1A] leading-[1.6] whitespace-pre-line">
                   {listing.description}
-                </div>
+                </p>
               </section>
             )}
 
-            {/* ── Slični oglasi ── */}
-            {similar.length > 0 && (
-              <section>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-bold text-dark">Slični oglasi</h2>
-                  <Link
-                    href={categoryHref}
-                    className="text-sm text-primary hover:underline"
-                  >
-                    Vidi sve →
-                  </Link>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {similar.map((s) => (
-                    <ListingCard key={s.id} listing={s} />
-                  ))}
-                </div>
-              </section>
+            {/* Prijavi oglas */}
+            {!isOwner && (
+              <div className="flex justify-end pt-2">
+                <ReportModal listingId={listing.id} />
+              </div>
             )}
-
           </div>
 
-          {/* ════ Desna kolona — Sidebar ════ */}
-          <div className="space-y-4">
-            {/* ── Prodavac kartica ── */}
-            <div className="bg-white border border-gray-200 rounded-xl p-4">
-              {listing.profile?.is_company && company ? (
-                /* Firmeni profil */
-                <>
-                  <div className="flex items-center gap-3 mb-4">
-                    {company.logo_url ? (
-                      <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
-                        <Image
-                          src={company.logo_url}
-                          alt={company.company_name}
-                          fill
-                          className="object-contain p-1"
-                          sizes="56px"
-                        />
-                      </div>
-                    ) : (
-                      <div className="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
-                        <Building2 size={24} className="text-gray-400" />
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-semibold text-dark leading-snug">
-                        {company.company_name}
-                      </p>
-                      <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md">
-                        Firma
-                      </span>
-                    </div>
-                  </div>
-
-                  {company.working_hours && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                      <Clock size={14} className="flex-shrink-0 text-gray-400" />
-                      {company.working_hours}
-                    </div>
-                  )}
-                  {company.phone_1 && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                      <Phone size={14} className="flex-shrink-0 text-gray-400" />
-                      <a href={`tel:${company.phone_1}`} className="hover:text-primary transition-colors">
-                        {company.phone_1}
-                      </a>
-                    </div>
-                  )}
-                  {company.phone_2 && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-                      <Phone size={14} className="flex-shrink-0 text-gray-400" />
-                      <a href={`tel:${company.phone_2}`} className="hover:text-primary transition-colors">
-                        {company.phone_2}
-                      </a>
-                    </div>
-                  )}
-                  {company.website && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-3">
-                      <Globe size={14} className="flex-shrink-0 text-gray-400" />
-                      <a
-                        href={company.website}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-primary transition-colors truncate"
-                      >
-                        {company.website.replace(/^https?:\/\//, '')}
-                      </a>
-                    </div>
-                  )}
-                </>
-              ) : (
-                /* Fizičko lice */
-                <>
-                  <div className="flex items-center gap-3 mb-4">
-                    {listing.profile?.avatar_url ? (
-                      <div className="relative w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
-                        <Image
-                          src={listing.profile.avatar_url}
-                          alt={listing.profile.display_name}
-                          fill
-                          className="object-cover"
-                          sizes="48px"
-                        />
-                      </div>
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <User size={22} className="text-primary" />
-                      </div>
-                    )}
-                    <div>
-                      <Link
-                        href={`/profil/${listing.profile?.id ?? ''}`}
-                        className="font-semibold text-dark hover:text-primary transition-colors leading-snug block"
-                      >
-                        {listing.profile?.display_name ?? 'Korisnik'}
-                      </Link>
-                      <span className="text-xs text-gray-500">Fizičko lice</span>
-                    </div>
-                  </div>
-
-                  {listing.profile?.phone && (
-                    <div className="flex items-center gap-2 text-sm text-gray-600 mb-3">
-                      <Phone size={14} className="flex-shrink-0 text-gray-400" />
-                      <a
-                        href={`tel:${listing.profile.phone}`}
-                        className="hover:text-primary transition-colors"
-                      >
-                        {listing.profile.phone}
-                      </a>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* Pošalji poruku (auth required, ne vlasnik) */}
-              {!isOwner && (
-                user ? (
-                  existingConvId !== null ? (
-                    /* Razgovor postoji → direktan link */
-                    <Link
-                      href={`/poruke?conv=${existingConvId}`}
-                      className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
-                    >
-                      <MessageCircle size={16} />
-                      Pošalji poruku
-                    </Link>
+          {/* ════ Right — Info panel (40%, sticky) ════ */}
+          <div className="lg:w-[40%]">
+            <div className="lg:sticky lg:top-24 space-y-0">
+              <div className="bg-white rounded-xl border border-[#EBEBEB] p-6">
+                {/* Price */}
+                <div className="mb-4">
+                  {listing.price_on_request ? (
+                    <p className="text-[28px] font-bold text-[#E86517]">Po dogovoru</p>
                   ) : (
-                    /* Razgovor ne postoji → server action ga kreira */
-                    <form
-                      action={startConversation.bind(
-                        null,
-                        listing.id,
-                        listing.user_id,
-                        listing.slug
-                      )}
-                    >
-                      <button
-                        type="submit"
-                        className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
-                      >
-                        <MessageCircle size={16} />
-                        Pošalji poruku
-                      </button>
-                    </form>
-                  )
-                ) : (
-                  /* Nije ulogovan → redirect na prijavu */
-                  <Link
-                    href={`/prijava?callbackUrl=/oglas/${listing.slug}`}
-                    className="flex items-center justify-center gap-2 w-full px-4 py-2.5 bg-primary text-white rounded-lg text-sm font-semibold hover:bg-primary-dark transition-colors mt-2"
+                    <p className="text-[28px] font-bold text-[#1A1A1A]">
+                      {formatPrice(listing.price, listing.price_currency)}
+                    </p>
+                  )}
+                </div>
+
+                {/* Condition + status badges */}
+                <div className="flex flex-wrap items-center gap-2 mb-5">
+                  <span
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full ${CONDITION_BADGE[condition]}`}
                   >
-                    <MessageCircle size={16} />
-                    Pošalji poruku
-                  </Link>
-                )
-              )}
+                    {CONDITION_LABELS[condition]}
+                  </span>
+                  {isPromoted && (
+                    <span className="bg-[#E86517] text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+                      Istaknuto
+                    </span>
+                  )}
+                  {listing.status !== 'active' && STATUS_LABELS[listing.status] && (
+                    <span className="bg-red-100 text-red-600 text-xs font-semibold px-2.5 py-1 rounded-full">
+                      {STATUS_LABELS[listing.status]}
+                    </span>
+                  )}
+                </div>
 
-              {/* Link na profil prodavca */}
-              {listing.profile && !isOwner && (
-                <Link
-                  href={`/profil/${listing.profile.id}`}
-                  className="block text-center text-sm text-gray-500 hover:text-primary transition-colors mt-2"
-                >
-                  Pogledaj sve oglase prodavca →
-                </Link>
-              )}
+                {/* Send message button */}
+                {!isOwner && (
+                  <div className="mb-5">
+                    {user ? (
+                      existingConvId !== null ? (
+                        <Link href={`/poruke?conv=${existingConvId}`} className={msgBtnClass}>
+                          <MessageCircle size={18} />
+                          Pošalji poruku
+                        </Link>
+                      ) : (
+                        <form
+                          action={startConversation.bind(
+                            null,
+                            listing.id,
+                            listing.user_id,
+                            listing.slug
+                          )}
+                        >
+                          <button type="submit" className={msgBtnClass}>
+                            <MessageCircle size={18} />
+                            Pošalji poruku
+                          </button>
+                        </form>
+                      )
+                    ) : (
+                      <Link
+                        href={`/prijava?callbackUrl=/oglas/${listing.slug}`}
+                        className={msgBtnClass}
+                      >
+                        <MessageCircle size={18} />
+                        Pošalji poruku
+                      </Link>
+                    )}
+                  </div>
+                )}
+
+                {/* ── Separator ── */}
+                <div className="border-t border-[#EBEBEB] pt-5">
+                  {/* Seller info */}
+                  {listing.profile?.is_company && company ? (
+                    <>
+                      <div className="flex items-center gap-3 mb-4">
+                        {company.logo_url ? (
+                          <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-[#EBEBEB] flex-shrink-0">
+                            <Image
+                              src={company.logo_url}
+                              alt={company.company_name}
+                              fill
+                              className="object-contain p-1"
+                              sizes="48px"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg bg-[#F7F7F7] flex items-center justify-center flex-shrink-0">
+                            <Building2 size={22} className="text-[#717171]" />
+                          </div>
+                        )}
+                        <div>
+                          <p className="font-semibold text-[#1A1A1A] leading-snug">
+                            {company.company_name}
+                          </p>
+                          <span className="text-[11px] bg-[#F7F7F7] text-[#717171] px-2 py-0.5 rounded-full">
+                            Firma
+                          </span>
+                        </div>
+                      </div>
+
+                      {company.working_hours && (
+                        <div className="flex items-center gap-2 text-sm text-[#717171] mb-2">
+                          <Clock size={14} className="flex-shrink-0" />
+                          {company.working_hours}
+                        </div>
+                      )}
+                      {company.phone_1 && (
+                        <div className="flex items-center gap-2 text-sm text-[#717171] mb-2">
+                          <Phone size={14} className="flex-shrink-0" />
+                          <a href={`tel:${company.phone_1}`} className="hover:text-[#E86517] transition-colors">
+                            {company.phone_1}
+                          </a>
+                        </div>
+                      )}
+                      {company.phone_2 && (
+                        <div className="flex items-center gap-2 text-sm text-[#717171] mb-2">
+                          <Phone size={14} className="flex-shrink-0" />
+                          <a href={`tel:${company.phone_2}`} className="hover:text-[#E86517] transition-colors">
+                            {company.phone_2}
+                          </a>
+                        </div>
+                      )}
+                      {company.website && (
+                        <div className="flex items-center gap-2 text-sm text-[#717171] mb-2">
+                          <Globe size={14} className="flex-shrink-0" />
+                          <a
+                            href={company.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-[#E86517] transition-colors truncate"
+                          >
+                            {company.website.replace(/^https?:\/\//, '')}
+                          </a>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center gap-3 mb-4">
+                        {listing.profile?.avatar_url ? (
+                          <div className="relative w-11 h-11 rounded-full overflow-hidden flex-shrink-0">
+                            <Image
+                              src={listing.profile.avatar_url}
+                              alt={listing.profile.display_name}
+                              fill
+                              className="object-cover"
+                              sizes="44px"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-11 h-11 rounded-full bg-[#FFF5F0] flex items-center justify-center flex-shrink-0">
+                            <User size={20} className="text-[#E86517]" />
+                          </div>
+                        )}
+                        <div>
+                          <Link
+                            href={`/profil/${listing.profile?.id ?? ''}`}
+                            className="font-semibold text-[#1A1A1A] hover:text-[#E86517] transition-colors leading-snug block"
+                          >
+                            {listing.profile?.display_name ?? 'Korisnik'}
+                          </Link>
+                          <span className="text-xs text-[#717171]">Fizičko lice</span>
+                        </div>
+                      </div>
+
+                      {listing.profile?.phone && (
+                        <div className="flex items-center gap-2 text-sm text-[#717171] mb-2">
+                          <Phone size={14} className="flex-shrink-0" />
+                          <a
+                            href={`tel:${listing.profile.phone}`}
+                            className="hover:text-[#E86517] transition-colors"
+                          >
+                            {listing.profile.phone}
+                          </a>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* Profile link */}
+                  {listing.profile && !isOwner && (
+                    <Link
+                      href={`/profil/${listing.profile.id}`}
+                      className="block text-center text-sm text-[#717171] hover:text-[#E86517] transition-colors mt-3"
+                    >
+                      Pogledaj sve oglase prodavca
+                    </Link>
+                  )}
+                </div>
+
+                {/* Owner actions */}
+                {isOwner && (
+                  <OwnerActions listingId={listing.id} isSold={isSold} />
+                )}
+              </div>
             </div>
-
-            {/* ── Akcije vlasnika ── */}
-            {isOwner && (
-              <OwnerActions
-                listingId={listing.id}
-                isSold={isSold}
-              />
-            )}
           </div>
         </div>
+
+        {/* ── Slični oglasi ── */}
+        {similar.length > 0 && (
+          <section className="mt-12 pt-8 border-t border-[#EBEBEB]">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold text-[#1A1A1A]">Slični oglasi</h2>
+              <Link
+                href={categoryHref}
+                className="text-sm text-[#E86517] hover:underline"
+              >
+                Vidi sve
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {similar.map((s) => (
+                <ListingCard key={s.id} listing={s} />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
     </>
   )

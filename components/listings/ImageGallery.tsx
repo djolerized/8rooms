@@ -55,50 +55,87 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
 
   if (images.length === 0) {
     return (
-      <div className="aspect-[4/3] bg-gray-100 rounded-xl flex items-center justify-center">
-        <span className="text-gray-400 text-sm">Nema slika</span>
+      <div className="aspect-[4/3] bg-[#F7F7F7] rounded-xl flex items-center justify-center">
+        <span className="text-[#717171] text-sm">Nema slika</span>
       </div>
     )
   }
 
+  const thumbImages = images.filter((_, i) => i !== activeIndex).slice(0, 4)
+
   return (
-    <div className="space-y-2">
-      {/* ── Glavna slika ── */}
-      <div
-        className="relative aspect-[4/3] bg-gray-100 rounded-xl overflow-hidden cursor-zoom-in group"
-        onClick={() => openLightbox(activeIndex)}
-      >
-        <Image
-          src={images[activeIndex].url}
-          alt={`${title} — slika ${activeIndex + 1}`}
-          fill
-          className="object-cover"
-          sizes="(max-width: 1024px) 100vw, 60vw"
-          priority
-        />
-        {/* Hover overlay */}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-        <div className="absolute bottom-3 right-3 bg-black/50 text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Expand size={16} />
+    <div>
+      {/* Desktop: main + 2x2 grid | Mobile: just main */}
+      <div className="flex gap-2">
+        {/* Main image */}
+        <div
+          className="relative aspect-[4/3] bg-[#F7F7F7] rounded-xl overflow-hidden cursor-zoom-in group flex-1 min-w-0"
+          onClick={() => openLightbox(activeIndex)}
+        >
+          <Image
+            src={images[activeIndex].url}
+            alt={`${title} — slika ${activeIndex + 1}`}
+            fill
+            className="object-cover"
+            sizes="(max-width: 1024px) 100vw, 60vw"
+            priority
+          />
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+          <div className="absolute bottom-3 right-3 bg-black/50 text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Expand size={16} />
+          </div>
+          {images.length > 1 && (
+            <span className="absolute bottom-3 left-3 bg-black/50 text-white text-xs rounded-md px-2 py-0.5">
+              {activeIndex + 1} / {images.length}
+            </span>
+          )}
         </div>
-        {images.length > 1 && (
-          <span className="absolute bottom-3 left-3 bg-black/50 text-white text-xs rounded px-2 py-0.5">
-            {activeIndex + 1} / {images.length}
-          </span>
+
+        {/* 2x2 thumbnail grid — desktop only */}
+        {thumbImages.length > 0 && (
+          <div className="hidden md:grid grid-cols-2 gap-2 w-[40%] flex-shrink-0">
+            {thumbImages.map((img, i) => {
+              const realIndex = images.indexOf(img)
+              return (
+                <button
+                  key={i}
+                  onClick={() => setActiveIndex(realIndex)}
+                  className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#F7F7F7] group/thumb"
+                  aria-label={`Slika ${realIndex + 1}`}
+                >
+                  <Image
+                    src={img.url}
+                    alt={`${title} — thumbnail ${i + 1}`}
+                    fill
+                    className="object-cover group-hover/thumb:scale-105 transition-transform duration-200"
+                    sizes="20vw"
+                  />
+                  {/* Show remaining count on last thumb */}
+                  {i === 3 && images.length > 5 && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <span className="text-white font-semibold text-sm">
+                        +{images.length - 5}
+                      </span>
+                    </div>
+                  )}
+                </button>
+              )
+            })}
+          </div>
         )}
       </div>
 
-      {/* ── Thumbnails ── */}
+      {/* Mobile thumbnails — horizontal scroll */}
       {images.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
+        <div className="flex gap-2 mt-2 overflow-x-auto pb-1 md:hidden scrollbar-thin">
           {images.map((img, i) => (
             <button
               key={i}
               onClick={() => setActiveIndex(i)}
               className={`relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all ${
                 i === activeIndex
-                  ? 'border-primary opacity-100'
-                  : 'border-transparent opacity-70 hover:opacity-100 hover:border-gray-300'
+                  ? 'border-[#E86517] opacity-100'
+                  : 'border-transparent opacity-70 hover:opacity-100'
               }`}
               aria-label={`Slika ${i + 1}`}
             >
@@ -114,13 +151,12 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
         </div>
       )}
 
-      {/* ── Lightbox ── */}
+      {/* Lightbox */}
       {lightboxOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
           onClick={closeLightbox}
         >
-          {/* Zatvori */}
           <button
             className="absolute top-4 right-4 text-white/80 hover:text-white p-2 transition-colors"
             onClick={closeLightbox}
@@ -129,12 +165,10 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
             <X size={28} />
           </button>
 
-          {/* Brojač */}
           <span className="absolute top-5 left-1/2 -translate-x-1/2 text-white/60 text-sm">
             {lightboxIndex + 1} / {images.length}
           </span>
 
-          {/* Prethodna */}
           {images.length > 1 && (
             <button
               className="absolute left-4 top-1/2 -translate-y-1/2 text-white/80 hover:text-white p-2 bg-black/30 rounded-full transition-colors z-10"
@@ -148,7 +182,6 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
             </button>
           )}
 
-          {/* Slika */}
           <div
             className="relative w-full h-full max-w-5xl max-h-[85vh] mx-16"
             onClick={(e) => e.stopPropagation()}
@@ -162,7 +195,6 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
             />
           </div>
 
-          {/* Sledeća */}
           {images.length > 1 && (
             <button
               className="absolute right-4 top-1/2 -translate-y-1/2 text-white/80 hover:text-white p-2 bg-black/30 rounded-full transition-colors z-10"
