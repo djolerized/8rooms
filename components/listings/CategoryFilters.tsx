@@ -105,11 +105,11 @@ function FilterSelect({
 }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-gray-600 mb-1">{label}</label>
+      <label className="block uppercase text-[11px] font-semibold text-[#717171] tracking-[0.05em] mb-1.5">{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary bg-white"
+        className="w-full border border-[#EBEBEB] rounded-lg px-4 py-3 text-sm focus:border-[#E86517] focus:outline-none focus:ring-0 bg-white appearance-none"
       >
         <option value="">{placeholder}</option>
         {options.map((opt) => {
@@ -136,14 +136,14 @@ function PriceRange({
 }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-gray-600 mb-1">Cena (€)</label>
+      <label className="block uppercase text-[11px] font-semibold text-[#717171] tracking-[0.05em] mb-1.5">Cena (€)</label>
       <div className="flex gap-2">
         <input
           type="number"
           placeholder="Od"
           value={min}
           onChange={(e) => onMinChange(e.target.value)}
-          className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-1/2 border border-[#EBEBEB] rounded-lg px-4 py-3 text-sm focus:border-[#E86517] focus:outline-none focus:ring-0 placeholder:text-[#AAAAAA]"
           min={0}
         />
         <input
@@ -151,7 +151,7 @@ function PriceRange({
           placeholder="Do"
           value={max}
           onChange={(e) => onMaxChange(e.target.value)}
-          className="w-1/2 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-1/2 border border-[#EBEBEB] rounded-lg px-4 py-3 text-sm focus:border-[#E86517] focus:outline-none focus:ring-0 placeholder:text-[#AAAAAA]"
           min={0}
         />
       </div>
@@ -194,14 +194,14 @@ export default function CategoryFilters({
   const hasBrandUrlPages = CATEGORIES_WITH_BRAND_PAGES.includes(categorySlug)
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="bg-white overflow-hidden">
       {/* Zaglavlje */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-        <span className="font-semibold text-sm text-dark">Filteri</span>
+      <div className="flex items-center justify-between px-5 py-4 border-b border-[#EBEBEB]">
+        <span className="font-semibold text-[15px] text-[#1A1A1A]">Filteri</span>
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-dark rounded"
+            className="p-1 text-[#717171] hover:text-[#1A1A1A] rounded transition-colors"
             aria-label="Zatvori filtere"
           >
             <X size={18} />
@@ -209,7 +209,7 @@ export default function CategoryFilters({
         )}
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="p-5 space-y-5">
 
         {/* ── Marka (kategorije sa URL stranicama) ── */}
         {hasBrandUrlPages && brands.length > 0 && (
@@ -369,18 +369,18 @@ export default function CategoryFilters({
         />
 
         {/* ── Dugmad ── */}
-        <div className="flex gap-2 pt-2 border-t border-gray-100">
-          <button
-            onClick={onReset}
-            className="flex-1 px-4 py-2 border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            Resetuj
-          </button>
+        <div className="pt-4 border-t border-[#EBEBEB] space-y-3">
           <button
             onClick={onApply}
-            className="flex-1 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-dark transition-colors"
+            className="w-full px-6 py-3 bg-[#E86517] text-white text-sm font-semibold rounded-lg hover:bg-[#C4530E] transition-colors"
           >
             Primeni
+          </button>
+          <button
+            onClick={onReset}
+            className="w-full text-sm text-[#717171] hover:text-[#1A1A1A] transition-colors"
+          >
+            Resetuj filtere
           </button>
         </div>
       </div>

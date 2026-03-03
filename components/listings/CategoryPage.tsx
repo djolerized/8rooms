@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { SlidersHorizontal, ChevronLeft, ChevronRight, Home } from 'lucide-react'
+import { SlidersHorizontal, ChevronLeft, ChevronRight } from 'lucide-react'
 import ListingCard, { type ListingCardListing } from '@/components/listings/ListingCard'
 import ListingCardSkeleton from '@/components/ui/ListingCardSkeleton'
 import ErrorBoundary from '@/components/ui/ErrorBoundary'
@@ -159,32 +159,31 @@ function CategoryPageInner({
   const activeFilterCount = Object.entries(appliedFilters).filter(([, v]) => v !== '').length
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <div className="max-w-[1280px] mx-auto px-6 py-8">
 
       {/* ── Breadcrumb ── */}
-      <nav className="flex items-center gap-1.5 text-sm text-gray-500 mb-6">
-        <Link href="/" className="hover:text-primary flex items-center gap-1">
-          <Home size={14} />
-          <span>Početna</span>
+      <nav className="flex items-center gap-1.5 text-[13px] text-[#717171] mb-6">
+        <Link href="/" className="hover:text-[#E86517] transition-colors">
+          Početna
         </Link>
         <span>/</span>
         {brandName ? (
           <>
-            <Link href={`/${categorySlug}`} className="hover:text-primary">
+            <Link href={`/${categorySlug}`} className="hover:text-[#E86517] transition-colors">
               {categoryName}
             </Link>
             <span>/</span>
-            <span className="text-dark font-medium">{brandName}</span>
+            <span className="text-[#1A1A1A] font-medium">{brandName}</span>
           </>
         ) : (
-          <span className="text-dark font-medium">{categoryName}</span>
+          <span className="text-[#1A1A1A] font-medium">{categoryName}</span>
         )}
       </nav>
 
-      <div className="flex gap-6 items-start">
+      <div className="flex gap-0 items-start">
 
         {/* ── Sidebar filteri (desktop) ── */}
-        <aside className="hidden lg:block w-72 shrink-0 sticky top-4">
+        <aside className="hidden lg:block w-[280px] shrink-0 sticky top-20 border-r border-[#EBEBEB] pr-6 mr-6">
           <CategoryFilters
             categorySlug={categorySlug}
             brands={brands}
@@ -201,71 +200,73 @@ function CategoryPageInner({
         {/* ── Sadržaj ── */}
         <div className="flex-1 min-w-0">
 
-          {/* Toolbar */}
-          <div className="flex items-center gap-3 mb-4 flex-wrap">
+          {/* Naslov + Toolbar */}
+          <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-semibold text-[#1A1A1A]">
+                {brandName
+                  ? `${brandName} — ${categoryName}`
+                  : categoryName}
+              </h1>
 
-            {/* Mobilni filter dugme */}
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="lg:hidden flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
-            >
-              <SlidersHorizontal size={16} />
-              Filteri
-              {activeFilterCount > 0 && (
-                <span className="bg-primary text-white text-xs rounded-full w-5 h-5 flex items-center justify-center">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+              {/* Mobilni filter dugme */}
+              <button
+                onClick={() => setDrawerOpen(true)}
+                className="lg:hidden flex items-center gap-2 px-3 py-2 border border-[#EBEBEB] rounded-lg text-sm font-medium text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+              >
+                <SlidersHorizontal size={16} />
+                Filteri
+                {activeFilterCount > 0 && (
+                  <span className="bg-[#E86517] text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
 
-            {/* Broj oglasa */}
-            <span className="text-sm text-gray-500 flex-1">
-              {loading ? 'Učitavanje...' : `${total.toLocaleString('sr-RS')} ${total === 1 ? 'oglas' : total < 5 ? 'oglasa' : 'oglasa'}`}
-            </span>
+            <div className="flex items-center gap-3">
+              {/* Broj oglasa */}
+              <span className="text-sm text-[#717171]">
+                {loading ? 'Učitavanje...' : `${total.toLocaleString('sr-RS')} ${total === 1 ? 'oglas' : 'oglasa'}`}
+              </span>
 
-            {/* Sorter */}
-            <select
-              value={sort}
-              onChange={(e) => handleSortChange(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary bg-white"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              {/* Sorter */}
+              <select
+                value={sort}
+                onChange={(e) => handleSortChange(e.target.value)}
+                className="border border-[#EBEBEB] rounded-lg px-3 py-2 text-sm focus:border-[#E86517] focus:outline-none focus:ring-0 bg-white appearance-none"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
-
-          {/* Naslov kategorije */}
-          <h1 className="text-2xl font-bold text-dark mb-6">
-            {brandName
-              ? `${brandName} — ${categoryName}`
-              : categoryName}
-          </h1>
 
           {/* Grid oglasa */}
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
               {Array.from({ length: PER_PAGE }).map((_, i) => (
                 <ListingCardSkeleton key={i} />
               ))}
             </div>
           ) : listings.length === 0 ? (
-            <div className="text-center py-16 text-gray-500">
-              <p className="text-lg font-medium mb-2">Nema oglasa</p>
+            <div className="text-center py-16 text-[#717171]">
+              <p className="text-lg font-medium mb-2 text-[#1A1A1A]">Nema oglasa</p>
               <p className="text-sm">Pokušaj sa drugačijim filterima.</p>
               {activeFilterCount > 0 && (
                 <button
                   onClick={handleReset}
-                  className="mt-4 text-primary text-sm hover:underline"
+                  className="mt-4 text-[#E86517] text-sm hover:underline"
                 >
                   Resetuj filtere
                 </button>
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
               {listings.map((listing) => (
                 <ListingCard key={listing.id} listing={listing} />
               ))}
@@ -274,11 +275,11 @@ function CategoryPageInner({
 
           {/* ── Paginacija ── */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-1 mt-8">
+            <div className="flex items-center justify-center gap-1.5 mt-10">
               <button
                 onClick={() => handlePageChange(page - 1)}
                 disabled={page === 1}
-                className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="p-2 rounded-lg border border-[#EBEBEB] hover:border-[#1A1A1A] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 aria-label="Prethodna stranica"
               >
                 <ChevronLeft size={18} />
@@ -286,7 +287,7 @@ function CategoryPageInner({
 
               {getPageNumbers(page, totalPages).map((p, i) =>
                 p === '...' ? (
-                  <span key={`dots-${i}`} className="px-2 text-gray-400 text-sm">
+                  <span key={`dots-${i}`} className="px-2 text-[#717171] text-sm">
                     …
                   </span>
                 ) : (
@@ -295,8 +296,8 @@ function CategoryPageInner({
                     onClick={() => handlePageChange(p)}
                     className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors ${
                       p === page
-                        ? 'bg-primary text-white'
-                        : 'border border-gray-300 hover:bg-gray-50'
+                        ? 'bg-[#E86517] text-white'
+                        : 'border border-[#EBEBEB] hover:border-[#1A1A1A]'
                     }`}
                   >
                     {p}
@@ -307,7 +308,7 @@ function CategoryPageInner({
               <button
                 onClick={() => handlePageChange(page + 1)}
                 disabled={page === totalPages}
-                className="p-2 rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="p-2 rounded-lg border border-[#EBEBEB] hover:border-[#1A1A1A] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 aria-label="Sledeća stranica"
               >
                 <ChevronRight size={18} />
@@ -322,11 +323,11 @@ function CategoryPageInner({
         <div className="fixed inset-0 z-50 lg:hidden">
           {/* Overlay */}
           <div
-            className="absolute inset-0 bg-black/50"
+            className="absolute inset-0 bg-black/50 animate-in fade-in duration-200"
             onClick={() => setDrawerOpen(false)}
           />
-          {/* Panel */}
-          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto">
+          {/* Panel — slide-in sa leve strane */}
+          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-white shadow-2xl overflow-y-auto animate-in slide-in-from-left duration-200">
             <CategoryFilters
               categorySlug={categorySlug}
               brands={brands}

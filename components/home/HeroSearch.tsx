@@ -319,7 +319,7 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
 
   return (
     <section className="bg-white py-10 sm:py-16">
-      <div className="w-full px-4 sm:px-6">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Heading */}
         <div className="text-center mb-8">
           <h1 className="text-[40px] font-bold text-[#1A1A1A] leading-tight mb-3">
