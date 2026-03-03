@@ -79,7 +79,7 @@ export default function ListingCard({ listing, priority = false }: ListingCardPr
   return (
     <Link
       href={`/oglas/${listing.slug}`}
-      className="group block bg-white rounded-xl overflow-hidden"
+      className="group block bg-white rounded-xl overflow-hidden shadow-sm border border-[#EBEBEB] hover:shadow-md transition-shadow duration-200"
     >
       {/* Slika */}
       <div className="relative aspect-[4/3] bg-gray-100 rounded-xl overflow-hidden">
