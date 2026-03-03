@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Menu, X, ChevronDown, MessageCircle } from 'lucide-react'
+import { Menu, X, ChevronDown, MessageCircle, Plus } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 const NAV_LINKS = [
@@ -25,7 +25,15 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [scrolled, setScrolled] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
+
+  // Backdrop-blur samo kad je korisnik skrolovao
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 0)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   // Badge — broj nepročitanih poruka
   useEffect(() => {
@@ -98,9 +106,18 @@ export default function Header() {
     pathname === href || pathname.startsWith(href + '/')
 
   const userInitial = session?.user?.email?.[0]?.toUpperCase() ?? '?'
+  const userDisplayName =
+    session?.user?.user_metadata?.full_name ??
+    session?.user?.user_metadata?.name ??
+    session?.user?.email?.split('@')[0] ??
+    ''
 
   return (
-    <header className="bg-white/95 backdrop-blur-sm border-b border-[#EBEBEB] sticky top-0 z-50">
+    <header
+      className={`border-b border-[#EBEBEB] sticky top-0 z-50 transition-[background-color,backdrop-filter] duration-150 ${
+        scrolled ? 'bg-white/95 backdrop-blur-sm' : 'bg-white'
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
 
@@ -123,8 +140,8 @@ export default function Header() {
                 href={href}
                 className={`px-3 py-2 text-[14px] font-medium rounded transition-colors ${
                   isActive(href)
-                    ? 'text-primary'
-                    : 'text-[#1A1A1A] hover:text-primary'
+                    ? 'text-[#E86517]'
+                    : 'text-[#1A1A1A] hover:text-[#E86517]'
                 }`}
               >
                 {label}
@@ -134,108 +151,117 @@ export default function Header() {
 
           {/* Desna strana */}
           <div className="flex items-center gap-2">
+
             {/* Postavi oglas — skriveno na xs */}
             <Link
               href="/postavi-oglas"
-              className="hidden sm:inline-flex items-center px-5 py-2.5 text-sm font-medium rounded-full bg-primary hover:bg-primary-dark text-white transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
             >
+              <Plus size={16} strokeWidth={2.5} />
               Postavi oglas
             </Link>
 
             {/* Auth section */}
             {session ? (
               <>
-              {/* Ikona poruka sa badge-om */}
-              <Link
-                href="/poruke"
-                className="relative p-1.5 rounded-lg text-[#717171] hover:text-primary transition-colors"
-                aria-label="Poruke"
-              >
-                <MessageCircle size={20} />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-primary text-white text-[9px] font-bold px-0.5 leading-none">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </Link>
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  onClick={() => setDropdownOpen((o) => !o)}
-                  className="flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
-                  aria-expanded={dropdownOpen}
-                  aria-haspopup="true"
-                  aria-label="Korisnički meni"
+                {/* Ikona poruka sa badge-om */}
+                <Link
+                  href="/poruke"
+                  className="relative p-1.5 rounded-lg text-[#717171] hover:text-[#E86517] transition-colors"
+                  aria-label="Poruke"
                 >
-                  <span className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-bold text-white select-none">
-                    {userInitial}
-                  </span>
-                  <ChevronDown
-                    size={15}
-                    className={`text-[#717171] transition-transform duration-200 ${
-                      dropdownOpen ? 'rotate-180' : ''
-                    }`}
-                  />
-                </button>
+                  <MessageCircle size={20} />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-[#E86517] text-white text-[9px] font-bold px-0.5 leading-none">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </Link>
 
-                {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 text-dark z-50 border border-[#EBEBEB]">
-                    <Link
-                      href="/moj-nalog"
-                      onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
-                    >
-                      Moj nalog
-                    </Link>
-                    <Link
-                      href="/moji-oglasi"
-                      onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
-                    >
-                      Moji oglasi
-                    </Link>
-                    <Link
-                      href="/poruke"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
-                    >
-                      <span>Poruke</span>
-                      {unreadCount > 0 && (
-                        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none">
-                          {unreadCount > 99 ? '99+' : unreadCount}
-                        </span>
-                      )}
-                    </Link>
-                    <hr className="my-1 border-[#EBEBEB]" />
-                    <button
-                      onClick={handleSignOut}
-                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-[#F7F7F7] transition-colors"
-                    >
-                      Odjava
-                    </button>
-                  </div>
-                )}
-              </div>
+                {/* Avatar dropdown */}
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    onClick={() => setDropdownOpen((o) => !o)}
+                    className="flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E86517] rounded-lg px-1 py-1"
+                    aria-expanded={dropdownOpen}
+                    aria-haspopup="true"
+                    aria-label="Korisnički meni"
+                  >
+                    <span className="w-8 h-8 rounded-full bg-[#E86517] flex items-center justify-center text-sm font-bold text-white select-none">
+                      {userInitial}
+                    </span>
+                    {userDisplayName && (
+                      <span className="hidden md:block text-[14px] font-medium text-[#1A1A1A] max-w-[120px] truncate">
+                        {userDisplayName}
+                      </span>
+                    )}
+                    <ChevronDown
+                      size={15}
+                      className={`text-[#717171] transition-transform duration-150 ${
+                        dropdownOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {dropdownOpen && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg py-1 text-[#1A1A1A] z-50 border border-[#EBEBEB] shadow-lg">
+                      <Link
+                        href="/moj-nalog"
+                        onClick={() => setDropdownOpen(false)}
+                        className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
+                      >
+                        Moj nalog
+                      </Link>
+                      <Link
+                        href="/moji-oglasi"
+                        onClick={() => setDropdownOpen(false)}
+                        className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
+                      >
+                        Moji oglasi
+                      </Link>
+                      <Link
+                        href="/poruke"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center justify-between px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
+                      >
+                        <span>Poruke</span>
+                        {unreadCount > 0 && (
+                          <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#E86517] text-white text-[10px] font-bold leading-none">
+                            {unreadCount > 99 ? '99+' : unreadCount}
+                          </span>
+                        )}
+                      </Link>
+                      <hr className="my-1 border-[#EBEBEB]" />
+                      <button
+                        onClick={handleSignOut}
+                        className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-[#F7F7F7] transition-colors"
+                      >
+                        Odjava
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
             ) : (
-              <div className="hidden sm:flex items-center gap-1">
+              <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href="/prijava"
-                  className="px-3 py-2 text-[14px] font-medium text-[#1A1A1A] hover:text-primary transition-colors"
+                  className="px-4 py-2 text-[14px] font-medium border border-[#EBEBEB] rounded-lg text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
                 >
-                  Prijava
+                  Prijavi se
                 </Link>
                 <Link
                   href="/registracija"
-                  className="px-3 py-2 text-[14px] font-medium border border-[#EBEBEB] rounded-full text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+                  className="px-4 py-2 text-[14px] font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
                 >
-                  Registracija
+                  Registruj se
                 </Link>
               </div>
             )}
 
             {/* Hamburger */}
             <button
-              className="lg:hidden p-2 text-[#1A1A1A] hover:text-primary transition-colors"
+              className="lg:hidden p-2 text-[#1A1A1A] hover:text-[#E86517] transition-colors"
               onClick={() => setMobileOpen((o) => !o)}
               aria-label={mobileOpen ? 'Zatvori meni' : 'Otvori meni'}
             >
@@ -253,10 +279,10 @@ export default function Header() {
               <Link
                 key={href}
                 href={href}
-                className={`px-3 py-2.5 text-[14px] font-medium rounded transition-colors ${
+                className={`px-3 py-2.5 text-[14px] font-medium rounded-lg transition-colors ${
                   isActive(href)
-                    ? 'text-primary bg-[#F7F7F7]'
-                    : 'text-[#1A1A1A] hover:text-primary hover:bg-[#F7F7F7]'
+                    ? 'text-[#E86517] bg-[#F7F7F7]'
+                    : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
                 }`}
               >
                 {label}
@@ -267,19 +293,20 @@ export default function Header() {
           <div className="px-4 pt-2 pb-4 flex flex-col gap-2 border-t border-[#EBEBEB]">
             <Link
               href="/postavi-oglas"
-              className="flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-full bg-primary hover:bg-primary-dark text-white transition-colors"
+              className="flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
             >
+              <Plus size={16} strokeWidth={2.5} />
               Postavi oglas
             </Link>
 
             {session && (
               <Link
                 href="/poruke"
-                className="flex items-center justify-between px-4 py-2.5 text-[14px] font-medium rounded-full border border-[#EBEBEB] text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+                className="flex items-center justify-between px-4 py-2.5 text-[14px] font-medium rounded-lg border border-[#EBEBEB] text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
               >
                 <span>Poruke</span>
                 {unreadCount > 0 && (
-                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white text-[10px] font-bold leading-none">
+                  <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#E86517] text-white text-[10px] font-bold leading-none">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -290,15 +317,15 @@ export default function Header() {
               <div className="flex gap-2">
                 <Link
                   href="/prijava"
-                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-[#EBEBEB] rounded-full text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-[#EBEBEB] rounded-lg text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
                 >
-                  Prijava
+                  Prijavi se
                 </Link>
                 <Link
                   href="/registracija"
-                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-[#EBEBEB] rounded-full text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
+                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
                 >
-                  Registracija
+                  Registruj se
                 </Link>
               </div>
             )}
