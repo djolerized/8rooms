@@ -124,7 +124,7 @@ export default async function HomePage() {
         initialCount={initialCount}
       />
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-12">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 space-y-12">
         {/* ── 2. Istaknuti oglasi (samo ako postoje) ── */}
         {featured.length > 0 && (
           <section>
