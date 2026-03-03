@@ -37,9 +37,9 @@ const CONDITION_LABELS: Record<ListingCardListing['condition'], string> = {
 }
 
 const CONDITION_STYLES: Record<ListingCardListing['condition'], string> = {
-  novo: 'bg-green-100 text-green-700',
-  polovno_garancija: 'bg-yellow-100 text-yellow-700',
-  polovno: 'bg-gray-100 text-gray-600',
+  novo: 'bg-white border border-green-500 text-green-600',
+  polovno_garancija: 'bg-white border border-yellow-500 text-yellow-600',
+  polovno: 'bg-white border border-gray-300 text-gray-500',
 }
 
 function formatPrice(price: number | null, currency: 'EUR' | 'RSD'): string {
@@ -79,17 +79,17 @@ export default function ListingCard({ listing, priority = false }: ListingCardPr
   return (
     <Link
       href={`/oglas/${listing.slug}`}
-      className="group block bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+      className="group block bg-white rounded-xl overflow-hidden"
     >
       {/* Slika */}
-      <div className="relative aspect-[4/3] bg-gray-100">
+      <div className="relative aspect-[4/3] bg-gray-100 rounded-xl overflow-hidden">
         {listing.primary_image ? (
           <Image
             src={listing.primary_image.url}
             alt={listing.title}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className="object-cover"
+            className="object-cover transition-transform duration-200 group-hover:scale-[1.02]"
             priority={priority}
           />
         ) : (
@@ -98,40 +98,40 @@ export default function ListingCard({ listing, priority = false }: ListingCardPr
           </div>
         )}
 
-        {/* Istaknuto badge */}
+        {/* Badge stanja — gornji levi ugao */}
+        <span className={`absolute top-2 left-2 text-[11px] font-medium px-2 py-0.5 rounded-full ${CONDITION_STYLES[listing.condition]}`}>
+          {CONDITION_LABELS[listing.condition]}
+        </span>
+
+        {/* Istaknuto badge — gornji desni ugao */}
         {promoted && (
-          <span className="absolute top-2 left-2 bg-primary text-white text-xs font-semibold px-2 py-1 rounded-md">
+          <span className="absolute top-2 right-2 bg-primary text-white text-[11px] font-medium px-2 py-0.5 rounded-full">
             Istaknuto
           </span>
         )}
       </div>
 
       {/* Sadržaj */}
-      <div className="p-3">
-        {/* Kategorija + Stanje */}
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-md">
-            {listing.category.name}
-          </span>
-          <span className={`text-xs font-medium px-2 py-0.5 rounded-md ${CONDITION_STYLES[listing.condition]}`}>
-            {CONDITION_LABELS[listing.condition]}
-          </span>
-        </div>
+      <div className="pt-2.5 pb-1">
+        {/* Kategorija */}
+        <span className="text-[11px] font-medium text-primary">
+          {listing.category.name}
+        </span>
 
         {/* Naslov */}
-        <h3 className="text-sm font-semibold text-dark line-clamp-2 leading-snug mb-1.5 group-hover:text-primary transition-colors">
+        <h3 className="text-[15px] font-medium text-[#1A1A1A] line-clamp-2 leading-snug mt-0.5 mb-1.5">
           {listing.title}
         </h3>
 
         {/* Cena */}
-        <p className="text-base font-bold text-dark mb-2">
+        <p className="text-[15px] font-bold text-[#1A1A1A] mb-1.5">
           {listing.price_on_request
             ? 'Po dogovoru'
             : formatPrice(listing.price, listing.price_currency)}
         </p>
 
         {/* Grad + datum */}
-        <div className="flex items-center justify-between text-xs text-gray-500">
+        <div className="flex items-center justify-between text-[13px] text-[#717171]">
           <span className="flex items-center gap-1">
             <MapPin size={12} className="shrink-0" />
             {listing.city.name}

@@ -61,7 +61,6 @@ export default function Header() {
 
     fetchUnread()
 
-    // Re-fetch kad god se neka poruka doda ili ažurira
     const channel = supabase
       .channel('header-unread')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, fetchUnread)
@@ -101,14 +100,14 @@ export default function Header() {
   const userInitial = session?.user?.email?.[0]?.toUpperCase() ?? '?'
 
   return (
-    <header className="bg-dark text-white sticky top-0 z-50 shadow-lg">
+    <header className="bg-white/95 backdrop-blur-sm border-b border-[#EBEBEB] sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
 
           {/* Logo */}
           <Link href="/" className="flex-shrink-0">
             <Image
-              src="/moto-oglasi-light.svg"
+              src="/moto-oglasi-base.svg"
               alt="motooglasi.rs"
               width={160}
               height={36}
@@ -122,10 +121,10 @@ export default function Header() {
               <Link
                 key={href}
                 href={href}
-                className={`px-3 py-2 text-sm font-medium rounded transition-colors ${
+                className={`px-3 py-2 text-[14px] font-medium rounded transition-colors ${
                   isActive(href)
                     ? 'text-primary'
-                    : 'text-gray-400 hover:text-white'
+                    : 'text-[#1A1A1A] hover:text-primary'
                 }`}
               >
                 {label}
@@ -138,7 +137,7 @@ export default function Header() {
             {/* Postavi oglas — skriveno na xs */}
             <Link
               href="/postavi-oglas"
-              className="hidden sm:inline-flex items-center px-4 py-2 text-sm font-semibold rounded bg-primary hover:bg-primary-dark text-white transition-colors"
+              className="hidden sm:inline-flex items-center px-5 py-2.5 text-sm font-medium rounded-full bg-primary hover:bg-primary-dark text-white transition-colors"
             >
               Postavi oglas
             </Link>
@@ -149,7 +148,7 @@ export default function Header() {
               {/* Ikona poruka sa badge-om */}
               <Link
                 href="/poruke"
-                className="relative p-1.5 rounded-lg text-gray-400 hover:text-white transition-colors"
+                className="relative p-1.5 rounded-lg text-[#717171] hover:text-primary transition-colors"
                 aria-label="Poruke"
               >
                 <MessageCircle size={20} />
@@ -172,32 +171,32 @@ export default function Header() {
                   </span>
                   <ChevronDown
                     size={15}
-                    className={`text-gray-400 transition-transform duration-200 ${
+                    className={`text-[#717171] transition-transform duration-200 ${
                       dropdownOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
                 {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 text-dark z-50 border border-gray-200">
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl py-1 text-dark z-50 border border-[#EBEBEB]">
                     <Link
                       href="/moj-nalog"
                       onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                      className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
                     >
                       Moj nalog
                     </Link>
                     <Link
                       href="/moji-oglasi"
                       onClick={() => setDropdownOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                      className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
                     >
                       Moji oglasi
                     </Link>
                     <Link
                       href="/poruke"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center justify-between px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                      className="flex items-center justify-between px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
                     >
                       <span>Poruke</span>
                       {unreadCount > 0 && (
@@ -206,10 +205,10 @@ export default function Header() {
                         </span>
                       )}
                     </Link>
-                    <hr className="my-1 border-gray-200" />
+                    <hr className="my-1 border-[#EBEBEB]" />
                     <button
                       onClick={handleSignOut}
-                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 transition-colors"
+                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-[#F7F7F7] transition-colors"
                     >
                       Odjava
                     </button>
@@ -221,13 +220,13 @@ export default function Header() {
               <div className="hidden sm:flex items-center gap-1">
                 <Link
                   href="/prijava"
-                  className="px-3 py-2 text-sm font-medium text-gray-400 hover:text-white transition-colors"
+                  className="px-3 py-2 text-[14px] font-medium text-[#1A1A1A] hover:text-primary transition-colors"
                 >
                   Prijava
                 </Link>
                 <Link
                   href="/registracija"
-                  className="px-3 py-2 text-sm font-medium border border-gray-600 rounded hover:border-gray-400 text-gray-400 hover:text-white transition-colors"
+                  className="px-3 py-2 text-[14px] font-medium border border-[#EBEBEB] rounded-full text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
                 >
                   Registracija
                 </Link>
@@ -236,7 +235,7 @@ export default function Header() {
 
             {/* Hamburger */}
             <button
-              className="lg:hidden p-2 text-gray-400 hover:text-white transition-colors"
+              className="lg:hidden p-2 text-[#1A1A1A] hover:text-primary transition-colors"
               onClick={() => setMobileOpen((o) => !o)}
               aria-label={mobileOpen ? 'Zatvori meni' : 'Otvori meni'}
             >
@@ -248,16 +247,16 @@ export default function Header() {
 
       {/* Mobilni drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-white/10">
+        <div className="lg:hidden border-t border-[#EBEBEB] bg-white">
           <nav className="px-4 py-3 flex flex-col gap-0.5">
             {NAV_LINKS.map(({ label, href }) => (
               <Link
                 key={href}
                 href={href}
-                className={`px-3 py-2.5 text-sm font-medium rounded transition-colors ${
+                className={`px-3 py-2.5 text-[14px] font-medium rounded transition-colors ${
                   isActive(href)
-                    ? 'text-primary bg-white/5'
-                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    ? 'text-primary bg-[#F7F7F7]'
+                    : 'text-[#1A1A1A] hover:text-primary hover:bg-[#F7F7F7]'
                 }`}
               >
                 {label}
@@ -265,10 +264,10 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="px-4 pt-2 pb-4 flex flex-col gap-2 border-t border-white/10">
+          <div className="px-4 pt-2 pb-4 flex flex-col gap-2 border-t border-[#EBEBEB]">
             <Link
               href="/postavi-oglas"
-              className="flex items-center justify-center px-4 py-2.5 text-sm font-semibold rounded bg-primary hover:bg-primary-dark text-white transition-colors"
+              className="flex items-center justify-center px-5 py-2.5 text-sm font-medium rounded-full bg-primary hover:bg-primary-dark text-white transition-colors"
             >
               Postavi oglas
             </Link>
@@ -276,7 +275,7 @@ export default function Header() {
             {session && (
               <Link
                 href="/poruke"
-                className="flex items-center justify-between px-4 py-2.5 text-sm font-medium rounded border border-white/10 text-gray-400 hover:text-white transition-colors"
+                className="flex items-center justify-between px-4 py-2.5 text-[14px] font-medium rounded-full border border-[#EBEBEB] text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
               >
                 <span>Poruke</span>
                 {unreadCount > 0 && (
@@ -291,13 +290,13 @@ export default function Header() {
               <div className="flex gap-2">
                 <Link
                   href="/prijava"
-                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-gray-600 rounded text-gray-400 hover:text-white hover:border-gray-400 transition-colors"
+                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-[#EBEBEB] rounded-full text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
                 >
                   Prijava
                 </Link>
                 <Link
                   href="/registracija"
-                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-gray-600 rounded text-gray-400 hover:text-white hover:border-gray-400 transition-colors"
+                  className="flex-1 flex items-center justify-center px-3 py-2 text-sm font-medium border border-[#EBEBEB] rounded-full text-[#1A1A1A] hover:border-[#1A1A1A] transition-colors"
                 >
                   Registracija
                 </Link>
