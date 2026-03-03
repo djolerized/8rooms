@@ -7,6 +7,7 @@ export const metadata = { title: 'Adresar | Admin | motooglasi.rs' }
 
 export type AdminDirectoryListing = {
   id: number
+  slug: string | null
   name: string
   type: string
   address: string | null
@@ -35,7 +36,7 @@ export default async function AdminAdresarPage() {
   const [{ data: listingsData }, { data: citiesData }] = await Promise.all([
     supabase
       .from('directory_listings')
-      .select('id, name, type, address, city_id, cities(name), lat, lng, phone, website, description, logo_url, is_promoted, is_active')
+      .select('id, slug, name, type, address, city_id, cities(name), lat, lng, phone, website, description, logo_url, is_promoted, is_active')
       .order('name'),
     supabase
       .from('cities')
@@ -47,6 +48,7 @@ export default async function AdminAdresarPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const listings: AdminDirectoryListing[] = ((listingsData ?? []) as any[]).map((r) => ({
     id: r.id,
+    slug: r.slug ?? null,
     name: r.name,
     type: r.type,
     address: r.address ?? null,

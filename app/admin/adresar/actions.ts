@@ -21,6 +21,48 @@ export type DirectoryListingData = {
   is_active: boolean
 }
 
+// ─── Slug helper ──────────────────────────────────────────────────────────────
+
+function toSlugBase(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[šŠ]/g, 's')
+    .replace(/[čČ]/g, 'c')
+    .replace(/[ćĆ]/g, 'c')
+    .replace(/[žŽ]/g, 'z')
+    .replace(/[đĐ]/g, 'dj')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function generateUniqueSlug(supabase: any, name: string, cityName: string | null): Promise<string> {
+  const parts = cityName ? `${name} ${cityName}` : name
+  const base = toSlugBase(parts)
+
+  const { data } = await supabase
+    .from('directory_listings')
+    .select('slug')
+    .eq('slug', base)
+    .maybeSingle()
+
+  if (!data) return base
+
+  let counter = 2
+  while (true) {
+    const candidate = `${base}-${counter}`
+    const { data: existing } = await supabase
+      .from('directory_listings')
+      .select('slug')
+      .eq('slug', candidate)
+      .maybeSingle()
+    if (!existing) return candidate
+    counter++
+  }
+}
+
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
 async function requireAdmin() {
@@ -74,8 +116,22 @@ export async function adminAddDirectoryListing(
 ): Promise<{ error?: string }> {
   try {
     const supabase = await requireAdmin()
+
+    // Dohvati naziv grada za slug
+    let cityName: string | null = null
+    if (data.city_id) {
+      const { data: city } = await supabase
+        .from('cities')
+        .select('name')
+        .eq('id', data.city_id)
+        .single()
+      cityName = city?.name ?? null
+    }
+    const slug = await generateUniqueSlug(supabase, data.name.trim(), cityName)
+
     const { error } = await supabase.from('directory_listings').insert({
       name: data.name.trim(),
+      slug,
       type: data.type,
       address: data.address?.trim() || null,
       city_id: data.city_id,
@@ -90,6 +146,7 @@ export async function adminAddDirectoryListing(
     })
     if (error) return { error: 'Greška pri dodavanju unosa.' }
     revalidatePath('/admin/adresar')
+    revalidatePath('/adresar')
     return {}
   } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
@@ -124,6 +181,7 @@ export async function adminUpdateDirectoryListing(
       .eq('id', id)
     if (error) return { error: 'Greška pri izmeni unosa.' }
     revalidatePath('/admin/adresar')
+    revalidatePath('/adresar')
     return {}
   } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
