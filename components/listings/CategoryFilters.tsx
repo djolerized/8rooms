@@ -44,15 +44,7 @@ export const INITIAL_FILTERS: FilterState = {
   equipment_type: '',
 }
 
-// Kategorije koje imaju stranice po marki (menjaju URL)
-export const CATEGORIES_WITH_BRAND_PAGES = [
-  'motocikli',
-  'elektricna-vozila',
-  'kacige',
-  'odeca',
-  'obuca',
-  'gume',
-]
+import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
 
 // ─── Konstante za select opcije ───────────────────────────────────────────────
 

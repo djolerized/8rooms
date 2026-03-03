@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import CategoryPage from '@/components/listings/CategoryPage'
-import { CATEGORIES_WITH_BRAND_PAGES } from '@/components/listings/CategoryFilters'
+import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
 
 const PER_PAGE = 12
 
