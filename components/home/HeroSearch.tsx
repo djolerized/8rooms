@@ -77,7 +77,18 @@ const PRICE_OPTIONS = [
 const YEAR_OPTIONS: number[] = []
 for (let y = new Date().getFullYear(); y >= 1980; y--) YEAR_OPTIONS.push(y)
 
-const CC_OPTIONS = [
+const CC_FROM_OPTIONS = [
+  { label: '125 cc', value: 125 },
+  { label: '300 cc', value: 300 },
+  { label: '500 cc', value: 500 },
+  { label: '650 cc', value: 650 },
+  { label: '750 cc', value: 750 },
+  { label: '1.000 cc', value: 1_000 },
+  { label: '1.200 cc', value: 1_200 },
+  { label: '1.600 cc+', value: 1_600 },
+]
+
+const CC_TO_OPTIONS = [
   { label: 'do 125 cc', value: 125 },
   { label: 'do 300 cc', value: 300 },
   { label: 'do 500 cc', value: 500 },
@@ -95,6 +106,24 @@ const KM_OPTIONS = [
   { label: 'do 50.000 km', value: 50_000 },
   { label: 'do 100.000 km', value: 100_000 },
   { label: 'do 200.000 km', value: 200_000 },
+]
+
+const ENGINE_TYPE_OPTIONS = [
+  { label: 'Naked', value: 'naked' },
+  { label: 'Enduro / Off-road', value: 'enduro' },
+  { label: 'Sport', value: 'sport' },
+  { label: 'Touring', value: 'touring' },
+  { label: 'Cruiser', value: 'cruiser' },
+  { label: 'Skuter', value: 'skuter' },
+  { label: 'Chopper', value: 'chopper' },
+  { label: 'Supermoto', value: 'supermoto' },
+  { label: 'Adventure', value: 'adventure' },
+  { label: 'Trial', value: 'trial' },
+]
+
+const TRANSMISSION_OPTIONS = [
+  { label: 'Manuelni', value: 'manual' },
+  { label: 'Automatik', value: 'automatic' },
 ]
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -151,8 +180,13 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
   const [maxPrice, setMaxPrice] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
 
-  // Motorcycle-specific filters (affect count display only, not URL)
+  // Motorcycle-specific filters
+  const [showMoreFilters, setShowMoreFilters] = useState(false)
+  const [engineType, setEngineType] = useState<string | null>(null)
+  const [transmission, setTransmission] = useState<string | null>(null)
   const [minYear, setMinYear] = useState<number | null>(null)
+  const [maxYear, setMaxYear] = useState<number | null>(null)
+  const [minCc, setMinCc] = useState<number | null>(null)
   const [maxCc, setMaxCc] = useState<number | null>(null)
   const [maxKm, setMaxKm] = useState<number | null>(null)
 
@@ -229,7 +263,11 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
 
   function handleCategorySelect(cat: Category) {
     setSelectedCategory((prev) => (prev?.id === cat.id ? null : cat))
+    setEngineType(null)
+    setTransmission(null)
     setMinYear(null)
+    setMaxYear(null)
+    setMinCc(null)
     setMaxCc(null)
     setMaxKm(null)
   }
@@ -254,7 +292,11 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
     setSelectedCity(null)
     setMaxPrice(null)
     setSearchQuery('')
+    setEngineType(null)
+    setTransmission(null)
     setMinYear(null)
+    setMaxYear(null)
+    setMinCc(null)
     setMaxCc(null)
     setMaxKm(null)
   }
@@ -265,17 +307,19 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
     selectedCity ||
     maxPrice ||
     searchQuery ||
+    engineType ||
+    transmission ||
     minYear ||
+    maxYear ||
+    minCc ||
     maxCc ||
     maxKm
-
-  const moreFiltersHref = selectedCategory?.slug ? `/${selectedCategory.slug}` : '/motocikli'
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
     <section className="bg-white py-10 sm:py-16">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+      <div className="max-w-[900px] mx-auto px-4 sm:px-6">
         {/* Heading */}
         <div className="text-center mb-8">
           <h1 className="text-[40px] font-bold text-[#1A1A1A] leading-tight mb-3">
@@ -407,18 +451,49 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
             </SelectField>
           </div>
 
-          {/* Motorcycle-specific extra filters */}
-          {isMotocikli && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-3">
+          {/* Collapsible extra filters */}
+          <div
+            className={clsx(
+              'overflow-hidden transition-all duration-300 ease-in-out',
+              showMoreFilters ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0',
+            )}
+          >
+            <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
               <SelectField
-                label="Godište od"
-                value={minYear ?? ''}
-                onChange={(v) => setMinYear(v ? Number(v) : null)}
+                label="Vrsta motora"
+                value={engineType ?? ''}
+                onChange={(v) => setEngineType(v || null)}
               >
-                <option value="">Sve godine</option>
-                {YEAR_OPTIONS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
+                <option value="">Sve vrste</option>
+                {ENGINE_TYPE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectField>
+
+              <SelectField
+                label="Menjač"
+                value={transmission ?? ''}
+                onChange={(v) => setTransmission(v || null)}
+              >
+                <option value="">Svi menjači</option>
+                {TRANSMISSION_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectField>
+
+              <SelectField
+                label="Kubikaža od"
+                value={minCc ?? ''}
+                onChange={(v) => setMinCc(v ? Number(v) : null)}
+              >
+                <option value="">Bez ograničenja</option>
+                {CC_FROM_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
                   </option>
                 ))}
               </SelectField>
@@ -429,7 +504,7 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
                 onChange={(v) => setMaxCc(v ? Number(v) : null)}
               >
                 <option value="">Bez ograničenja</option>
-                {CC_OPTIONS.map((o) => (
+                {CC_TO_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>
@@ -448,8 +523,34 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
                   </option>
                 ))}
               </SelectField>
+
+              <SelectField
+                label="Godište od"
+                value={minYear ?? ''}
+                onChange={(v) => setMinYear(v ? Number(v) : null)}
+              >
+                <option value="">Sve godine</option>
+                {YEAR_OPTIONS.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </SelectField>
+
+              <SelectField
+                label="Godište do"
+                value={maxYear ?? ''}
+                onChange={(v) => setMaxYear(v ? Number(v) : null)}
+              >
+                <option value="">Sve godine</option>
+                {YEAR_OPTIONS.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </SelectField>
             </div>
-          )}
+          </div>
 
           {/* CTA row */}
           <div className="flex flex-wrap items-center gap-3 mt-5">
@@ -465,13 +566,17 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
               {countLoading ? 'Pretraži...' : `Pretraži ${formatCount(count)} oglasa`}
             </button>
 
-            <a
-              href={moreFiltersHref}
+            <button
+              onClick={() => setShowMoreFilters((v) => !v)}
               className="flex items-center gap-1.5 text-sm text-[#717171] hover:text-[#E86517] transition-colors"
             >
               <SlidersHorizontal size={14} />
-              Više filtera
-            </a>
+              {showMoreFilters ? 'Manje filtera' : 'Više filtera'}
+              <ChevronDown
+                size={13}
+                className={clsx('transition-transform duration-200', showMoreFilters && 'rotate-180')}
+              />
+            </button>
 
             {hasFilters && (
               <button
