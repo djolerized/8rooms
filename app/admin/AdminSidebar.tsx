@@ -10,6 +10,7 @@ import {
   Flag,
   BookOpen,
   Settings,
+  MapPin,
 } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -19,6 +20,7 @@ const navItems = [
   { href: '/admin/korisnici', label: 'Korisnici', icon: Users },
   { href: '/admin/promocije', label: 'Promocije', icon: Zap },
   { href: '/admin/prijave', label: 'Prijave', icon: Flag },
+  { href: '/admin/adresar', label: 'Adresar', icon: MapPin },
   { href: '/admin/sifrarnici', label: 'Šifarnici', icon: BookOpen },
   { href: '/admin/podesavanja', label: 'Podešavanja', icon: Settings },
 ]
