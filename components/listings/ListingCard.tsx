@@ -34,7 +34,7 @@ interface ListingCardProps {
 
 const CONDITION_LABELS: Record<ListingCardListing['condition'], string> = {
   novo: 'Novo',
-  polovno_garancija: 'Polovno sa garancijom',
+  polovno_garancija: 'Garancija',
   polovno: 'Polovno',
 }
 
@@ -139,7 +139,7 @@ export default function ListingCard({ listing, priority = false }: ListingCardPr
         <div className="flex items-end justify-between gap-2">
           <div>
             <p className="text-[11px] text-[#717171] mb-0.5">Cena</p>
-            <p className="text-[16px] font-bold text-[#E86517]">
+            <p className={`text-[16px] font-bold ${listing.price_on_request ? 'text-[#E86517]' : 'text-[#1A1A1A]'}`}>
               {listing.price_on_request
                 ? 'Po dogovoru'
                 : formatPrice(listing.price, listing.price_currency)}
