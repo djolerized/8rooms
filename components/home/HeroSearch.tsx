@@ -258,7 +258,8 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   function handleCategorySelect(cat: Category) {
-    setSelectedCategory((prev) => (prev?.id === cat.id ? null : cat))
+    const isDeselecting = selectedCategory?.id === cat.id
+    setSelectedCategory(isDeselecting ? null : cat)
     setEngineType(null)
     setTransmission(null)
     setMinYear(null)
@@ -266,6 +267,12 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
     setMinCc(null)
     setMaxCc(null)
     setMaxKm(null)
+
+    if (isDeselecting) {
+      router.push('/', { scroll: false })
+    } else {
+      router.push(`/${cat.slug}`, { scroll: false })
+    }
   }
 
   function handleSearch() {
