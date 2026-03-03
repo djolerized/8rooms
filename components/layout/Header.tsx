@@ -155,7 +155,7 @@ export default function Header() {
             {/* Postavi oglas — skriveno na xs */}
             <Link
               href="/postavi-oglas"
-              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 py-3 px-6 text-base font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
             >
               <Plus size={16} strokeWidth={2.5} />
               Postavi oglas
