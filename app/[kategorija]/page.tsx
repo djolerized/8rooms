@@ -128,12 +128,8 @@ export default async function KategorijaPage({ params }: { params: Params }) {
 
   // Za Delovi (slug 'delovi') dohvati marke motocikala za compatible_brand filter
   // Za Oprema — nema marki
-  // Za ostale — marke te kategorije
-  let brandsQuery = supabase
-    .from('brands')
-    .select('id, name, slug')
-    .eq('is_active', true)
-    .order('name')
+  // Za ostale — samo marke koje imaju bar jedan aktivan oglas u toj kategoriji
+  let brandsPromise: Promise<{ data: { id: number; name: string; slug: string }[] | null }>
 
   if (params.kategorija === 'delovi') {
     // Kompatibilne marke dolaze iz motocikala (category_id = 1)
@@ -142,17 +138,19 @@ export default async function KategorijaPage({ params }: { params: Params }) {
       .select('id')
       .eq('slug', 'motocikli')
       .single()
-    if (motoCat) {
-      brandsQuery = brandsQuery.eq('category_id', motoCat.id)
-    }
+    brandsPromise = supabase.rpc('get_active_brands', {
+      p_category_id: motoCat?.id ?? 0,
+    })
   } else if (params.kategorija === 'oprema') {
-    brandsQuery = brandsQuery.eq('category_id', -1) // Nema marki za Oprema
+    brandsPromise = Promise.resolve({ data: [] })
   } else {
-    brandsQuery = brandsQuery.eq('category_id', category.id)
+    brandsPromise = supabase.rpc('get_active_brands', {
+      p_category_id: category.id,
+    })
   }
 
   const [brandsRes, citiesRes, listingsRes] = await Promise.all([
-    brandsQuery,
+    brandsPromise,
     supabase
       .from('cities')
       .select('id, name')

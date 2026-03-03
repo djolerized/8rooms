@@ -188,13 +188,10 @@ export default async function MarkaPage({ params }: { params: Params }) {
 
   if (!brand) notFound()
 
-  // Dohvati marke za filter dropdown (za kategoriju)
-  const { data: categoryBrands } = await supabase
-    .from('brands')
-    .select('id, name, slug')
-    .eq('category_id', category.id)
-    .eq('is_active', true)
-    .order('name')
+  // Dohvati samo marke koje imaju aktivan oglas u ovoj kategoriji
+  const { data: categoryBrands } = await supabase.rpc('get_active_brands', {
+    p_category_id: category.id,
+  })
 
   // Dohvati početne listinge filtrirane po kategoriji i marki
   const { data: listingsData, count } = await supabase

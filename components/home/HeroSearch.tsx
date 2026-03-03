@@ -207,11 +207,7 @@ export default function HeroSearch({ categories, cities, initialCount }: HeroSea
 
     const supabase = createClient()
     supabase
-      .from('brands')
-      .select('id, name, slug')
-      .eq('category_id', selectedCategory.id)
-      .eq('is_active', true)
-      .order('name')
+      .rpc('get_active_brands', { p_category_id: selectedCategory.id })
       .then(({ data }) => setBrands(data ?? []))
   }, [selectedCategory])
 
