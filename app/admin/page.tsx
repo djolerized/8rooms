@@ -112,7 +112,7 @@ export default async function AdminDashboardPage() {
     .order('created_at', { ascending: false })
     .limit(5)
 
-  const reports = (rawReports ?? []) as ReportRow[]
+  const reports = (rawReports ?? []) as unknown as ReportRow[]
 
   return (
     <div>

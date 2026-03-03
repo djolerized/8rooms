@@ -45,40 +45,22 @@ export const INITIAL_FILTERS: FilterState = {
 }
 
 import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
+import {
+  YEAR_OPTIONS as YEARS,
+  ENGINE_TYPE_OPTIONS,
+  EV_SUBCATEGORIES,
+  HELMET_TYPES,
+  HELMET_SIZES,
+  CLOTHING_TYPES,
+  CLOTHING_SIZES,
+  GENDERS,
+  MATERIALS,
+  BOOT_TYPES,
+  TIRE_POSITIONS,
+  EQUIPMENT_TYPES,
+} from '@/lib/filter-constants'
 
-// ─── Konstante za select opcije ───────────────────────────────────────────────
-
-const YEARS = Array.from({ length: 2026 - 1990 }, (_, i) => 2025 - i)
-
-const MOTORCYCLE_TYPES = [
-  'Naked', 'Sport', 'Touring', 'Enduro', 'Cross',
-  'Scooter', 'Chopper/Cruiser', 'Adventure', 'Café Racer', 'Klasični',
-]
-
-const EV_SUBCATEGORIES: { value: string; label: string }[] = [
-  { value: 'elektricni-motor', label: 'Električni motor' },
-  { value: 'elektricni-tricikl', label: 'Električni tricikl' },
-  { value: 'elektricni-kvad', label: 'Električni kvad' },
-  { value: 'elektricni-trotinet', label: 'Električni trotinet' },
-  { value: 'elektricni-bicikl', label: 'Električni bicikl' },
-]
-
-const HELMET_TYPES = ['Integralna', 'Jet (Otvorena)', 'Modular (Preklopna)', 'Off-road/MX', 'Dual Sport']
-const HELMET_SIZES = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
-
-const CLOTHING_TYPES = ['Jakna', 'Pantalone', 'Pojas', 'Rukavice', 'Aktivni veš']
-const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
-const GENDERS = ['Muško', 'Žensko', 'Unisex']
-const MATERIALS = ['Koža', 'Tekstil', 'Kombinirano']
-
-const BOOT_TYPES = ['Touring', 'Sport/Racing', 'Adventure/Off-road', 'Urban/Casual', 'MX/Enduro']
-
-const TIRE_POSITIONS = ['Prednja', 'Zadnja', 'Univerzalna']
-
-const EQUIPMENT_TYPES = [
-  'GPS i navigacija', 'Torbe i kofera', 'Brave i sigurnost',
-  'Komunikacija (Bluetooth)', 'Zaštita za motor', 'Ostala oprema',
-]
+const MOTORCYCLE_TYPES = ENGINE_TYPE_OPTIONS.map((o) => o.value)
 
 // ─── Pomoćne komponente ───────────────────────────────────────────────────────
 

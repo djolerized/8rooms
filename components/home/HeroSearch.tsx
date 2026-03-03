@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Search,
@@ -19,6 +19,30 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import clsx from 'clsx'
+import {
+  CONDITION_OPTIONS,
+  PRICE_OPTIONS,
+  YEAR_OPTIONS,
+  ENGINE_TYPE_OPTIONS,
+  CC_FROM_OPTIONS,
+  CC_TO_OPTIONS,
+  KM_OPTIONS,
+  EV_SUBCATEGORIES,
+  RANGE_KM_OPTIONS,
+  HELMET_TYPES,
+  HELMET_SIZES,
+  CLOTHING_TYPES,
+  CLOTHING_SIZES,
+  GENDERS,
+  MATERIALS,
+  BOOT_TYPES,
+  SHOE_SIZES_EU,
+  TIRE_WIDTHS,
+  TIRE_ASPECT_RATIOS,
+  TIRE_RIM_SIZES,
+  TIRE_POSITIONS,
+  EQUIPMENT_TYPES,
+} from '@/lib/filter-constants'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -53,6 +77,60 @@ interface HeroSearchProps {
   onCategoryChange?: (category: Category | null) => void
 }
 
+type HeroFilters = {
+  condition: string
+  motorcycle_type: string
+  year_min: string
+  year_max: string
+  cc_min: string
+  cc_max: string
+  max_km: string
+  ev_subcategory: string
+  range_min: string
+  range_max: string
+  helmet_type: string
+  helmet_size: string
+  clothing_type: string
+  clothing_size: string
+  gender: string
+  material: string
+  boot_type: string
+  shoe_size_eu: string
+  tire_width: string
+  tire_aspect_ratio: string
+  tire_rim_size: string
+  tire_position: string
+  compatible_brand: string
+  equipment_type: string
+}
+
+const INITIAL_FILTERS: HeroFilters = {
+  condition: '',
+  motorcycle_type: '',
+  year_min: '',
+  year_max: '',
+  cc_min: '',
+  cc_max: '',
+  max_km: '',
+  ev_subcategory: '',
+  range_min: '',
+  range_max: '',
+  helmet_type: '',
+  helmet_size: '',
+  clothing_type: '',
+  clothing_size: '',
+  gender: '',
+  material: '',
+  boot_type: '',
+  shoe_size_eu: '',
+  tire_width: '',
+  tire_aspect_ratio: '',
+  tire_rim_size: '',
+  tire_position: '',
+  compatible_brand: '',
+  equipment_type: '',
+}
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -66,66 +144,15 @@ const ICON_MAP: Record<string, LucideIcon> = {
   package: Package,
 }
 
-const PRICE_OPTIONS = [
-  { label: '1.000 €', value: 1_000 },
-  { label: '2.000 €', value: 2_000 },
-  { label: '5.000 €', value: 5_000 },
-  { label: '10.000 €', value: 10_000 },
-  { label: '20.000 €', value: 20_000 },
-  { label: '50.000 €', value: 50_000 },
-]
-
-const YEAR_OPTIONS: number[] = []
-for (let y = new Date().getFullYear(); y >= 1980; y--) YEAR_OPTIONS.push(y)
-
-const CC_FROM_OPTIONS = [
-  { label: '125 cc', value: 125 },
-  { label: '300 cc', value: 300 },
-  { label: '500 cc', value: 500 },
-  { label: '650 cc', value: 650 },
-  { label: '750 cc', value: 750 },
-  { label: '1.000 cc', value: 1_000 },
-  { label: '1.200 cc', value: 1_200 },
-  { label: '1.600 cc+', value: 1_600 },
-]
-
-const CC_TO_OPTIONS = [
-  { label: 'do 125 cc', value: 125 },
-  { label: 'do 300 cc', value: 300 },
-  { label: 'do 500 cc', value: 500 },
-  { label: 'do 650 cc', value: 650 },
-  { label: 'do 750 cc', value: 750 },
-  { label: 'do 1.000 cc', value: 1_000 },
-  { label: 'do 1.200 cc', value: 1_200 },
-  { label: 'do 1.600 cc', value: 1_600 },
-]
-
-const KM_OPTIONS = [
-  { label: 'do 5.000 km', value: 5_000 },
-  { label: 'do 15.000 km', value: 15_000 },
-  { label: 'do 30.000 km', value: 30_000 },
-  { label: 'do 50.000 km', value: 50_000 },
-  { label: 'do 100.000 km', value: 100_000 },
-  { label: 'do 200.000 km', value: 200_000 },
-]
-
-const ENGINE_TYPE_OPTIONS = [
-  { label: 'Naked', value: 'naked' },
-  { label: 'Enduro / Off-road', value: 'enduro' },
-  { label: 'Sport', value: 'sport' },
-  { label: 'Touring', value: 'touring' },
-  { label: 'Cruiser', value: 'cruiser' },
-  { label: 'Skuter', value: 'skuter' },
-  { label: 'Chopper', value: 'chopper' },
-  { label: 'Supermoto', value: 'supermoto' },
-  { label: 'Adventure', value: 'adventure' },
-  { label: 'Trial', value: 'trial' },
-]
-
-const TRANSMISSION_OPTIONS = [
-  { label: 'Manuelni', value: 'manual' },
-  { label: 'Automatik', value: 'automatic' },
-]
+// Categories that have "Više filtera" collapsible section
+const CATEGORIES_WITH_MORE_FILTERS = new Set([
+  'motocikli',
+  'elektricna-vozila',
+  'kacige',
+  'odeca',
+  'obuca',
+  'gume',
+])
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -180,22 +207,21 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
   const [selectedCity, setSelectedCity] = useState<City | null>(null)
   const [maxPrice, setMaxPrice] = useState<number | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-
-  // Motorcycle-specific filters
+  const [filters, setFilters] = useState<HeroFilters>(INITIAL_FILTERS)
   const [showMoreFilters, setShowMoreFilters] = useState(false)
-  const [engineType, setEngineType] = useState<string | null>(null)
-  const [transmission, setTransmission] = useState<string | null>(null)
-  const [minYear, setMinYear] = useState<number | null>(null)
-  const [maxYear, setMaxYear] = useState<number | null>(null)
-  const [minCc, setMinCc] = useState<number | null>(null)
-  const [maxCc, setMaxCc] = useState<number | null>(null)
-  const [maxKm, setMaxKm] = useState<number | null>(null)
 
   const [count, setCount] = useState(initialCount)
   const [countLoading, setCountLoading] = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout>>()
 
-  const isMotocikli = selectedCategory?.slug === 'motocikli'
+  const catSlug = selectedCategory?.slug ?? ''
+  const isMotocikli = catSlug === 'motocikli'
+  const isEV = catSlug === 'elektricna-vozila'
+  const hasMoreFilters = CATEGORIES_WITH_MORE_FILTERS.has(catSlug)
+
+  const setFilter = useCallback((key: keyof HeroFilters, value: string) => {
+    setFilters((prev) => ({ ...prev, [key]: value }))
+  }, [])
 
   // ── Load brands when category changes ──────────────────────────────────────
   useEffect(() => {
@@ -206,18 +232,25 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
     if (!selectedCategory) return
 
-    const supabase = createClient()
-    supabase
-      .rpc('get_active_brands', { p_category_id: selectedCategory.id })
-      .then(({ data }) => setBrands(data ?? []))
-  }, [selectedCategory])
+    // For "Delovi" load motocikli brands (cat_id=1); for "Oprema" no brands
+    if (selectedCategory.slug === 'oprema') return
 
-  // ── Load models when brand changes (only for motocikli) ───────────────────
+    const supabase = createClient()
+    const catIdForBrands = selectedCategory.slug === 'delovi'
+      ? categories.find((c) => c.slug === 'motocikli')?.id ?? selectedCategory.id
+      : selectedCategory.id
+
+    supabase
+      .rpc('get_active_brands', { p_category_id: catIdForBrands })
+      .then(({ data }) => setBrands(data ?? []))
+  }, [selectedCategory, categories])
+
+  // ── Load models when brand changes (only for motocikli / EV) ───────────────
   useEffect(() => {
     setSelectedModel(null)
     setModels([])
 
-    if (!selectedBrand || !isMotocikli) return
+    if (!selectedBrand || !(isMotocikli || isEV)) return
 
     const supabase = createClient()
     supabase
@@ -227,7 +260,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
       .eq('is_active', true)
       .order('name')
       .then(({ data }) => setModels(data ?? []))
-  }, [selectedBrand, isMotocikli])
+  }, [selectedBrand, isMotocikli, isEV])
 
   // ── Debounced count fetch ──────────────────────────────────────────────────
   useEffect(() => {
@@ -243,6 +276,11 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
         if (maxPrice) params.set('max_price', String(maxPrice))
         if (searchQuery.trim()) params.set('q', searchQuery.trim())
 
+        // Pass all active filters
+        for (const [key, val] of Object.entries(filters)) {
+          if (val) params.set(key, val)
+        }
+
         const res = await fetch(`/api/listings/count?${params}`)
         const json = await res.json()
         setCount(json.count ?? 0)
@@ -254,7 +292,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     }, 400)
 
     return () => clearTimeout(debounceRef.current)
-  }, [selectedCategory, selectedBrand, selectedCity, maxPrice, searchQuery])
+  }, [selectedCategory, selectedBrand, selectedCity, maxPrice, searchQuery, filters])
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
@@ -262,29 +300,43 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     const isDeselecting = selectedCategory?.id === cat.id
     const next = isDeselecting ? null : cat
     setSelectedCategory(next)
-    setEngineType(null)
-    setTransmission(null)
-    setMinYear(null)
-    setMaxYear(null)
-    setMinCc(null)
-    setMaxCc(null)
-    setMaxKm(null)
+    setFilters(INITIAL_FILTERS)
+    setSelectedBrand(null)
+    setSelectedModel(null)
+    setSelectedCity(null)
+    setMaxPrice(null)
+    setShowMoreFilters(false)
 
-    // Update URL without navigation
     window.history.pushState(null, '', next ? `/${next.slug}` : '/')
     onCategoryChange?.(next)
   }
 
   function handleSearch() {
-    const catSlug = selectedCategory?.slug
+    const slug = selectedCategory?.slug
     const brandSlug = selectedBrand?.slug
 
-    if (catSlug && brandSlug) {
-      router.push(`/${catSlug}/${brandSlug}`)
-    } else if (catSlug) {
-      router.push(`/${catSlug}`)
+    const params = new URLSearchParams()
+
+    // Add common filters
+    if (selectedCity) params.set('city_id', String(selectedCity.id))
+    if (maxPrice) params.set('max_price', String(maxPrice))
+    if (searchQuery.trim()) params.set('q', searchQuery.trim())
+    if (selectedModel) params.set('model', selectedModel.slug)
+
+    // Add category-specific filters
+    for (const [key, val] of Object.entries(filters)) {
+      if (val) params.set(key, val)
+    }
+
+    const qs = params.toString()
+    const qsSuffix = qs ? `?${qs}` : ''
+
+    if (slug && brandSlug) {
+      router.push(`/${slug}/${brandSlug}${qsSuffix}`)
+    } else if (slug) {
+      router.push(`/${slug}${qsSuffix}`)
     } else {
-      router.push('/motocikli')
+      router.push(`/motocikli${qsSuffix}`)
     }
   }
 
@@ -295,13 +347,8 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     setSelectedCity(null)
     setMaxPrice(null)
     setSearchQuery('')
-    setEngineType(null)
-    setTransmission(null)
-    setMinYear(null)
-    setMaxYear(null)
-    setMinCc(null)
-    setMaxCc(null)
-    setMaxKm(null)
+    setFilters(INITIAL_FILTERS)
+    setShowMoreFilters(false)
   }
 
   const hasFilters =
@@ -310,13 +357,25 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     selectedCity ||
     maxPrice ||
     searchQuery ||
-    engineType ||
-    transmission ||
-    minYear ||
-    maxYear ||
-    minCc ||
-    maxCc ||
-    maxKm
+    Object.values(filters).some(Boolean)
+
+  // ── Determine grid columns for primary row ─────────────────────────────────
+  function getPrimaryColCount(): number {
+    // Count how many primary fields are visible
+    switch (catSlug) {
+      case 'motocikli': return 4 // Marka, Model, Cena, Grad
+      case 'elektricna-vozila': return 4 // Marka, Podkategorija, Cena, Grad
+      case 'kacige': return 4 // Marka, Tip kacige, Cena, Grad
+      case 'odeca': return 4 // Tip odeće, Marka, Cena, Grad
+      case 'obuca': return 4 // Tip obuće, Marka, Cena, Grad
+      case 'gume': return 4 // Marka, Pozicija, Cena, Grad
+      case 'delovi': return 4 // Kompatibilna marka, Stanje, Cena, Grad
+      case 'oprema': return 4 // Tip opreme, Stanje, Cena, Grad
+      default: return 2 // Cena, Grad (no category selected)
+    }
+  }
+
+  const primaryCols = getPrimaryColCount()
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -385,175 +444,763 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
           <div
             className={clsx(
               'grid gap-3',
-              isMotocikli ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3',
+              primaryCols === 4
+                ? 'grid-cols-2 sm:grid-cols-4'
+                : 'grid-cols-2',
             )}
           >
-            <SelectField
-              label="Marka"
-              value={selectedBrand?.id ?? ''}
-              onChange={(v) => {
-                const brand = brands.find((b) => b.id === Number(v)) ?? null
-                setSelectedBrand(brand)
-              }}
-              disabled={brands.length === 0}
-            >
-              <option value="">Sve marke</option>
-              {brands.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </SelectField>
+            {/* ── No category selected ── */}
+            {!selectedCategory && (
+              <>
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
 
-            {isMotocikli && (
-              <SelectField
-                label="Model"
-                value={selectedModel?.id ?? ''}
-                onChange={(v) => {
-                  const model = models.find((m) => m.id === Number(v)) ?? null
-                  setSelectedModel(model)
-                }}
-                disabled={models.length === 0}
-              >
-                <option value="">Svi modeli</option>
-                {models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </SelectField>
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => {
+                    const city = cities.find((c) => c.id === Number(v)) ?? null
+                    setSelectedCity(city)
+                  }}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
             )}
 
-            <SelectField
-              label="Cena do"
-              value={maxPrice ?? ''}
-              onChange={(v) => setMaxPrice(v ? Number(v) : null)}
-            >
-              <option value="">Bez ograničenja</option>
-              {PRICE_OPTIONS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </SelectField>
+            {/* ── Motocikli ── */}
+            {catSlug === 'motocikli' && (
+              <>
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => {
+                    setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)
+                  }}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
 
-            <SelectField
-              label="Grad"
-              value={selectedCity?.id ?? ''}
-              onChange={(v) => {
-                const city = cities.find((c) => c.id === Number(v)) ?? null
-                setSelectedCity(city)
-              }}
-            >
-              <option value="">Svi gradovi</option>
-              {cities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
+                <SelectField
+                  label="Model"
+                  value={selectedModel?.id ?? ''}
+                  onChange={(v) => {
+                    setSelectedModel(models.find((m) => m.id === Number(v)) ?? null)
+                  }}
+                  disabled={models.length === 0}
+                >
+                  <option value="">Svi modeli</option>
+                  {models.map((m) => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Električna vozila ── */}
+            {catSlug === 'elektricna-vozila' && (
+              <>
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Podkategorija"
+                  value={filters.ev_subcategory}
+                  onChange={(v) => setFilter('ev_subcategory', v)}
+                >
+                  <option value="">Sve</option>
+                  {EV_SUBCATEGORIES.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Kacige ── */}
+            {catSlug === 'kacige' && (
+              <>
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Tip kacige"
+                  value={filters.helmet_type}
+                  onChange={(v) => setFilter('helmet_type', v)}
+                >
+                  <option value="">Sve</option>
+                  {HELMET_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Odeća ── */}
+            {catSlug === 'odeca' && (
+              <>
+                <SelectField
+                  label="Tip odeće"
+                  value={filters.clothing_type}
+                  onChange={(v) => setFilter('clothing_type', v)}
+                >
+                  <option value="">Sve</option>
+                  {CLOTHING_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Obuća ── */}
+            {catSlug === 'obuca' && (
+              <>
+                <SelectField
+                  label="Tip obuće"
+                  value={filters.boot_type}
+                  onChange={(v) => setFilter('boot_type', v)}
+                >
+                  <option value="">Sve</option>
+                  {BOOT_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Gume ── */}
+            {catSlug === 'gume' && (
+              <>
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Pozicija"
+                  value={filters.tire_position}
+                  onChange={(v) => setFilter('tire_position', v)}
+                >
+                  <option value="">Sve</option>
+                  {TIRE_POSITIONS.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Delovi ── */}
+            {catSlug === 'delovi' && (
+              <>
+                <SelectField
+                  label="Kompatibilna marka"
+                  value={filters.compatible_brand}
+                  onChange={(v) => setFilter('compatible_brand', v)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.name}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Stanje"
+                  value={filters.condition}
+                  onChange={(v) => setFilter('condition', v)}
+                >
+                  <option value="">Sve</option>
+                  {CONDITION_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Oprema ── */}
+            {catSlug === 'oprema' && (
+              <>
+                <SelectField
+                  label="Tip opreme"
+                  value={filters.equipment_type}
+                  onChange={(v) => setFilter('equipment_type', v)}
+                >
+                  <option value="">Sve</option>
+                  {EQUIPMENT_TYPES.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Stanje"
+                  value={filters.condition}
+                  onChange={(v) => setFilter('condition', v)}
+                >
+                  <option value="">Sve</option>
+                  {CONDITION_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
           </div>
 
           {/* Collapsible extra filters */}
-          <div
-            className={clsx(
-              'overflow-hidden transition-all duration-300 ease-in-out',
-              showMoreFilters ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0',
-            )}
-          >
-            <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <SelectField
-                label="Vrsta motora"
-                value={engineType ?? ''}
-                onChange={(v) => setEngineType(v || null)}
-              >
-                <option value="">Sve vrste</option>
-                {ENGINE_TYPE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
+          {hasMoreFilters && (
+            <div
+              className={clsx(
+                'overflow-hidden transition-all duration-300 ease-in-out',
+                showMoreFilters ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0',
+              )}
+            >
+              <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
 
-              <SelectField
-                label="Menjač"
-                value={transmission ?? ''}
-                onChange={(v) => setTransmission(v || null)}
-              >
-                <option value="">Svi menjači</option>
-                {TRANSMISSION_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
+                {/* ── Motocikli extra ── */}
+                {catSlug === 'motocikli' && (
+                  <>
+                    <SelectField
+                      label="Godište od"
+                      value={filters.year_min}
+                      onChange={(v) => setFilter('year_min', v)}
+                    >
+                      <option value="">Sve godine</option>
+                      {YEAR_OPTIONS.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </SelectField>
 
-              <SelectField
-                label="Kubikaža od"
-                value={minCc ?? ''}
-                onChange={(v) => setMinCc(v ? Number(v) : null)}
-              >
-                <option value="">Bez ograničenja</option>
-                {CC_FROM_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
+                    <SelectField
+                      label="Godište do"
+                      value={filters.year_max}
+                      onChange={(v) => setFilter('year_max', v)}
+                    >
+                      <option value="">Sve godine</option>
+                      {YEAR_OPTIONS.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </SelectField>
 
-              <SelectField
-                label="Kubikaža do"
-                value={maxCc ?? ''}
-                onChange={(v) => setMaxCc(v ? Number(v) : null)}
-              >
-                <option value="">Bez ograničenja</option>
-                {CC_TO_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
+                    <SelectField
+                      label="Vrsta motora"
+                      value={filters.motorcycle_type}
+                      onChange={(v) => setFilter('motorcycle_type', v)}
+                    >
+                      <option value="">Sve vrste</option>
+                      {ENGINE_TYPE_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
 
-              <SelectField
-                label="Kilometraža do"
-                value={maxKm ?? ''}
-                onChange={(v) => setMaxKm(v ? Number(v) : null)}
-              >
-                <option value="">Bez ograničenja</option>
-                {KM_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </SelectField>
+                    <SelectField
+                      label="Kubikaža od"
+                      value={filters.cc_min}
+                      onChange={(v) => setFilter('cc_min', v)}
+                    >
+                      <option value="">Bez ograničenja</option>
+                      {CC_FROM_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
 
-              <SelectField
-                label="Godište od"
-                value={minYear ?? ''}
-                onChange={(v) => setMinYear(v ? Number(v) : null)}
-              >
-                <option value="">Sve godine</option>
-                {YEAR_OPTIONS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </SelectField>
+                    <SelectField
+                      label="Kubikaža do"
+                      value={filters.cc_max}
+                      onChange={(v) => setFilter('cc_max', v)}
+                    >
+                      <option value="">Bez ograničenja</option>
+                      {CC_TO_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
 
-              <SelectField
-                label="Godište do"
-                value={maxYear ?? ''}
-                onChange={(v) => setMaxYear(v ? Number(v) : null)}
-              >
-                <option value="">Sve godine</option>
-                {YEAR_OPTIONS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </SelectField>
+                    <SelectField
+                      label="Kilometraža do"
+                      value={filters.max_km}
+                      onChange={(v) => setFilter('max_km', v)}
+                    >
+                      <option value="">Bez ograničenja</option>
+                      {KM_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Stanje"
+                      value={filters.condition}
+                      onChange={(v) => setFilter('condition', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CONDITION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+
+                {/* ── EV extra ── */}
+                {catSlug === 'elektricna-vozila' && (
+                  <>
+                    <SelectField
+                      label="Godište od"
+                      value={filters.year_min}
+                      onChange={(v) => setFilter('year_min', v)}
+                    >
+                      <option value="">Sve godine</option>
+                      {YEAR_OPTIONS.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Godište do"
+                      value={filters.year_max}
+                      onChange={(v) => setFilter('year_max', v)}
+                    >
+                      <option value="">Sve godine</option>
+                      {YEAR_OPTIONS.map((y) => (
+                        <option key={y} value={y}>{y}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Domet od"
+                      value={filters.range_min}
+                      onChange={(v) => setFilter('range_min', v)}
+                    >
+                      <option value="">Bez ograničenja</option>
+                      {RANGE_KM_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Domet do"
+                      value={filters.range_max}
+                      onChange={(v) => setFilter('range_max', v)}
+                    >
+                      <option value="">Bez ograničenja</option>
+                      {RANGE_KM_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Stanje"
+                      value={filters.condition}
+                      onChange={(v) => setFilter('condition', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CONDITION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+
+                {/* ── Kacige extra ── */}
+                {catSlug === 'kacige' && (
+                  <>
+                    <SelectField
+                      label="Veličina"
+                      value={filters.helmet_size}
+                      onChange={(v) => setFilter('helmet_size', v)}
+                    >
+                      <option value="">Sve</option>
+                      {HELMET_SIZES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Stanje"
+                      value={filters.condition}
+                      onChange={(v) => setFilter('condition', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CONDITION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+
+                {/* ── Odeća extra ── */}
+                {catSlug === 'odeca' && (
+                  <>
+                    <SelectField
+                      label="Veličina"
+                      value={filters.clothing_size}
+                      onChange={(v) => setFilter('clothing_size', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CLOTHING_SIZES.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Pol"
+                      value={filters.gender}
+                      onChange={(v) => setFilter('gender', v)}
+                    >
+                      <option value="">Sve</option>
+                      {GENDERS.map((g) => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Materijal"
+                      value={filters.material}
+                      onChange={(v) => setFilter('material', v)}
+                    >
+                      <option value="">Sve</option>
+                      {MATERIALS.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Stanje"
+                      value={filters.condition}
+                      onChange={(v) => setFilter('condition', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CONDITION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+
+                {/* ── Obuća extra ── */}
+                {catSlug === 'obuca' && (
+                  <>
+                    <SelectField
+                      label="Veličina EU"
+                      value={filters.shoe_size_eu}
+                      onChange={(v) => setFilter('shoe_size_eu', v)}
+                    >
+                      <option value="">Sve</option>
+                      {SHOE_SIZES_EU.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Pol"
+                      value={filters.gender}
+                      onChange={(v) => setFilter('gender', v)}
+                    >
+                      <option value="">Sve</option>
+                      {GENDERS.slice(0, 2).map((g) => (
+                        <option key={g} value={g}>{g}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Stanje"
+                      value={filters.condition}
+                      onChange={(v) => setFilter('condition', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CONDITION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+
+                {/* ── Gume extra ── */}
+                {catSlug === 'gume' && (
+                  <>
+                    <SelectField
+                      label="Širina"
+                      value={filters.tire_width}
+                      onChange={(v) => setFilter('tire_width', v)}
+                    >
+                      <option value="">Sve</option>
+                      {TIRE_WIDTHS.map((w) => (
+                        <option key={w} value={w}>{w} mm</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Visina profila"
+                      value={filters.tire_aspect_ratio}
+                      onChange={(v) => setFilter('tire_aspect_ratio', v)}
+                    >
+                      <option value="">Sve</option>
+                      {TIRE_ASPECT_RATIOS.map((a) => (
+                        <option key={a} value={a}>{a}</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Prečnik felge"
+                      value={filters.tire_rim_size}
+                      onChange={(v) => setFilter('tire_rim_size', v)}
+                    >
+                      <option value="">Sve</option>
+                      {TIRE_RIM_SIZES.map((r) => (
+                        <option key={r} value={r}>{r}&quot;</option>
+                      ))}
+                    </SelectField>
+
+                    <SelectField
+                      label="Stanje"
+                      value={filters.condition}
+                      onChange={(v) => setFilter('condition', v)}
+                    >
+                      <option value="">Sve</option>
+                      {CONDITION_OPTIONS.map((o) => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                      ))}
+                    </SelectField>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* CTA row */}
           <div className="flex flex-wrap items-center gap-3 mt-5">
@@ -569,17 +1216,19 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
               {countLoading ? 'Pretraži...' : `Pretraži ${formatCount(count)} oglasa`}
             </button>
 
-            <button
-              onClick={() => setShowMoreFilters((v) => !v)}
-              className="flex items-center gap-1.5 text-sm text-[#717171] hover:text-[#E86517] transition-colors"
-            >
-              <SlidersHorizontal size={14} />
-              {showMoreFilters ? 'Manje filtera' : 'Više filtera'}
-              <ChevronDown
-                size={13}
-                className={clsx('transition-transform duration-200', showMoreFilters && 'rotate-180')}
-              />
-            </button>
+            {hasMoreFilters && (
+              <button
+                onClick={() => setShowMoreFilters((v) => !v)}
+                className="flex items-center gap-1.5 text-sm text-[#717171] hover:text-[#E86517] transition-colors"
+              >
+                <SlidersHorizontal size={14} />
+                {showMoreFilters ? 'Manje filtera' : 'Više filtera'}
+                <ChevronDown
+                  size={13}
+                  className={clsx('transition-transform duration-200', showMoreFilters && 'rotate-180')}
+                />
+              </button>
+            )}
 
             {hasFilters && (
               <button

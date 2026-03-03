@@ -32,9 +32,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .order('id')
 
   const brandEntries: MetadataRoute.Sitemap = (brands ?? [])
-    .filter((b) => b.category && !Array.isArray(b.category) && (b.category as { slug: string }).slug)
+    .filter((b) => b.category && !Array.isArray(b.category) && (b.category as unknown as { slug: string }).slug)
     .map((b) => ({
-      url: `${BASE_URL}/${(b.category as { slug: string }).slug}/${b.slug}`,
+      url: `${BASE_URL}/${(b.category as unknown as { slug: string }).slug}/${b.slug}`,
       lastModified: new Date(),
       changeFrequency: 'weekly' as const,
       priority: 0.7,

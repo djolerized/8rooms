@@ -129,7 +129,8 @@ export default async function KategorijaPage({ params }: { params: Params }) {
   // Za Delovi (slug 'delovi') dohvati marke motocikala za compatible_brand filter
   // Za Oprema — nema marki
   // Za ostale — samo marke koje imaju bar jedan aktivan oglas u toj kategoriji
-  let brandsPromise: Promise<{ data: { id: number; name: string; slug: string }[] | null }>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let brandsPromise: any
 
   if (params.kategorija === 'delovi') {
     // Kompatibilne marke dolaze iz motocikala (category_id = 1)

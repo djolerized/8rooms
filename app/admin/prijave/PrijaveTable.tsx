@@ -26,6 +26,7 @@ const REASON_LABELS: Record<string, string> = {
   other: 'Ostalo',
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Na čekanju',
   reviewed: 'Pregledana',
