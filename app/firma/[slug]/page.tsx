@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
-import ListingCard from '@/components/listings/ListingCard'
+import FirmaClient from '@/components/firma/FirmaClient'
 import {
-  MapPin, Phone, Globe, Clock, Building2, ExternalLink, BadgeCheck,
+  MapPin, Phone, Building2, BadgeCheck, ShoppingBag,
 } from 'lucide-react'
 
 export const revalidate = 0
@@ -19,6 +19,7 @@ type CompanyProfile = {
   slug: string
   pib: string | null
   logo_url: string | null
+  cover_image_url: string | null
   phone_1: string | null
   phone_2: string | null
   address: string | null
@@ -108,8 +109,8 @@ export default async function FirmaPage({
   const { data: companyRaw } = await supabase
     .from('company_profiles')
     .select(
-      `id, user_id, company_name, slug, pib, logo_url, phone_1, phone_2,
-       address, working_hours, website, description, is_verified,
+      `id, user_id, company_name, slug, pib, logo_url, cover_image_url,
+       phone_1, phone_2, address, working_hours, website, description, is_verified,
        city:cities(name),
        profile:profiles!user_id(display_name, created_at, city:cities(name))`
     )
@@ -136,146 +137,125 @@ export default async function FirmaPage({
 
   const listings: ListingCardListing[] = (listingsRaw ?? []).map(toCard)
 
-  return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-      <CompanyHeader company={company} />
+  // Unique categories & brands from this company's listings (for filter)
+  const categoryMap = new Map<string, { name: string; slug: string }>()
+  const brandSet = new Set<string>()
+  for (const l of listings) {
+    if (l.category?.slug) categoryMap.set(l.category.slug, l.category)
+  }
 
-      {/* ── Lista oglasa ── */}
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-dark mb-4">
-          Svi aktivni oglasi
-          <span className="text-gray-400 font-normal ml-1.5">({listings.length})</span>
-        </h2>
+  // Extract brand names from listing titles (first word usually matches brand)
+  // We'll also fetch brands from DB
+  const { data: brandsRaw } = await supabase
+    .from('brands')
+    .select('name, slug')
+    .order('name')
 
-        {listings.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {listings.map((l) => (
-              <ListingCard key={l.id} listing={l} />
-            ))}
-          </div>
-        ) : (
-          <p className="text-gray-500 text-sm py-12 text-center">
-            Ova firma nema aktivnih oglasa.
-          </p>
-        )}
-      </section>
-    </main>
-  )
-}
+  // Filter brands to only those that appear in listing titles
+  const brands = (brandsRaw ?? []).filter((b: { name: string; slug: string }) => {
+    return listings.some((l) => l.title.toLowerCase().includes(b.name.toLowerCase()))
+  })
 
-// ─── CompanyHeader ────────────────────────────────────────────────────────────
-
-function CompanyHeader({ company }: { company: CompanyProfile }) {
+  const categories = Array.from(categoryMap.values())
   const displayCity = company.city?.name ?? company.profile?.city?.name
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
-      {/* Zaglavlje firme */}
-      <div className="p-6 flex flex-col sm:flex-row items-start gap-5 border-b border-gray-100">
-        {/* Logo */}
-        {company.logo_url ? (
-          <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-200 flex-shrink-0">
-            <Image
-              src={company.logo_url}
-              alt={company.company_name}
-              fill
-              className="object-contain p-1.5"
-              sizes="80px"
-            />
-          </div>
+    <main>
+      {/* ── Cover image ── */}
+      <div className="w-full h-[140px] sm:h-[200px] bg-gray-200 relative">
+        {company.cover_image_url ? (
+          <Image
+            src={company.cover_image_url}
+            alt={`${company.company_name} cover`}
+            fill
+            className="object-cover"
+            sizes="100vw"
+            priority
+          />
         ) : (
-          <div className="w-20 h-20 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0">
-            <Building2 size={36} className="text-gray-400" />
-          </div>
+          <div className="w-full h-full bg-gradient-to-r from-gray-200 to-gray-300" />
         )}
+      </div>
 
-        {/* Naziv + PIB */}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-xl font-bold text-dark leading-tight">
-              {company.company_name}
-            </h1>
-            {company.is_verified && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
-                <BadgeCheck size={13} className="text-green-600" />
-                Verifikovan profil
-              </span>
+      {/* ── Info bar ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5 pb-6 border-b border-[#EBEBEB]">
+          {/* Logo — overlaps cover */}
+          <div className="-mt-[50px] flex-shrink-0 z-10">
+            {company.logo_url ? (
+              <div className="relative w-[100px] h-[100px] rounded-xl overflow-hidden border-2 border-white bg-white shadow-md">
+                <Image
+                  src={company.logo_url}
+                  alt={company.company_name}
+                  fill
+                  className="object-contain p-2"
+                  sizes="100px"
+                />
+              </div>
+            ) : (
+              <div className="w-[100px] h-[100px] rounded-xl bg-white border-2 border-white shadow-md flex items-center justify-center">
+                <Building2 size={40} className="text-gray-400" />
+              </div>
             )}
           </div>
-          <span className="inline-block text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md mb-3">
-            Firma
-          </span>
-          {company.pib && (
-            <p className="text-sm text-gray-500">
-              PIB: <span className="font-medium text-dark">{company.pib}</span>
-            </p>
-          )}
+
+          {/* Company info */}
+          <div className="flex-1 min-w-0 pt-2 sm:pt-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl font-bold text-[#1A1A1A] leading-tight">
+                {company.company_name}
+              </h1>
+              {company.is_verified && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
+                  <BadgeCheck size={13} className="text-green-600" />
+                  Verifikovan profil
+                </span>
+              )}
+            </div>
+            {(company.address || displayCity) && (
+              <p className="flex items-center gap-1.5 text-sm text-[#717171] mt-1">
+                <MapPin size={14} className="flex-shrink-0" />
+                {[company.address, displayCity].filter(Boolean).join(', ')}
+              </p>
+            )}
+          </div>
+
+          {/* Phones + listing count */}
+          <div className="flex items-center gap-5 sm:gap-6 flex-wrap sm:pt-3">
+            {company.phone_1 && (
+              <a
+                href={`tel:${company.phone_1}`}
+                className="flex items-center gap-2 text-sm text-[#1A1A1A] hover:text-[#E86517] transition-colors"
+              >
+                <Phone size={15} className="text-[#717171]" />
+                {company.phone_1}
+              </a>
+            )}
+            {company.phone_2 && (
+              <a
+                href={`tel:${company.phone_2}`}
+                className="flex items-center gap-2 text-sm text-[#1A1A1A] hover:text-[#E86517] transition-colors"
+              >
+                <Phone size={15} className="text-[#717171]" />
+                {company.phone_2}
+              </a>
+            )}
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#1A1A1A]">
+              <ShoppingBag size={15} className="text-[#E86517]" />
+              {listings.length} {listings.length === 1 ? 'oglas' : listings.length < 5 ? 'oglasa' : 'oglasa'}
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Kontakt podaci */}
-      <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 border-b border-gray-100">
-        {company.phone_1 && (
-          <div className="flex items-center gap-2.5 text-sm text-gray-700">
-            <Phone size={15} className="text-gray-400 flex-shrink-0" />
-            <a
-              href={`tel:${company.phone_1}`}
-              className="hover:text-primary transition-colors"
-            >
-              {company.phone_1}
-            </a>
-          </div>
-        )}
-        {company.phone_2 && (
-          <div className="flex items-center gap-2.5 text-sm text-gray-700">
-            <Phone size={15} className="text-gray-400 flex-shrink-0" />
-            <a
-              href={`tel:${company.phone_2}`}
-              className="hover:text-primary transition-colors"
-            >
-              {company.phone_2}
-            </a>
-          </div>
-        )}
-        {(company.address || displayCity) && (
-          <div className="flex items-center gap-2.5 text-sm text-gray-700">
-            <MapPin size={15} className="text-gray-400 flex-shrink-0" />
-            <span>
-              {[company.address, displayCity].filter(Boolean).join(', ')}
-            </span>
-          </div>
-        )}
-        {company.working_hours && (
-          <div className="flex items-center gap-2.5 text-sm text-gray-700">
-            <Clock size={15} className="text-gray-400 flex-shrink-0" />
-            <span>{company.working_hours}</span>
-          </div>
-        )}
-        {company.website && (
-          <div className="flex items-center gap-2.5 text-sm text-gray-700 sm:col-span-2">
-            <Globe size={15} className="text-gray-400 flex-shrink-0" />
-            <a
-              href={company.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-primary transition-colors flex items-center gap-1 truncate"
-            >
-              {company.website.replace(/^https?:\/\//, '')}
-              <ExternalLink size={12} className="flex-shrink-0" />
-            </a>
-          </div>
-        )}
+      {/* ── Filter + grid ── */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+        <FirmaClient
+          listings={listings}
+          categories={categories}
+          brands={brands}
+        />
       </div>
-
-      {/* Opis firme */}
-      {company.description && (
-        <div className="p-6">
-          <h2 className="text-sm font-semibold text-dark mb-2">O firmi</h2>
-          <p className="text-sm text-gray-600 leading-relaxed whitespace-pre-line">
-            {company.description}
-          </p>
-        </div>
-      )}
-    </div>
+    </main>
   )
 }
