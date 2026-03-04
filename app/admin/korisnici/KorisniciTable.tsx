@@ -697,6 +697,12 @@ export default function KorisniciTable({
 
   // ─── Akcije ──────────────────────────────────────────────────────────────────
 
+  function refreshData() {
+    startTransition(() => {
+      router.refresh()
+    })
+  }
+
   async function handleEditSubmit(
     userId: string,
     data: { display_name: string; phone: string | null; city_id: number | null; address: string | null }
@@ -706,7 +712,7 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', 'Profil ažuriran.')
-      router.refresh()
+      refreshData()
     }
   }
 
@@ -716,7 +722,7 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', `Tip promenjen u ${isCompany ? 'Firma' : 'Fizičko lice'}.`)
-      router.refresh()
+      refreshData()
     }
   }
 
@@ -726,7 +732,7 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', limit != null ? `Limit postavljen na ${limit}.` : 'Limit resetovan.')
-      router.refresh()
+      refreshData()
     }
   }
 
@@ -736,7 +742,7 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', isAdmin ? 'Korisnik promovisan u admina.' : 'Admin prava oduzeta.')
-      router.refresh()
+      refreshData()
     }
   }
 
@@ -746,7 +752,7 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', isVerified ? 'Firma verifikovana.' : 'Verifikacija uklonjena.')
-      router.refresh()
+      refreshData()
     }
   }
 
@@ -756,7 +762,7 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', isBanned ? 'Korisnik banovan.' : 'Korisnik odbanovan.')
-      router.refresh()
+      refreshData()
     }
   }
 
@@ -896,11 +902,18 @@ export default function KorisniciTable({
                             Aktivan
                           </span>
                         )}
-                        {user.is_company && user.is_verified && (
-                          <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-green-50 text-green-700">
-                            <BadgeCheck size={10} />
-                            Verifikovan
-                          </span>
+                        {user.is_company && (
+                          user.is_verified ? (
+                            <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-green-50 text-green-700">
+                              <BadgeCheck size={10} />
+                              Verifikovan
+                            </span>
+                          ) : (
+                            <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
+                              <span className="w-2.5 h-2.5 rounded-full bg-gray-300 inline-block" />
+                              Neverifikovan
+                            </span>
+                          )
                         )}
                         {user.custom_listing_limit != null && (
                           <p className="text-[10px] text-primary mt-0.5 font-medium">
