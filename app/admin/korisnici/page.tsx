@@ -1,6 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import KorisniciTable from './KorisniciTable'
 
+export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Korisnici | Admin | motooglasi.rs' }
 
 const PAGE_SIZE = 50

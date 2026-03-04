@@ -140,13 +140,18 @@ export async function adminToggleVerification(
   try {
     const supabase = await requireAdmin()
 
-    const { error } = await supabase
+    console.log('[adminToggleVerification] START', { userId, isVerified })
+
+    const { error, data, count } = await supabase
       .from('company_profiles')
       .update({
         is_verified: isVerified,
         verified_at: isVerified ? new Date().toISOString() : null,
       })
       .eq('user_id', userId)
+      .select()
+
+    console.log('[adminToggleVerification] RESULT', { error, data, count })
 
     if (error) return { error: 'Greška pri promeni statusa verifikacije.' }
 
