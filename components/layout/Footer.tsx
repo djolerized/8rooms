@@ -17,11 +17,12 @@ const INFO_LINKS = [
   { label: 'Kontakt', href: '/kontakt' },
   { label: 'Uslovi korišćenja', href: '/uslovi-koriscenja' },
   { label: 'Politika privatnosti', href: '/politika-privatnosti' },
+  { label: 'Adresar', href: '/adresar' },
 ]
 
 export default function Footer() {
   return (
-    <footer className="bg-dark text-white">
+    <footer className="bg-[#1A1A1A] text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
 
@@ -35,7 +36,7 @@ export default function Footer() {
                 height={36}
               />
             </Link>
-            <p className="text-sm text-gray-400 leading-relaxed max-w-xs">
+            <p className="text-[14px] text-[#999999] leading-relaxed max-w-xs">
               Najveći srpski oglasnik za motocikliste. Kupi ili prodaj motocikl,
               opremu i delove — brzo i jednostavno.
             </p>
@@ -43,7 +44,7 @@ export default function Footer() {
 
           {/* Kategorije */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#999999] mb-4">
               Kategorije
             </h3>
             <ul className="flex flex-col gap-2">
@@ -51,7 +52,7 @@ export default function Footer() {
                 <li key={href}>
                   <Link
                     href={href}
-                    className="text-sm text-gray-400 hover:text-primary transition-colors"
+                    className="text-[14px] text-[#999999] hover:text-white transition-colors"
                   >
                     {label}
                   </Link>
@@ -62,7 +63,7 @@ export default function Footer() {
 
           {/* Informacije */}
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#999999] mb-4">
               Informacije
             </h3>
             <ul className="flex flex-col gap-2">
@@ -70,7 +71,7 @@ export default function Footer() {
                 <li key={href}>
                   <Link
                     href={href}
-                    className="text-sm text-gray-400 hover:text-primary transition-colors"
+                    className="text-[14px] text-[#999999] hover:text-white transition-colors"
                   >
                     {label}
                   </Link>
@@ -83,9 +84,9 @@ export default function Footer() {
       </div>
 
       {/* Copyright bar */}
-      <div className="border-t border-white/10">
+      <div className="border-t border-[#2D2D2D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <p className="text-xs text-gray-500 text-center">
+          <p className="text-[14px] text-[#717171] text-center">
             © 2025 motooglasi.rs — Sva prava zadržana
           </p>
         </div>
