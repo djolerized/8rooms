@@ -124,7 +124,7 @@ export default function Header() {
           {/* Logo */}
           <Link href="/" className="flex-shrink-0">
             <Image
-              src="/moto-oglasi-base.svg"
+              src="/moto-oglasi.svg"
               alt="motooglasi.rs"
               width={160}
               height={36}
