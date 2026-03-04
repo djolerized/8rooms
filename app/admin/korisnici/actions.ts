@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // ─── Helper: provjeri je li korisnik admin ────────────────────────────────────
 
@@ -21,7 +22,7 @@ async function requireAdmin() {
 
   if (!profile?.is_admin) throw new Error('Pristup odbijen.')
 
-  return supabase
+  return createAdminClient()
 }
 
 // ─── Uredi podatke korisnika ──────────────────────────────────────────────────
