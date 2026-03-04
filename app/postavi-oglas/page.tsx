@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Bike,
@@ -11,13 +11,15 @@ import {
   CircleDot,
   Wrench,
   Package,
-  ChevronRight,
+  ArrowRight,
   Upload,
   X,
   Star,
   ImageIcon,
   Loader2,
   CheckCircle,
+  Check,
+  Info,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
@@ -52,7 +54,13 @@ const CONDITIONS: { value: Condition; label: string }[] = [
   { value: 'polovno',           label: 'Polovno' },
 ]
 
-const STEP_LABELS = ['Kategorija', 'Osnovno', 'Detalji', 'Slike', 'Pregled']
+const STEPS = [
+  { label: 'Kategorija', desc: 'Tip oglasa' },
+  { label: 'Osnovno', desc: 'Cena i lokacija' },
+  { label: 'Detalji', desc: 'Specifikacije' },
+  { label: 'Slike', desc: 'Fotografije' },
+  { label: 'Pregled', desc: 'Potvrda i objava' },
+]
 
 const MAX_IMAGES    = 12
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -566,11 +574,13 @@ export default function PostaviOglasPage() {
   }
 
   const inputCls = (field: string) =>
-    `w-full px-3 py-2.5 border rounded-lg text-sm text-dark bg-white focus:outline-none focus:ring-2 transition-colors ${
+    `w-full border rounded-lg px-4 py-3 text-sm bg-white focus:outline-none focus:ring-0 transition-colors placeholder:text-[#AAAAAA] ${
       errors[field]
-        ? 'border-red-400 focus:ring-red-200'
-        : 'border-gray-300 focus:ring-primary/20 focus:border-primary'
+        ? 'border-[#EF4444] focus:border-[#EF4444]'
+        : 'border-[#EBEBEB] focus:border-[#E86517]'
     }`
+
+  const labelCls = 'block text-[11px] font-semibold text-[#717171] uppercase tracking-wider mb-2'
 
   if (authChecking) return null
 
@@ -578,36 +588,37 @@ export default function PostaviOglasPage() {
 
   if (step === 1) {
     return (
-      <main className="min-h-[calc(100vh-128px)] bg-gray-50 py-10 px-4">
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold text-dark">Postavi oglas</h1>
-            <p className="text-gray-500 text-sm mt-1">Odaberite kategoriju za vaš oglas</p>
-          </div>
-
-          <StepIndicator currentStep={1} onStepClick={() => {}} />
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8">
-            {CATEGORIES.map((cat) => {
-              const { Icon } = cat
-              return (
-                <button
-                  key={cat.id}
-                  onClick={() => selectCategory(cat)}
-                  className="bg-white rounded-xl border-2 border-gray-200 hover:border-primary p-5 flex flex-col items-center gap-3 transition-all group cursor-pointer"
-                >
-                  <div className="w-12 h-12 rounded-full bg-gray-50 group-hover:bg-primary/10 flex items-center justify-center transition-colors">
-                    <Icon className="w-6 h-6 text-gray-400 group-hover:text-primary transition-colors" />
-                  </div>
-                  <span className="text-sm font-semibold text-dark text-center leading-tight">
-                    {cat.name}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
+      <WizardShell
+        title="Postavi oglas"
+        subtitle="Odaberite kategoriju za vaš oglas"
+        currentStep={1}
+        onStepClick={() => {}}
+      >
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {CATEGORIES.map((cat) => {
+            const { Icon } = cat
+            return (
+              <button
+                key={cat.id}
+                onClick={() => selectCategory(cat)}
+                className="border border-[#EBEBEB] rounded-lg px-4 py-4 flex flex-col items-center gap-3 transition-colors group cursor-pointer hover:border-[#E86517] bg-white"
+              >
+                <div className="w-10 h-10 rounded-full bg-[#F7F7F7] group-hover:bg-[#FFF5F0] flex items-center justify-center transition-colors">
+                  <Icon className="w-5 h-5 text-[#717171] group-hover:text-[#E86517] transition-colors" />
+                </div>
+                <span className="text-sm font-medium text-[#1A1A1A] text-center leading-tight">
+                  {cat.name}
+                </span>
+              </button>
+            )
+          })}
         </div>
-      </main>
+
+        <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-4 text-sm text-[#717171] mt-6 flex items-start gap-3">
+          <Info size={16} className="text-[#E86517] flex-shrink-0 mt-0.5" />
+          <span>Kliknite na kategoriju da nastavite sa postavljanjem oglasa.</span>
+        </div>
+      </WizardShell>
     )
   }
 
@@ -615,188 +626,160 @@ export default function PostaviOglasPage() {
 
   if (step === 2) {
     return (
-      <main className="min-h-[calc(100vh-128px)] bg-gray-50 py-10 px-4">
-        <div className="max-w-lg mx-auto">
+      <WizardShell
+        title="Osnovno"
+        subtitle={selectedCategory ? `Kategorija: ${selectedCategory.name}` : undefined}
+        currentStep={2}
+        onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
+        onBack={() => { setStep(1); setErrors({}) }}
+        onNext={handleNextFromStep2}
+      >
+        <div className="space-y-5 max-w-lg mx-auto">
 
-          <div className="flex items-center gap-3 mb-6">
-            <button
-              onClick={() => { setStep(1); setErrors({}) }}
-              className="text-sm text-gray-400 hover:text-primary transition-colors flex-shrink-0"
-            >
-              ← Nazad
-            </button>
-            <div className="text-center flex-1">
-              <h1 className="text-2xl font-bold text-dark">Osnovno</h1>
-              {selectedCategory && (
-                <p className="text-gray-500 text-sm mt-0.5">
-                  Kategorija:{' '}
-                  <span className="font-medium text-dark">{selectedCategory.name}</span>
-                </p>
+          {/* Naziv (samo za Delovi i Oprema) */}
+          {(selectedCategory?.id === 7 || selectedCategory?.id === 8) && (
+            <div>
+              <label className={labelCls}>
+                Naziv <span className="text-[#EF4444]">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="npr. Auspuh, GPS nosač..."
+                value={form.title}
+                onChange={(e) => setField('title', e.target.value)}
+                className={inputCls('title')}
+              />
+              {errors.title && (
+                <p className="text-xs text-[#EF4444] mt-1">{errors.title}</p>
               )}
             </div>
-            <div className="w-14 flex-shrink-0" />
+          )}
+
+          {/* Stanje */}
+          <div>
+            <label className={labelCls}>
+              Stanje <span className="text-[#EF4444]">*</span>
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {CONDITIONS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setField('condition', value)}
+                  className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                    form.condition === value
+                      ? 'border-2 border-[#E86517] text-[#E86517] bg-white'
+                      : 'border border-[#EBEBEB] text-[#1A1A1A] bg-white hover:border-[#1A1A1A]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <StepIndicator
-            currentStep={2}
-            onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
-          />
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 mt-6">
-            <div className="space-y-5">
-
-              {/* Naziv (samo za Delovi i Oprema) */}
-              {(selectedCategory?.id === 7 || selectedCategory?.id === 8) && (
-                <div>
-                  <label className="block text-sm font-medium text-dark mb-1">
-                    Naziv <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="npr. Auspuh, GPS nosač..."
-                    value={form.title}
-                    onChange={(e) => setField('title', e.target.value)}
-                    className={inputCls('title')}
-                  />
-                  {errors.title && (
-                    <p className="text-xs text-red-500 mt-1">{errors.title}</p>
-                  )}
+          {/* Cena */}
+          <div>
+            <label className={labelCls}>
+              Cena <span className="text-[#EF4444]">*</span>
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min="0"
+                inputMode="decimal"
+                placeholder="0"
+                value={form.price}
+                onChange={(e) => setField('price', e.target.value)}
+                disabled={form.priceOnRequest}
+                className={`${inputCls('price')} flex-1 disabled:bg-[#F7F7F7] disabled:cursor-not-allowed disabled:text-[#AAAAAA]`}
+              />
+              {eurOnly ? (
+                <div className="px-4 py-3 border border-[#EBEBEB] rounded-lg text-sm text-[#717171] bg-[#F7F7F7] flex-shrink-0">
+                  EUR
                 </div>
-              )}
-
-              {/* Stanje */}
-              <div>
-                <label className="block text-sm font-medium text-dark mb-2">
-                  Stanje <span className="text-red-500">*</span>
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  {CONDITIONS.map(({ value, label }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setField('condition', value)}
-                      className={`flex-1 px-3 py-2.5 rounded-lg border text-sm font-medium transition-colors ${
-                        form.condition === value
-                          ? 'bg-primary border-primary text-white'
-                          : 'bg-white border-gray-300 text-dark hover:border-gray-400'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Cena */}
-              <div>
-                <label className="block text-sm font-medium text-dark mb-2">
-                  Cena <span className="text-red-500">*</span>
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    inputMode="decimal"
-                    placeholder="0"
-                    value={form.price}
-                    onChange={(e) => setField('price', e.target.value)}
-                    disabled={form.priceOnRequest}
-                    className={`${inputCls('price')} flex-1 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400`}
-                  />
-                  {eurOnly ? (
-                    <div className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-500 bg-gray-50 flex-shrink-0">
-                      EUR
-                    </div>
-                  ) : (
-                    <select
-                      value={form.currency}
-                      onChange={(e) => setField('currency', e.target.value as 'EUR' | 'RSD')}
-                      disabled={form.priceOnRequest}
-                      className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-dark bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed flex-shrink-0"
-                    >
-                      <option value="EUR">EUR</option>
-                      <option value="RSD">RSD</option>
-                    </select>
-                  )}
-                </div>
-                <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">
-                  <input
-                    type="checkbox"
-                    checked={form.priceOnRequest}
-                    onChange={(e) => {
-                      setField('priceOnRequest', e.target.checked)
-                      if (e.target.checked) {
-                        setErrors((prev) => { const n = { ...prev }; delete n.price; return n })
-                      }
-                    }}
-                    className="accent-primary w-4 h-4"
-                  />
-                  <span className="text-sm text-gray-600">Po dogovoru</span>
-                </label>
-                {errors.price && (
-                  <p className="text-xs text-red-500 mt-1">{errors.price}</p>
-                )}
-              </div>
-
-              {/* Grad */}
-              <div>
-                <label className="block text-sm font-medium text-dark mb-1">
-                  Grad <span className="text-red-500">*</span>
-                </label>
+              ) : (
                 <select
-                  value={form.cityId}
-                  onChange={(e) => setField('cityId', e.target.value)}
-                  className={inputCls('cityId')}
+                  value={form.currency}
+                  onChange={(e) => setField('currency', e.target.value as 'EUR' | 'RSD')}
+                  disabled={form.priceOnRequest}
+                  className="px-4 py-3 border border-[#EBEBEB] rounded-lg text-sm bg-white focus:outline-none focus:ring-0 focus:border-[#E86517] transition-colors disabled:bg-[#F7F7F7] disabled:cursor-not-allowed flex-shrink-0 appearance-none"
                 >
-                  <option value="">Odaberite grad</option>
-                  {popularCities.length > 0 && (
-                    <optgroup label="Popularni gradovi">
-                      {popularCities.map((c) => (
-                        <option key={c.id} value={String(c.id)}>{c.name}</option>
-                      ))}
-                    </optgroup>
-                  )}
-                  {otherCities.length > 0 && (
-                    <optgroup label="Svi gradovi">
-                      {otherCities.map((c) => (
-                        <option key={c.id} value={String(c.id)}>{c.name}</option>
-                      ))}
-                    </optgroup>
-                  )}
+                  <option value="EUR">EUR</option>
+                  <option value="RSD">RSD</option>
                 </select>
-                {errors.cityId && (
-                  <p className="text-xs text-red-500 mt-1">{errors.cityId}</p>
-                )}
-              </div>
-
-              {/* Opis */}
-              <div>
-                <label className="block text-sm font-medium text-dark mb-1">
-                  Opis{' '}
-                  <span className="text-gray-400 font-normal">(opciono)</span>
-                </label>
-                <textarea
-                  value={form.description}
-                  onChange={(e) => setField('description', e.target.value)}
-                  rows={5}
-                  placeholder="Opišite vaš oglas — stanje, istorija, dodatna oprema..."
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-dark bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors resize-none"
-                />
-              </div>
-
+              )}
             </div>
+            <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">
+              <input
+                type="checkbox"
+                checked={form.priceOnRequest}
+                onChange={(e) => {
+                  setField('priceOnRequest', e.target.checked)
+                  if (e.target.checked) {
+                    setErrors((prev) => { const n = { ...prev }; delete n.price; return n })
+                  }
+                }}
+                className="accent-[#E86517] w-4 h-4"
+              />
+              <span className="text-sm text-[#717171]">Po dogovoru</span>
+            </label>
+            {errors.price && (
+              <p className="text-xs text-[#EF4444] mt-1">{errors.price}</p>
+            )}
+          </div>
 
-            <button
-              onClick={handleNextFromStep2}
-              className="w-full mt-6 py-2.5 px-6 text-sm font-semibold bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors flex items-center justify-center gap-2"
+          {/* Grad */}
+          <div>
+            <label className={labelCls}>
+              Grad <span className="text-[#EF4444]">*</span>
+            </label>
+            <select
+              value={form.cityId}
+              onChange={(e) => setField('cityId', e.target.value)}
+              className={inputCls('cityId')}
             >
-              Dalje
-              <ChevronRight size={16} />
-            </button>
+              <option value="">Odaberite grad</option>
+              {popularCities.length > 0 && (
+                <optgroup label="Popularni gradovi">
+                  {popularCities.map((c) => (
+                    <option key={c.id} value={String(c.id)}>{c.name}</option>
+                  ))}
+                </optgroup>
+              )}
+              {otherCities.length > 0 && (
+                <optgroup label="Svi gradovi">
+                  {otherCities.map((c) => (
+                    <option key={c.id} value={String(c.id)}>{c.name}</option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            {errors.cityId && (
+              <p className="text-xs text-[#EF4444] mt-1">{errors.cityId}</p>
+            )}
+          </div>
+
+          {/* Opis */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[11px] font-semibold text-[#717171] uppercase tracking-wider">
+                Opis <span className="font-normal normal-case">(opciono)</span>
+              </label>
+              <span className="text-xs text-[#717171]">{form.description.length}/2000</span>
+            </div>
+            <textarea
+              value={form.description}
+              onChange={(e) => setField('description', e.target.value)}
+              rows={5}
+              maxLength={2000}
+              placeholder="Opišite vaš oglas — stanje, istorija, dodatna oprema..."
+              className="w-full border border-[#EBEBEB] rounded-lg px-4 py-3 text-sm bg-white focus:outline-none focus:ring-0 focus:border-[#E86517] transition-colors resize-none placeholder:text-[#AAAAAA]"
+            />
           </div>
 
         </div>
-      </main>
+      </WizardShell>
     )
   }
 
@@ -805,109 +788,81 @@ export default function PostaviOglasPage() {
   if (step === 3) {
     const catId = selectedCategory?.id
     return (
-      <main className="min-h-[calc(100vh-128px)] bg-gray-50 py-10 px-4">
+      <WizardShell
+        title="Detalji"
+        subtitle={selectedCategory ? `Kategorija: ${selectedCategory.name}` : undefined}
+        currentStep={3}
+        onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
+        onBack={() => { setStep(2); setErrors({}) }}
+        onNext={handleNextFromStep3}
+      >
         <div className="max-w-lg mx-auto">
 
-          <div className="flex items-center gap-3 mb-6">
-            <button
-              onClick={() => { setStep(2); setErrors({}) }}
-              className="text-sm text-gray-400 hover:text-primary transition-colors flex-shrink-0"
-            >
-              ← Nazad
-            </button>
-            <div className="text-center flex-1">
-              <h1 className="text-2xl font-bold text-dark">Detalji</h1>
-              {selectedCategory && (
-                <p className="text-gray-500 text-sm mt-0.5">
-                  Kategorija:{' '}
-                  <span className="font-medium text-dark">{selectedCategory.name}</span>
-                </p>
-              )}
-            </div>
-            <div className="w-14 flex-shrink-0" />
-          </div>
+          {catId === 1 && (
+            <MotoForm
+              attrs={attributes}
+              onChange={setAttributes}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              brands={motoBrands}
+              condition={form.condition}
+              errors={errors}
+            />
+          )}
 
-          <StepIndicator
-            currentStep={3}
-            onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
-          />
+          {catId === 2 && (
+            <EVForm
+              attrs={attributes}
+              onChange={setAttributes}
+              evSubcategory={evSubcategory}
+              onEvSubcategoryChange={setEvSubcategory}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              evBrands={evBrands}
+              errors={errors}
+            />
+          )}
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 mt-6">
+          {catId === 3 && (
+            <KacigaForm
+              attrs={attributes}
+              onChange={setAttributes}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              brands={kacigaBrands}
+              errors={errors}
+            />
+          )}
 
-            {catId === 1 && (
-              <MotoForm
-                attrs={attributes}
-                onChange={setAttributes}
-                brandId={brandId}
-                onBrandChange={setBrandId}
-                brands={motoBrands}
-                condition={form.condition}
-                errors={errors}
-              />
-            )}
+          {catId === 4 && (
+            <OdecaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+          )}
 
-            {catId === 2 && (
-              <EVForm
-                attrs={attributes}
-                onChange={setAttributes}
-                evSubcategory={evSubcategory}
-                onEvSubcategoryChange={setEvSubcategory}
-                brandId={brandId}
-                onBrandChange={setBrandId}
-                evBrands={evBrands}
-                errors={errors}
-              />
-            )}
+          {catId === 5 && (
+            <ObucaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+          )}
 
-            {catId === 3 && (
-              <KacigaForm
-                attrs={attributes}
-                onChange={setAttributes}
-                brandId={brandId}
-                onBrandChange={setBrandId}
-                brands={kacigaBrands}
-                errors={errors}
-              />
-            )}
+          {catId === 6 && (
+            <GumaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+          )}
 
-            {catId === 4 && (
-              <OdecaForm attrs={attributes} onChange={setAttributes} errors={errors} />
-            )}
+          {catId === 7 && (
+            <DeloviForm
+              attrs={attributes}
+              onChange={setAttributes}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              motoBrands={motoBrands}
+              errors={errors}
+            />
+          )}
 
-            {catId === 5 && (
-              <ObucaForm attrs={attributes} onChange={setAttributes} errors={errors} />
-            )}
+          {catId === 8 && (
+            <OpremaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+          )}
 
-            {catId === 6 && (
-              <GumaForm attrs={attributes} onChange={setAttributes} errors={errors} />
-            )}
-
-            {catId === 7 && (
-              <DeloviForm
-                attrs={attributes}
-                onChange={setAttributes}
-                brandId={brandId}
-                onBrandChange={setBrandId}
-                motoBrands={motoBrands}
-                errors={errors}
-              />
-            )}
-
-            {catId === 8 && (
-              <OpremaForm attrs={attributes} onChange={setAttributes} errors={errors} />
-            )}
-
-            <button
-              onClick={handleNextFromStep3}
-              className="w-full mt-6 py-2.5 px-6 text-sm font-semibold bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors flex items-center justify-center gap-2"
-            >
-              Dalje
-              <ChevronRight size={16} />
-            </button>
-
-          </div>
         </div>
-      </main>
+      </WizardShell>
     )
   }
 
@@ -915,170 +870,145 @@ export default function PostaviOglasPage() {
 
   if (step === 4) {
     return (
-      <main className="min-h-[calc(100vh-128px)] bg-gray-50 py-10 px-4">
-        <div className="max-w-lg mx-auto">
+      <WizardShell
+        title="Slike"
+        subtitle={`Opciono · max ${MAX_IMAGES} slika · JPG, PNG, WebP · max 5MB`}
+        currentStep={4}
+        onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
+        onBack={() => { setStep(3); setErrors({}) }}
+        onNext={() => setStep(5)}
+        nextLabel="Dalje — Pregled"
+      >
+        <div className="max-w-lg mx-auto space-y-5">
 
-          <div className="flex items-center gap-3 mb-6">
-            <button
-              onClick={() => { setStep(3); setErrors({}) }}
-              className="text-sm text-gray-400 hover:text-primary transition-colors flex-shrink-0"
+          {/* Zona za prevlačenje */}
+          {images.length < MAX_IMAGES && (
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label="Zona za upload slika"
+              onDragOver={(e) => { e.preventDefault(); setDraggingOver(true) }}
+              onDragLeave={() => setDraggingOver(false)}
+              onDrop={handleZoneDrop}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors select-none ${
+                draggingOver
+                  ? 'border-[#E86517] bg-[#FFF5F0]'
+                  : 'border-[#EBEBEB] hover:border-[#717171] hover:bg-[#F7F7F7]'
+              }`}
             >
-              ← Nazad
-            </button>
-            <div className="text-center flex-1">
-              <h1 className="text-2xl font-bold text-dark">Slike</h1>
-              <p className="text-gray-500 text-sm mt-0.5">
-                Opciono · max {MAX_IMAGES} slika · JPG, PNG, WebP · max 5MB
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={handleFileInput}
+              />
+              <Upload className="w-8 h-8 text-[#717171] mx-auto mb-3" />
+              <p className="text-sm font-medium text-[#1A1A1A]">
+                Prevucite slike ovde ili{' '}
+                <span className="text-[#E86517]">kliknite za odabir</span>
+              </p>
+              <p className="text-xs text-[#717171] mt-1">
+                JPG, PNG ili WebP · max 5MB po slici · do {MAX_IMAGES} slika
               </p>
             </div>
-            <div className="w-14 flex-shrink-0" />
-          </div>
+          )}
 
-          <StepIndicator
-            currentStep={4}
-            onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
-          />
+          {/* Greške validacije */}
+          {imageErrors.length > 0 && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-1">
+              {imageErrors.map((err, i) => (
+                <p key={i} className="text-xs text-red-600">{err}</p>
+              ))}
+            </div>
+          )}
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 sm:p-8 mt-6 space-y-5">
+          {/* Grid slika */}
+          {images.length > 0 && (
+            <>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                {images.map((img, idx) => (
+                  <div
+                    key={img.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move'
+                      setDraggedIdx(idx)
+                    }}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      if (draggedIdx !== null) {
+                        reorderImages(draggedIdx, idx)
+                        setDraggedIdx(null)
+                      }
+                    }}
+                    onDragEnd={() => setDraggedIdx(null)}
+                    className={`relative aspect-square rounded-lg overflow-hidden group border-2 transition-all cursor-grab active:cursor-grabbing ${
+                      img.isPrimary ? 'border-[#E86517]' : 'border-transparent hover:border-[#EBEBEB]'
+                    } ${draggedIdx === idx ? 'opacity-40 scale-95' : ''}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={img.preview}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      draggable={false}
+                    />
 
-            {/* Zona za prevlačenje */}
-            {images.length < MAX_IMAGES && (
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label="Zona za upload slika"
-                onDragOver={(e) => { e.preventDefault(); setDraggingOver(true) }}
-                onDragLeave={() => setDraggingOver(false)}
-                onDrop={handleZoneDrop}
-                onClick={() => fileInputRef.current?.click()}
-                onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors select-none ${
-                  draggingOver
-                    ? 'border-primary bg-primary/5'
-                    : 'border-gray-300 hover:border-gray-400 hover:bg-gray-50'
-                }`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={handleFileInput}
-                />
-                <Upload className="w-8 h-8 text-gray-400 mx-auto mb-3" />
-                <p className="text-sm font-medium text-dark">
-                  Prevucite slike ovde ili{' '}
-                  <span className="text-primary">kliknite za odabir</span>
-                </p>
-                <p className="text-xs text-gray-400 mt-1">
-                  JPG, PNG ili WebP · max 5MB po slici · do {MAX_IMAGES} slika
-                </p>
-              </div>
-            )}
+                    {/* Naslovna oznaka */}
+                    {img.isPrimary && (
+                      <div className="absolute top-1 left-1 bg-[#E86517] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                        Naslovna
+                      </div>
+                    )}
 
-            {/* Greške validacije */}
-            {imageErrors.length > 0 && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-3 space-y-1">
-                {imageErrors.map((err, i) => (
-                  <p key={i} className="text-xs text-red-600">{err}</p>
-                ))}
-              </div>
-            )}
-
-            {/* Grid slika */}
-            {images.length > 0 && (
-              <>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                  {images.map((img, idx) => (
-                    <div
-                      key={img.id}
-                      draggable
-                      onDragStart={(e) => {
-                        e.dataTransfer.effectAllowed = 'move'
-                        setDraggedIdx(idx)
-                      }}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        if (draggedIdx !== null) {
-                          reorderImages(draggedIdx, idx)
-                          setDraggedIdx(null)
-                        }
-                      }}
-                      onDragEnd={() => setDraggedIdx(null)}
-                      className={`relative aspect-square rounded-lg overflow-hidden group border-2 transition-all cursor-grab active:cursor-grabbing ${
-                        img.isPrimary ? 'border-primary' : 'border-transparent hover:border-gray-300'
-                      } ${draggedIdx === idx ? 'opacity-40 scale-95' : ''}`}
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={img.preview}
-                        alt=""
-                        className="w-full h-full object-cover"
-                        draggable={false}
-                      />
-
-                      {/* Naslovna oznaka */}
-                      {img.isPrimary && (
-                        <div className="absolute top-1 left-1 bg-primary text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow">
-                          Naslovna
-                        </div>
-                      )}
-
-                      {/* Hover overlay */}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end gap-1 p-1.5">
-                        {!img.isPrimary && (
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setPrimary(img.id) }}
-                            title="Postavi kao naslovnu sliku"
-                            className="p-1.5 bg-white/95 hover:bg-white rounded-full text-primary transition-colors shadow"
-                          >
-                            <Star size={13} />
-                          </button>
-                        )}
+                    {/* Hover overlay */}
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-end gap-1 p-1.5">
+                      {!img.isPrimary && (
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); removeImage(img.id) }}
-                          title="Ukloni sliku"
-                          className="p-1.5 bg-white/95 hover:bg-white rounded-full text-red-500 transition-colors shadow"
+                          onClick={(e) => { e.stopPropagation(); setPrimary(img.id) }}
+                          title="Postavi kao naslovnu sliku"
+                          className="p-1.5 bg-white/95 hover:bg-white rounded-full text-[#E86517] transition-colors"
                         >
-                          <X size={13} />
+                          <Star size={13} />
                         </button>
-                      </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); removeImage(img.id) }}
+                        title="Ukloni sliku"
+                        className="p-1.5 bg-white/95 hover:bg-white rounded-full text-[#EF4444] transition-colors"
+                      >
+                        <X size={13} />
+                      </button>
                     </div>
-                  ))}
-                </div>
-
-                <p className="text-xs text-gray-400 text-center">
-                  Prevucite slike da promenite redosled · Pređite mišem da vidite opcije
-                  <br />
-                  <span className="font-medium">{images.length}/{MAX_IMAGES}</span> slika dodato
-                </p>
-              </>
-            )}
-
-            {images.length === 0 && (
-              <div className="flex items-center gap-2 text-sm text-gray-400 justify-center py-2">
-                <ImageIcon size={15} />
-                <span>Niste dodali nijednu sliku</span>
+                  </div>
+                ))}
               </div>
-            )}
 
-          </div>
+              <p className="text-xs text-[#717171] text-center">
+                Prevucite slike da promenite redosled · Pređite mišem da vidite opcije
+                <br />
+                <span className="font-medium">{images.length}/{MAX_IMAGES}</span> slika dodato
+              </p>
+            </>
+          )}
 
-          <button
-            onClick={() => setStep(5)}
-            className="w-full mt-4 py-2.5 px-6 text-sm font-semibold bg-primary hover:bg-primary-dark text-white rounded-lg transition-colors flex items-center justify-center gap-2"
-          >
-            Dalje — Pregled
-            <ChevronRight size={16} />
-          </button>
+          {images.length === 0 && (
+            <div className="flex items-center gap-2 text-sm text-[#717171] justify-center py-2">
+              <ImageIcon size={15} />
+              <span>Niste dodali nijednu sliku</span>
+            </div>
+          )}
 
         </div>
-      </main>
+      </WizardShell>
     )
   }
 
@@ -1089,142 +1019,112 @@ export default function PostaviOglasPage() {
   const primaryImage  = images.find((img) => img.isPrimary) ?? images[0]
 
   return (
-    <main className="min-h-[calc(100vh-128px)] bg-gray-50 py-10 px-4">
-      <div className="max-w-lg mx-auto">
+    <WizardShell
+      title="Pregled i objava"
+      subtitle="Pregledajte oglas pre objave"
+      currentStep={5}
+      onStepClick={(s) => setStep(s as Step)}
+      onBack={() => setStep(4)}
+      onNext={handlePublish}
+      nextLabel="Objavi oglas"
+      nextDisabled={publishing}
+      nextLoading={publishing}
+      nextIcon={!publishing ? <CheckCircle size={16} /> : undefined}
+    >
+      <div className="max-w-lg mx-auto space-y-4">
 
-        <div className="flex items-center gap-3 mb-6">
-          <button
-            onClick={() => setStep(4)}
-            className="text-sm text-gray-400 hover:text-primary transition-colors flex-shrink-0"
-          >
-            ← Nazad
-          </button>
-          <div className="text-center flex-1">
-            <h1 className="text-2xl font-bold text-dark">Pregled i objava</h1>
-            <p className="text-gray-500 text-sm mt-0.5">Pregledajte oglas pre objave</p>
-          </div>
-          <div className="w-14 flex-shrink-0" />
-        </div>
-
-        <StepIndicator
-          currentStep={5}
-          onStepClick={(s) => setStep(s as Step)}
-        />
-
-        <div className="space-y-4 mt-6">
-
-          {/* Naslovna slika + thumbnails */}
-          {primaryImage && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={primaryImage.preview}
-                alt="Naslovna slika"
-                className="w-full h-52 sm:h-64 object-cover"
-              />
-              {images.length > 1 && (
-                <div className="flex gap-1.5 p-3 overflow-x-auto">
-                  {images.slice(0, 7).map((img) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={img.id}
-                      src={img.preview}
-                      alt=""
-                      className={`h-14 w-14 object-cover rounded flex-shrink-0 ${
-                        img.isPrimary ? 'ring-2 ring-primary' : 'opacity-80'
-                      }`}
-                    />
-                  ))}
-                  {images.length > 7 && (
-                    <div className="h-14 w-14 bg-gray-100 rounded flex items-center justify-center text-xs text-gray-500 flex-shrink-0 font-medium">
-                      +{images.length - 7}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
-          {images.length === 0 && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex items-center gap-3 text-gray-400">
-              <ImageIcon size={20} />
-              <span className="text-sm">Bez slika</span>
-            </div>
-          )}
-
-          {/* Osnovno */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
-              Osnovno
-            </h2>
-            <dl className="space-y-2">
-              <PreviewRow label="Kategorija" value={selectedCategory?.name ?? ''} />
-              <PreviewRow label="Stanje"     value={conditionLabel} />
-              <PreviewRow
-                label="Cena"
-                value={
-                  form.priceOnRequest
-                    ? 'Po dogovoru'
-                    : `${Number(form.price).toLocaleString('sr-RS')} ${form.currency}`
-                }
-              />
-              <PreviewRow label="Grad" value={cityName} />
-            </dl>
-          </div>
-
-          {/* Detalji po kategoriji */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
-              Detalji
-            </h2>
-            <AttributesPreview
-              categorySlug={selectedCategory?.slug ?? ''}
-              attributes={attributes}
-              evSubcategory={evSubcategory}
+        {/* Naslovna slika + thumbnails */}
+        {primaryImage && (
+          <div className="rounded-lg border border-[#EBEBEB] overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={primaryImage.preview}
+              alt="Naslovna slika"
+              className="w-full h-52 sm:h-64 object-cover"
             />
-          </div>
-
-          {/* Opis */}
-          {form.description && (
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5">
-              <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
-                Opis
-              </h2>
-              <p className="text-sm text-dark whitespace-pre-wrap leading-relaxed">
-                {form.description}
-              </p>
-            </div>
-          )}
-
-          {/* Greška pri objavi */}
-          {publishError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-sm text-red-600">{publishError}</p>
-            </div>
-          )}
-
-          {/* Dugme objave */}
-          <button
-            onClick={handlePublish}
-            disabled={publishing}
-            className="w-full py-3 px-6 text-sm font-semibold bg-primary hover:bg-primary-dark disabled:bg-primary/60 text-white rounded-lg transition-colors flex items-center justify-center gap-2"
-          >
-            {publishing ? (
-              <>
-                <Loader2 size={16} className="animate-spin" />
-                Objavljujem oglas...
-              </>
-            ) : (
-              <>
-                <CheckCircle size={16} />
-                Objavi oglas
-              </>
+            {images.length > 1 && (
+              <div className="flex gap-1.5 p-3 overflow-x-auto bg-white">
+                {images.slice(0, 7).map((img) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    key={img.id}
+                    src={img.preview}
+                    alt=""
+                    className={`h-14 w-14 object-cover rounded flex-shrink-0 ${
+                      img.isPrimary ? 'ring-2 ring-[#E86517]' : 'opacity-80'
+                    }`}
+                  />
+                ))}
+                {images.length > 7 && (
+                  <div className="h-14 w-14 bg-[#F7F7F7] rounded flex items-center justify-center text-xs text-[#717171] flex-shrink-0 font-medium">
+                    +{images.length - 7}
+                  </div>
+                )}
+              </div>
             )}
-          </button>
+          </div>
+        )}
 
+        {images.length === 0 && (
+          <div className="rounded-lg border border-[#EBEBEB] p-6 flex items-center gap-3 text-[#717171] bg-white">
+            <ImageIcon size={20} />
+            <span className="text-sm">Bez slika</span>
+          </div>
+        )}
+
+        {/* Osnovno */}
+        <div className="rounded-lg border border-[#EBEBEB] p-5 bg-white">
+          <h2 className="text-[11px] font-semibold text-[#717171] uppercase tracking-wider mb-3">
+            Osnovno
+          </h2>
+          <dl className="space-y-2">
+            <PreviewRow label="Kategorija" value={selectedCategory?.name ?? ''} />
+            <PreviewRow label="Stanje"     value={conditionLabel} />
+            <PreviewRow
+              label="Cena"
+              value={
+                form.priceOnRequest
+                  ? 'Po dogovoru'
+                  : `${Number(form.price).toLocaleString('sr-RS')} ${form.currency}`
+              }
+            />
+            <PreviewRow label="Grad" value={cityName} />
+          </dl>
         </div>
+
+        {/* Detalji po kategoriji */}
+        <div className="rounded-lg border border-[#EBEBEB] p-5 bg-white">
+          <h2 className="text-[11px] font-semibold text-[#717171] uppercase tracking-wider mb-3">
+            Detalji
+          </h2>
+          <AttributesPreview
+            categorySlug={selectedCategory?.slug ?? ''}
+            attributes={attributes}
+            evSubcategory={evSubcategory}
+          />
+        </div>
+
+        {/* Opis */}
+        {form.description && (
+          <div className="rounded-lg border border-[#EBEBEB] p-5 bg-white">
+            <h2 className="text-[11px] font-semibold text-[#717171] uppercase tracking-wider mb-3">
+              Opis
+            </h2>
+            <p className="text-sm text-[#1A1A1A] whitespace-pre-wrap leading-relaxed">
+              {form.description}
+            </p>
+          </div>
+        )}
+
+        {/* Greška pri objavi */}
+        {publishError && (
+          <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-4">
+            <p className="text-sm text-[#EF4444]">{publishError}</p>
+          </div>
+        )}
+
       </div>
-    </main>
+    </WizardShell>
   )
 }
 
@@ -1238,45 +1138,153 @@ function StepIndicator({
   onStepClick: (step: number) => void
 }) {
   return (
-    <div className="flex items-center justify-center gap-0">
-      {STEP_LABELS.map((label, i) => {
+    <div className="flex items-start">
+      {STEPS.map((step, i) => {
         const num      = i + 1
         const isActive = num === currentStep
         const isDone   = num < currentStep
-        const pill = (
-          <div
-            className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-              isActive
-                ? 'bg-primary text-white'
-                : isDone
-                ? 'bg-primary/15 text-primary cursor-pointer hover:bg-primary/25'
-                : 'bg-gray-100 text-gray-400'
-            }`}
-          >
-            <span className="w-4 text-center">{num}</span>
-            <span className="hidden sm:inline">{label}</span>
-          </div>
-        )
+
         return (
-          <div key={num} className="flex items-center">
-            {num > 1 && (
-              <div
-                className={`h-px w-5 sm:w-8 flex-shrink-0 ${
-                  isDone ? 'bg-primary' : 'bg-gray-200'
+          <Fragment key={num}>
+            {i > 0 && (
+              <div className={`flex-1 h-0.5 mt-4 ${num <= currentStep ? 'bg-[#E86517]' : 'bg-[#EBEBEB]'}`} />
+            )}
+            <div className="flex flex-col items-center flex-shrink-0 px-0.5">
+              <button
+                type="button"
+                onClick={() => isDone && onStepClick(num)}
+                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
+                  isDone
+                    ? 'bg-[#E86517] text-white cursor-pointer hover:bg-[#C4530E]'
+                    : isActive
+                    ? 'bg-[#E86517] text-white'
+                    : 'border-2 border-[#EBEBEB] text-[#717171] bg-white'
                 }`}
-              />
-            )}
-            {isDone ? (
-              <button type="button" onClick={() => onStepClick(num)}>
-                {pill}
+              >
+                {isDone ? <Check size={14} strokeWidth={3} /> : num}
               </button>
-            ) : (
-              pill
-            )}
-          </div>
+              <span className={`text-xs mt-1.5 font-medium whitespace-nowrap ${
+                isActive || isDone ? 'text-[#E86517]' : 'text-[#717171]'
+              }`}>
+                {step.label}
+              </span>
+              <span className="text-[10px] text-[#717171] whitespace-nowrap hidden sm:block">
+                {step.desc}
+              </span>
+            </div>
+          </Fragment>
         )
       })}
     </div>
+  )
+}
+
+// ─── WizardShell ─────────────────────────────────────────────────────────────
+
+function WizardShell({
+  title,
+  subtitle,
+  currentStep,
+  onStepClick,
+  onBack,
+  onNext,
+  nextLabel = 'Sledeći korak',
+  nextDisabled = false,
+  nextLoading = false,
+  nextIcon,
+  children,
+}: {
+  title: string
+  subtitle?: string
+  currentStep: number
+  onStepClick: (s: number) => void
+  onBack?: () => void
+  onNext?: () => void
+  nextLabel?: string
+  nextDisabled?: boolean
+  nextLoading?: boolean
+  nextIcon?: React.ReactNode
+  children: React.ReactNode
+}) {
+  const totalSteps = STEPS.length
+
+  return (
+    <main className="min-h-[calc(100vh-128px)] bg-[#F7F7F7] py-10 px-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Wizard Header */}
+        <div className="bg-[#E86517] text-white rounded-t-xl px-6 py-5">
+          <h1 className="text-xl font-bold">{title}</h1>
+          {subtitle && <p className="text-sm opacity-90 mt-1">{subtitle}</p>}
+        </div>
+
+        {/* Body */}
+        <div className="bg-white border-x border-[#EBEBEB]">
+          {/* Progress */}
+          <div className="px-4 sm:px-6 py-5 border-b border-[#EBEBEB]">
+            <StepIndicator currentStep={currentStep} onStepClick={onStepClick} />
+          </div>
+
+          {/* Content */}
+          <div className="px-6 py-6">
+            {children}
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="bg-white border border-[#EBEBEB] border-t-0 rounded-b-xl px-4 sm:px-6 py-4 flex items-center justify-between">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="border border-[#E86517] text-[#E86517] rounded-lg px-5 py-2.5 font-medium text-sm hover:bg-[#FFF5F0] transition-colors"
+            >
+              Otkaži
+            </button>
+          ) : (
+            <div className="w-[88px]" />
+          )}
+
+          <div className="flex flex-col items-center gap-1.5">
+            <div className="flex gap-1.5">
+              {Array.from({ length: totalSteps }, (_, i) => (
+                <div
+                  key={i}
+                  className={`w-2 h-2 rounded-full ${
+                    i < currentStep ? 'bg-[#E86517]' : 'bg-[#EBEBEB]'
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-[11px] font-semibold tracking-wider text-[#717171] uppercase">
+              Korak {currentStep} od {totalSteps}
+            </span>
+          </div>
+
+          {onNext ? (
+            <button
+              type="button"
+              onClick={onNext}
+              disabled={nextDisabled}
+              className="bg-[#E86517] text-white rounded-lg px-5 py-2.5 font-semibold text-sm hover:bg-[#C4530E] transition-colors disabled:opacity-60 flex items-center gap-2"
+            >
+              {nextLoading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  Objavljujem...
+                </>
+              ) : (
+                <>
+                  {nextLabel}
+                  {nextIcon || <ArrowRight size={16} />}
+                </>
+              )}
+            </button>
+          ) : (
+            <div className="w-[88px]" />
+          )}
+        </div>
+      </div>
+    </main>
   )
 }
 
@@ -1286,8 +1294,8 @@ function PreviewRow({ label, value }: { label: string; value: string }) {
   if (!value) return null
   return (
     <div className="flex justify-between items-start gap-4">
-      <dt className="text-sm text-gray-500 flex-shrink-0">{label}</dt>
-      <dd className="text-sm font-medium text-dark text-right">{value}</dd>
+      <dt className="text-sm text-[#717171] flex-shrink-0">{label}</dt>
+      <dd className="text-sm font-medium text-[#1A1A1A] text-right">{value}</dd>
     </div>
   )
 }
@@ -1381,7 +1389,7 @@ function AttributesPreview({
   }
 
   if (rows.length === 0) {
-    return <p className="text-sm text-gray-400">Nema dodatnih detalja.</p>
+    return <p className="text-sm text-[#717171]">Nema dodatnih detalja.</p>
   }
 
   return (
