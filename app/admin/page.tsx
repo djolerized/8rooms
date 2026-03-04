@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { FileText, Users, TrendingUp, Wallet, AlertCircle } from 'lucide-react'
+import { FileText, Users, TrendingUp, Wallet, AlertCircle, BadgeCheck } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // ─── Tipovi ────────────────────────────────────────────────────────────────────
@@ -98,7 +98,13 @@ export default async function AdminDashboardPage() {
 
   const revenue = deposits?.reduce((sum, t) => sum + (t.amount ?? 0), 0) ?? 0
 
-  // 5. Poslednjih 5 prijava
+  // 5. Neverifikovane firme
+  const { count: unverifiedCompanies } = await supabase
+    .from('company_profiles')
+    .select('*', { count: 'exact', head: true })
+    .or('is_verified.is.null,is_verified.eq.false')
+
+  // 6. Poslednjih 5 prijava
   const { data: rawReports } = await supabase
     .from('reports')
     .select(`
@@ -119,7 +125,7 @@ export default async function AdminDashboardPage() {
       <h1 className="text-2xl font-bold text-dark mb-6">Dashboard</h1>
 
       {/* ── Statistike kartice ─────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
         <StatCard
           title="Ukupno oglasa"
           value={totalListings ?? 0}
@@ -144,6 +150,14 @@ export default async function AdminDashboardPage() {
           icon={Wallet}
           iconBg="bg-emerald-500"
         />
+        <Link href="/admin/korisnici?filter=unverified_companies">
+          <StatCard
+            title="Neverifikovane firme"
+            value={unverifiedCompanies ?? 0}
+            icon={BadgeCheck}
+            iconBg="bg-amber-500"
+          />
+        </Link>
       </div>
 
       {/* ── Poslednje prijave ──────────────────────────────────────────── */}

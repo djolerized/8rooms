@@ -130,6 +130,32 @@ export async function adminToggleAdmin(
   }
 }
 
+// ─── Verifikuj / Ukloni verifikaciju firme ────────────────────────────────────
+
+export async function adminToggleVerification(
+  userId: string,
+  isVerified: boolean
+): Promise<{ error?: string }> {
+  try {
+    const supabase = await requireAdmin()
+
+    const { error } = await supabase
+      .from('company_profiles')
+      .update({
+        is_verified: isVerified,
+        verified_at: isVerified ? new Date().toISOString() : null,
+      })
+      .eq('user_id', userId)
+
+    if (error) return { error: 'Greška pri promeni statusa verifikacije.' }
+
+    revalidatePath('/admin/korisnici')
+    return {}
+  } catch (e: unknown) {
+    return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
+  }
+}
+
 // ─── Banuj / Odbanuj korisnika ────────────────────────────────────────────────
 
 export async function adminToggleBan(

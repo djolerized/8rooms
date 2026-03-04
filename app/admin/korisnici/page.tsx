@@ -15,6 +15,7 @@ export type AdminUser = {
   is_company: boolean
   is_admin: boolean
   is_banned: boolean
+  is_verified: boolean | null
   custom_listing_limit: number | null
   city_id: number | null
   city_name: string | null
@@ -34,11 +35,12 @@ export type AdminCity = {
 export default async function AdminKorisniciPage({
   searchParams,
 }: {
-  searchParams: { q?: string; page?: string }
+  searchParams: { q?: string; page?: string; filter?: string }
 }) {
   const supabase = createAdminClient()
 
   const q = searchParams.q ?? ''
+  const filter = searchParams.filter ?? ''
   const page = Math.max(1, parseInt(searchParams.page ?? '1', 10))
   const offset = (page - 1) * PAGE_SIZE
 
@@ -49,6 +51,10 @@ export default async function AdminKorisniciPage({
 
   if (q) {
     profilesQuery = profilesQuery.ilike('display_name', `%${q}%`)
+  }
+
+  if (filter === 'unverified_companies') {
+    profilesQuery = profilesQuery.eq('is_company', true)
   }
 
   const [
@@ -94,6 +100,7 @@ export default async function AdminKorisniciPage({
       is_company: p.is_company ?? false,
       is_admin: p.is_admin ?? false,
       is_banned: p.is_banned ?? false,
+      is_verified: cp?.is_verified ?? null,
       custom_listing_limit: p.custom_listing_limit ?? null,
       city_id: p.city_id ?? null,
       city_name: p.cities?.name ?? null,

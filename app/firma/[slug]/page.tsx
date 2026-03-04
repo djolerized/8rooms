@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import ListingCard from '@/components/listings/ListingCard'
 import {
-  MapPin, Phone, Globe, Clock, Building2, ExternalLink,
+  MapPin, Phone, Globe, Clock, Building2, ExternalLink, BadgeCheck,
 } from 'lucide-react'
 
 export const revalidate = 0
@@ -25,6 +25,7 @@ type CompanyProfile = {
   working_hours: string | null
   website: string | null
   description: string | null
+  is_verified: boolean
   city: { name: string } | null
   profile: {
     display_name: string
@@ -108,7 +109,7 @@ export default async function FirmaPage({
     .from('company_profiles')
     .select(
       `id, user_id, company_name, slug, pib, logo_url, phone_1, phone_2,
-       address, working_hours, website, description,
+       address, working_hours, website, description, is_verified,
        city:cities(name),
        profile:profiles!user_id(display_name, created_at, city:cities(name))`
     )
@@ -190,9 +191,17 @@ function CompanyHeader({ company }: { company: CompanyProfile }) {
 
         {/* Naziv + PIB */}
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold text-dark leading-tight mb-1">
-            {company.company_name}
-          </h1>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-xl font-bold text-dark leading-tight">
+              {company.company_name}
+            </h1>
+            {company.is_verified && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full">
+                <BadgeCheck size={13} className="text-green-600" />
+                Verifikovan profil
+              </span>
+            )}
+          </div>
           <span className="inline-block text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-md mb-3">
             Firma
           </span>

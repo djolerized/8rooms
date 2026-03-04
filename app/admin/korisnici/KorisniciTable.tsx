@@ -20,6 +20,7 @@ import {
   CheckCircle,
   User,
   Building2,
+  BadgeCheck,
 } from 'lucide-react'
 import clsx from 'clsx'
 import type { AdminUser, AdminCity } from './page'
@@ -29,6 +30,7 @@ import {
   adminSetListingLimit,
   adminToggleAdmin,
   adminToggleBan,
+  adminToggleVerification,
 } from './actions'
 
 // ─── Tipovi ───────────────────────────────────────────────────────────────────
@@ -40,6 +42,7 @@ type ModalState =
   | { type: 'limit'; user: AdminUser }
   | { type: 'admin'; user: AdminUser }
   | { type: 'ban'; user: AdminUser }
+  | { type: 'verify'; user: AdminUser }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -536,6 +539,89 @@ function BanModal({
   )
 }
 
+// ─── Modal: Verifikuj / Ukloni verifikaciju firme ────────────────────────────
+
+function VerifyModal({
+  user,
+  onClose,
+  onConfirm,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onConfirm: (userId: string, isVerified: boolean) => Promise<void>
+}) {
+  const [loading, setLoading] = useState(false)
+  const newIsVerified = !user.is_verified
+
+  async function handleConfirm() {
+    setLoading(true)
+    await onConfirm(user.id, newIsVerified)
+    setLoading(false)
+  }
+
+  return (
+    <Modal
+      title={newIsVerified ? 'Verifikuj firmu' : 'Ukloni verifikaciju'}
+      onClose={onClose}
+    >
+      <div className="flex items-start gap-3 mb-6">
+        <div
+          className={clsx(
+            'flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center',
+            newIsVerified ? 'bg-green-100' : 'bg-gray-100'
+          )}
+        >
+          <BadgeCheck size={18} className={newIsVerified ? 'text-green-600' : 'text-gray-500'} />
+        </div>
+        <div>
+          <p className="text-sm text-gray-700 mb-1">
+            {newIsVerified ? (
+              <>
+                Verifikovati firmu{' '}
+                <span className="font-semibold text-dark">{user.display_name}</span>?
+              </>
+            ) : (
+              <>
+                Ukloniti verifikaciju za firmu{' '}
+                <span className="font-semibold text-dark">{user.display_name}</span>?
+              </>
+            )}
+          </p>
+          <p className="text-xs text-gray-400">
+            {newIsVerified
+              ? 'Firma će dobiti bedž "Verifikovan profil" na svom profilu.'
+              : 'Bedž verifikacije će biti uklonjen sa profila firme.'}
+          </p>
+        </div>
+      </div>
+      <div className="flex justify-end gap-2">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+        >
+          Otkaži
+        </button>
+        <button
+          onClick={handleConfirm}
+          disabled={loading}
+          className={clsx(
+            'px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-60 transition-colors',
+            newIsVerified
+              ? 'bg-green-600 hover:bg-green-700'
+              : 'bg-gray-600 hover:bg-gray-700'
+          )}
+        >
+          {loading
+            ? 'Primena...'
+            : newIsVerified
+            ? 'Verifikuj firmu'
+            : 'Ukloni verifikaciju'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
 // ─── Toast ────────────────────────────────────────────────────────────────────
 
 function Toast({ type, message }: { type: 'success' | 'error'; message: string }) {
@@ -650,6 +736,16 @@ export default function KorisniciTable({
     if (result.error) showToast('error', result.error)
     else {
       showToast('success', isAdmin ? 'Korisnik promovisan u admina.' : 'Admin prava oduzeta.')
+      router.refresh()
+    }
+  }
+
+  async function handleVerifyToggle(userId: string, isVerified: boolean) {
+    const result = await adminToggleVerification(userId, isVerified)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', isVerified ? 'Firma verifikovana.' : 'Verifikacija uklonjena.')
       router.refresh()
     }
   }
@@ -800,6 +896,12 @@ export default function KorisniciTable({
                             Aktivan
                           </span>
                         )}
+                        {user.is_company && user.is_verified && (
+                          <span className="ml-1 inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-green-50 text-green-700">
+                            <BadgeCheck size={10} />
+                            Verifikovan
+                          </span>
+                        )}
                         {user.custom_listing_limit != null && (
                           <p className="text-[10px] text-primary mt-0.5 font-medium">
                             Limit: {user.custom_listing_limit} oglasa
@@ -852,6 +954,22 @@ export default function KorisniciTable({
                           >
                             <SlidersHorizontal size={14} />
                           </button>
+
+                          {/* Verify toggle (samo za firme) */}
+                          {user.is_company && (
+                            <button
+                              onClick={() => setModal({ type: 'verify', user })}
+                              title={user.is_verified ? 'Ukloni verifikaciju' : 'Verifikuj firmu'}
+                              className={clsx(
+                                'p-2 rounded-lg transition-colors',
+                                user.is_verified
+                                  ? 'text-green-600 bg-green-50 hover:bg-green-100'
+                                  : 'text-gray-400 hover:text-green-600 hover:bg-green-50'
+                              )}
+                            >
+                              <BadgeCheck size={14} />
+                            </button>
+                          )}
 
                           {/* Admin toggle */}
                           <button
@@ -952,6 +1070,14 @@ export default function KorisniciTable({
           user={modal.user}
           onClose={() => setModal(null)}
           onConfirm={handleAdminToggle}
+        />
+      )}
+
+      {modal?.type === 'verify' && (
+        <VerifyModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onConfirm={handleVerifyToggle}
         />
       )}
 
