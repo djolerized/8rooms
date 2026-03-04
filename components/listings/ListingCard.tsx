@@ -1,8 +1,10 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { MapPin, Heart, TrendingUp } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 export interface ListingCardListing {
   id: number
@@ -69,6 +71,51 @@ function isPromoted(promotedUntil: string | null): boolean {
 
 export default function ListingCard({ listing, priority = false }: ListingCardProps) {
   const promoted = isPromoted(listing.promoted_until)
+  const [userId, setUserId] = useState<string | null>(null)
+  const [isFavorite, setIsFavorite] = useState(false)
+
+  useEffect(() => {
+    const supabase = createClient()
+
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user) return
+      setUserId(user.id)
+
+      supabase
+        .from('listing_favorites')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('listing_id', listing.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setIsFavorite(true)
+        })
+    })
+  }, [listing.id])
+
+  const toggleFavorite = async (e: React.MouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (!userId) return
+
+    const prev = isFavorite
+    setIsFavorite(!prev)
+
+    const supabase = createClient()
+    if (prev) {
+      const { error } = await supabase
+        .from('listing_favorites')
+        .delete()
+        .eq('user_id', userId)
+        .eq('listing_id', listing.id)
+      if (error) setIsFavorite(prev)
+    } else {
+      const { error } = await supabase
+        .from('listing_favorites')
+        .insert({ user_id: userId, listing_id: listing.id })
+      if (error) setIsFavorite(prev)
+    }
+  }
 
   return (
     <Link
@@ -107,14 +154,19 @@ export default function ListingCard({ listing, priority = false }: ListingCardPr
           )}
         </div>
 
-        {/* Heart — gornji desni ugao */}
-        <button
-          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white border border-[#EBEBEB] flex items-center justify-center hover:border-[#E86517] transition-colors"
-          onClick={(e) => e.preventDefault()}
-          aria-label="Sačuvaj oglas"
-        >
-          <Heart size={15} className="text-[#717171]" />
-        </button>
+        {/* Heart — gornji desni ugao (samo za ulogovane) */}
+        {userId && (
+          <button
+            className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white border border-[#EBEBEB] flex items-center justify-center hover:border-[#E86517] transition-colors"
+            onClick={toggleFavorite}
+            aria-label={isFavorite ? 'Ukloni iz omiljenih' : 'Sačuvaj oglas'}
+          >
+            <Heart
+              size={15}
+              className={isFavorite ? 'text-primary fill-current' : 'text-gray-400'}
+            />
+          </button>
+        )}
 
         {/* ID badge — donji desni ugao */}
         <span className="absolute bottom-2 right-2 bg-black/60 text-white text-[11px] font-medium px-2 py-0.5 rounded-full">
