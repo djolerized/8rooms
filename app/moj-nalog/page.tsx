@@ -161,6 +161,7 @@ export default function MojNalogPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('oglasi')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('svi')
   const [listings, setListings] = useState<UserListing[]>([])
+  const [listingLimit, setListingLimit] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [pendingId, setPendingId] = useState<number | null>(null)
   const [, startTransition] = useTransition()
@@ -246,7 +247,7 @@ export default function MojNalogPage() {
       // Profil
       const { data: profileData } = await supabase
         .from('profiles')
-        .select('display_name, phone, city_id, address, avatar_url, is_company')
+        .select('display_name, phone, city_id, address, avatar_url, is_company, custom_listing_limit')
         .eq('id', user.id)
         .single()
 
@@ -259,6 +260,17 @@ export default function MojNalogPage() {
         })
         setAvatarPreview(profileData.avatar_url ?? null)
         setIsCompany(profileData.is_company ?? false)
+
+        if (profileData.custom_listing_limit != null) {
+          setListingLimit(profileData.custom_listing_limit)
+        } else {
+          const { data: settingData } = await supabase
+            .from('global_settings')
+            .select('value')
+            .eq('key', 'listings_limit_per_user')
+            .single()
+          setListingLimit(settingData ? Number(settingData.value) : 10)
+        }
       }
 
       // Gradovi
@@ -768,20 +780,20 @@ export default function MojNalogPage() {
           </div>
 
           {/* Iskorišćenost oglasa */}
-          {!loading && (
+          {!loading && listingLimit != null && (
             <div className="bg-[#FFF5F0] rounded-lg p-4 mb-5">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-sm font-medium text-[#1A1A1A]">Iskorišćenost oglasa</p>
-                <p className="text-sm font-bold text-[#E86517]">{listings.length} / 9999</p>
+                <p className="text-sm font-bold text-[#E86517]">{listings.length} / {listingLimit}</p>
               </div>
               <div className="w-full h-1.5 bg-[#EBEBEB] rounded-full overflow-hidden">
                 <div
                   className="h-full bg-[#E86517] rounded-full transition-all"
-                  style={{ width: `${Math.min((listings.length / 9999) * 100, 100)}%` }}
+                  style={{ width: `${Math.min((listings.length / listingLimit) * 100, 100)}%` }}
                 />
               </div>
               <p className="text-xs text-[#717171] mt-1.5">
-                Možete postaviti još {9999 - listings.length} oglasa.{' '}
+                Možete postaviti još {Math.max(listingLimit - listings.length, 0)} oglasa.{' '}
                 <span className="inline-block px-2 py-0.5 bg-[#E8E8E8] text-[#555] rounded-full text-[11px] font-medium">
                   Individualan limit
                 </span>
