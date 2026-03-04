@@ -21,6 +21,7 @@ import {
   User,
   Building2,
   BadgeCheck,
+  KeyRound,
 } from 'lucide-react'
 import clsx from 'clsx'
 import type { AdminUser, AdminCity } from './page'
@@ -31,6 +32,7 @@ import {
   adminToggleAdmin,
   adminToggleBan,
   adminToggleVerification,
+  adminChangePassword,
 } from './actions'
 
 // ─── Tipovi ───────────────────────────────────────────────────────────────────
@@ -43,6 +45,7 @@ type ModalState =
   | { type: 'admin'; user: AdminUser }
   | { type: 'ban'; user: AdminUser }
   | { type: 'verify'; user: AdminUser }
+  | { type: 'password'; user: AdminUser }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -622,6 +625,95 @@ function VerifyModal({
   )
 }
 
+// ─── Modal: Promeni lozinku ──────────────────────────────────────────────────
+
+function PasswordModal({
+  user,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onSubmit: (userId: string, password: string) => Promise<void>
+}) {
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (password.length < 8) {
+      setError('Lozinka mora imati najmanje 8 karaktera.')
+      return
+    }
+    if (password !== confirm) {
+      setError('Lozinke se ne podudaraju.')
+      return
+    }
+    setError('')
+    setLoading(true)
+    await onSubmit(user.id, password)
+    setLoading(false)
+  }
+
+  const inputClass =
+    'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+
+  return (
+    <Modal title="Promeni lozinku" onClose={onClose}>
+      <p className="text-xs text-gray-400 mb-4 font-mono truncate">{user.email}</p>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Nova lozinka <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            placeholder="Min. 8 karaktera"
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Potvrdi lozinku <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            required
+            minLength={8}
+            placeholder="Ponovi lozinku"
+            className={inputClass}
+          />
+        </div>
+        {error && <p className="text-xs text-red-500">{error}</p>}
+        <div className="flex justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+          >
+            Otkaži
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-dark disabled:opacity-60 transition-colors"
+          >
+            {loading ? 'Čuvanje...' : 'Promeni lozinku'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 // ─── Toast ────────────────────────────────────────────────────────────────────
 
 function Toast({ type, message }: { type: 'success' | 'error'; message: string }) {
@@ -764,6 +856,13 @@ export default function KorisniciTable({
       showToast('success', isBanned ? 'Korisnik banovan.' : 'Korisnik odbanovan.')
       refreshData()
     }
+  }
+
+  async function handlePasswordChange(userId: string, password: string) {
+    const result = await adminChangePassword(userId, password)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else showToast('success', 'Lozinka uspešno promenjena.')
   }
 
   // ─── Render ──────────────────────────────────────────────────────────────────
@@ -950,6 +1049,15 @@ export default function KorisniciTable({
                             <Pencil size={14} />
                           </button>
 
+                          {/* Promeni lozinku */}
+                          <button
+                            onClick={() => setModal({ type: 'password', user })}
+                            title="Promeni lozinku"
+                            className="p-2 rounded-lg text-gray-400 hover:text-orange-600 hover:bg-orange-50 transition-colors"
+                          >
+                            <KeyRound size={14} />
+                          </button>
+
                           {/* Promeni tip */}
                           <button
                             onClick={() => setModal({ type: 'changetype', user })}
@@ -1099,6 +1207,14 @@ export default function KorisniciTable({
           user={modal.user}
           onClose={() => setModal(null)}
           onConfirm={handleBanToggle}
+        />
+      )}
+
+      {modal?.type === 'password' && (
+        <PasswordModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onSubmit={handlePasswordChange}
         />
       )}
 

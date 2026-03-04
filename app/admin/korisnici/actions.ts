@@ -162,6 +162,27 @@ export async function adminToggleVerification(
   }
 }
 
+// ─── Promeni lozinku korisnika ────────────────────────────────────────────────
+
+export async function adminChangePassword(
+  userId: string,
+  newPassword: string
+): Promise<{ error?: string }> {
+  try {
+    const supabase = await requireAdmin()
+
+    const { error } = await supabase.auth.admin.updateUserById(userId, {
+      password: newPassword,
+    })
+
+    if (error) return { error: error.message }
+
+    return {}
+  } catch (e: unknown) {
+    return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
+  }
+}
+
 // ─── Banuj / Odbanuj korisnika ────────────────────────────────────────────────
 
 export async function adminToggleBan(
