@@ -8,8 +8,9 @@ import {
   ListFilter, Pencil, Trash2, Zap, Loader2,
   Eye, EyeOff, Calendar, Tag, ImageIcon, User, Building2,
   Wallet, Settings, LayoutDashboard, Camera, Upload, CheckCircle,
-  Pause, Play,
+  Pause, Play, Heart,
 } from 'lucide-react'
+import ListingCard, { type ListingCardListing } from '@/components/listings/ListingCard'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import {
   updateListingStatus,
@@ -35,7 +36,7 @@ type UserListing = {
   listing_images: { url: string; is_primary: boolean }[]
 }
 
-type TabKey = 'oglasi' | 'profil' | 'firma' | 'wallet' | 'podesavanja'
+type TabKey = 'oglasi' | 'omiljeni' | 'profil' | 'firma' | 'wallet' | 'podesavanja'
 type StatusFilter = 'svi' | 'aktivni' | 'pauzirani' | 'prodati' | 'istekli'
 type City = { id: number; name: string; is_popular: boolean }
 type ProfForm = { displayName: string; phone: string; cityId: string; address: string }
@@ -75,11 +76,12 @@ const STATUS_STYLES: Record<string, string> = {
 }
 
 const TABS: { key: TabKey; label: string; Icon: React.ElementType }[] = [
-  { key: 'oglasi',      label: 'Moji oglasi',  Icon: LayoutDashboard },
-  { key: 'profil',      label: 'Profil',        Icon: User },
-  { key: 'firma',       label: 'Firma',         Icon: Building2 },
-  { key: 'wallet',      label: 'Wallet',        Icon: Wallet },
-  { key: 'podesavanja', label: 'Podešavanja',   Icon: Settings },
+  { key: 'oglasi',      label: 'Moji oglasi',     Icon: LayoutDashboard },
+  { key: 'omiljeni',    label: 'Omiljeni oglasi',  Icon: Heart },
+  { key: 'profil',      label: 'Profil',           Icon: User },
+  { key: 'firma',       label: 'Firma',            Icon: Building2 },
+  { key: 'wallet',      label: 'Wallet',           Icon: Wallet },
+  { key: 'podesavanja', label: 'Podešavanja',      Icon: Settings },
 ]
 
 const TX_TYPE_LABELS: Record<string, string> = {
@@ -221,6 +223,11 @@ export default function MojNalogPage() {
   const [compError, setCompError] = useState('')
   const [compFieldErrors, setCompFieldErrors] = useState<Record<string, string>>({})
 
+  // ── Omiljeni tab ────────────────────────────────────────────────────────────
+  const [favorites, setFavorites] = useState<ListingCardListing[]>([])
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false)
+  const [favoritesFetching, setFavoritesFetching] = useState(false)
+
   // ── Init: auth + listings + profil + gradovi ──────────────────────────────────
   useEffect(() => {
     async function init() {
@@ -361,6 +368,64 @@ export default function MojNalogPage() {
 
     fetchCompany()
   }, [activeTab, companyLoaded, supabase])
+
+  // ── Omiljeni: učitaj favorite kad se otvori tab ────────────────────────────
+  useEffect(() => {
+    if (activeTab !== 'omiljeni' || favoritesLoaded) return
+
+    setFavoritesFetching(true)
+
+    async function fetchFavorites() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setFavoritesFetching(false); return }
+
+      const { data } = await supabase
+        .from('listing_favorites')
+        .select(`
+          created_at,
+          listing:listings!inner(
+            id, title, slug, price, price_currency, price_on_request,
+            condition, promoted_until, promotion_type, created_at, status,
+            category:categories(name, slug),
+            city:cities(name),
+            primary_image:listing_images!left(url)
+          )
+        `)
+        .eq('user_id', user.id)
+        .eq('listings.status', 'active')
+        .order('created_at', { ascending: false })
+
+      const mapped: ListingCardListing[] = (data ?? [])
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((row: any) => {
+          const l = row.listing
+          if (!l) return null
+          const imgs = Array.isArray(l.primary_image) ? l.primary_image : l.primary_image ? [l.primary_image] : []
+          return {
+            id: l.id,
+            title: l.title,
+            slug: l.slug,
+            price: l.price,
+            price_currency: l.price_currency,
+            price_on_request: l.price_on_request,
+            condition: l.condition,
+            promoted_until: l.promoted_until,
+            promotion_type: l.promotion_type,
+            created_at: l.created_at,
+            category: l.category,
+            city: l.city,
+            primary_image: imgs[0] ? { url: imgs[0].url } : null,
+          } as ListingCardListing
+        })
+        .filter(Boolean) as ListingCardListing[]
+
+      setFavorites(mapped)
+      setFavoritesFetching(false)
+      setFavoritesLoaded(true)
+    }
+
+    fetchFavorites()
+  }, [activeTab, favoritesLoaded, supabase])
 
   // ── Izvedene vrednosti ────────────────────────────────────────────────────────
   const filtered = listings.filter((l) => matchesFilter(l, statusFilter))
@@ -1792,6 +1857,35 @@ export default function MojNalogPage() {
                 )}
               </div>
             </>
+          )}
+        </div>
+      )}
+
+      {/* ════ Tab: Omiljeni oglasi ════ */}
+      {activeTab === 'omiljeni' && (
+        <div>
+          {favoritesFetching ? (
+            <div className="flex items-center justify-center py-24">
+              <Loader2 size={28} className="animate-spin text-primary" />
+            </div>
+          ) : favorites.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+                <Heart size={28} className="text-gray-400" />
+              </div>
+              <h2 className="text-lg font-semibold text-dark mb-2">
+                Još nisi sačuvao nijedan oglas.
+              </h2>
+              <p className="text-gray-500 text-sm">
+                Klikni na srce na oglasu da ga sačuvaš.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {favorites.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
           )}
         </div>
       )}
