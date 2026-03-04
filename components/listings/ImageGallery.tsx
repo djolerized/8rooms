@@ -15,10 +15,7 @@ interface ImageGalleryProps {
 }
 
 export default function ImageGallery({ images, title }: ImageGalleryProps) {
-  const [activeIndex, setActiveIndex] = useState(() => {
-    const idx = images.findIndex((img) => img.is_primary)
-    return idx >= 0 ? idx : 0
-  })
+  const [activeIndex, setActiveIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
 
@@ -61,15 +58,18 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
     )
   }
 
-  const thumbImages = images.filter((_, i) => i !== activeIndex).slice(0, 4)
+  // Fixed thumbnail positions: images[1..4]
+  const thumbImages = images.slice(1, 5)
+  const extraCount = images.length - 5
+  const hasExtra = extraCount > 0
 
   return (
     <div>
-      {/* Desktop: main + 2x2 grid | Mobile: just main */}
+      {/* Desktop: main (60%) + 2x2 grid (40%) */}
       <div className="flex gap-2">
         {/* Main image */}
         <div
-          className="relative aspect-[4/3] bg-[#F7F7F7] rounded-xl overflow-hidden cursor-zoom-in group flex-1 min-w-0"
+          className="relative aspect-[4/3] bg-[#F7F7F7] rounded-xl overflow-hidden cursor-zoom-in group flex-[3] min-w-0"
           onClick={() => openLightbox(activeIndex)}
         >
           <Image
@@ -84,37 +84,44 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
           <div className="absolute bottom-3 right-3 bg-black/50 text-white rounded-lg p-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
             <Expand size={16} />
           </div>
-          {images.length > 1 && (
-            <span className="absolute bottom-3 left-3 bg-black/50 text-white text-xs rounded-md px-2 py-0.5">
-              {activeIndex + 1} / {images.length}
-            </span>
-          )}
         </div>
 
         {/* 2x2 thumbnail grid — desktop only */}
         {thumbImages.length > 0 && (
-          <div className="hidden md:grid grid-cols-2 gap-2 w-[40%] flex-shrink-0">
+          <div className="hidden md:grid grid-cols-2 gap-2 flex-[2] min-w-0">
             {thumbImages.map((img, i) => {
-              const realIndex = images.indexOf(img)
+              const realIndex = i + 1
+              const isLastThumb = i === 3
+              const showOverlay = isLastThumb && hasExtra
+
               return (
                 <button
-                  key={i}
-                  onClick={() => setActiveIndex(realIndex)}
+                  key={realIndex}
+                  onClick={() => {
+                    if (showOverlay) {
+                      openLightbox(realIndex)
+                    } else {
+                      setActiveIndex(realIndex)
+                    }
+                  }}
                   className="relative aspect-[4/3] rounded-lg overflow-hidden bg-[#F7F7F7] group/thumb"
-                  aria-label={`Slika ${realIndex + 1}`}
+                  aria-label={
+                    showOverlay
+                      ? `Pogledaj još ${extraCount} slika`
+                      : `Slika ${realIndex + 1}`
+                  }
                 >
                   <Image
                     src={img.url}
-                    alt={`${title} — thumbnail ${i + 1}`}
+                    alt={`${title} — thumbnail ${realIndex + 1}`}
                     fill
                     className="object-cover group-hover/thumb:scale-105 transition-transform duration-200"
                     sizes="20vw"
                   />
-                  {/* Show remaining count on last thumb */}
-                  {i === 3 && images.length > 5 && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                      <span className="text-white font-semibold text-sm">
-                        +{images.length - 5}
+                  {showOverlay && (
+                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center hover:bg-black/60 transition-colors">
+                      <span className="text-white font-semibold text-base">
+                        + {extraCount} slika
                       </span>
                     </div>
                   )}
@@ -158,7 +165,7 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
           onClick={closeLightbox}
         >
           <button
-            className="absolute top-4 right-4 text-white/80 hover:text-white p-2 transition-colors"
+            className="absolute top-4 right-4 text-white/80 hover:text-white p-2 transition-colors z-10"
             onClick={closeLightbox}
             aria-label="Zatvori"
           >
