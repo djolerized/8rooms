@@ -92,7 +92,9 @@ export default async function AdminKorisniciPage({
   // ─── Mapiranje ────────────────────────────────────────────────────────────
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const users: AdminUser[] = profiles.map((p: any) => {
-    const cp = Array.isArray(p.company_profiles) ? p.company_profiles[0] : null
+    const cp = Array.isArray(p.company_profiles)
+      ? p.company_profiles[0]
+      : p.company_profiles ?? null
     return {
       id: p.id,
       email: emailMap[p.id] ?? '',
