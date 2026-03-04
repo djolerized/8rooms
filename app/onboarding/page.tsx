@@ -4,6 +4,7 @@ import { useState, useEffect, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { User, Building2 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
+import { slugify } from '@/lib/utils/slugify'
 
 type City = { id: number; name: string; is_popular: boolean }
 type AccountType = 'individual' | 'company'
@@ -168,9 +169,10 @@ export default function OnboardingPage() {
           .eq('id', user.id)
         if (profileError) throw profileError
 
+        const companyNameTrimmed = company.companyName.trim()
         const { error: companyError } = await supabase
           .from('company_profiles')
-          .upsert({ user_id: user.id, company_name: company.companyName.trim(), pib: company.pib.trim() })
+          .upsert({ user_id: user.id, company_name: companyNameTrimmed, slug: slugify(companyNameTrimmed), pib: company.pib.trim() })
         if (companyError) throw companyError
       }
 

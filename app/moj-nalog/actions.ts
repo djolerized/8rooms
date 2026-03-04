@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { slugify } from '@/lib/utils/slugify'
 
 // ─── Promeni status oglasa ─────────────────────────────────────────────────────
 
@@ -126,6 +127,7 @@ export async function saveCompanyProfile(
       {
         user_id: user.id,
         company_name: companyData.companyName,
+        slug: slugify(companyData.companyName),
         pib: companyData.pib,
         logo_url: companyData.logoUrl,
         phone_1: companyData.phone1,

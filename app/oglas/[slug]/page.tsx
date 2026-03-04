@@ -61,6 +61,7 @@ type ListingFull = {
 
 type CompanyProfile = {
   company_name: string
+  slug: string | null
   logo_url: string | null
   phone_1: string | null
   phone_2: string | null
@@ -323,7 +324,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   if (listing.profile?.is_company) {
     const { data: cp } = await supabase
       .from('company_profiles')
-      .select('company_name, logo_url, phone_1, phone_2, working_hours, website')
+      .select('company_name, slug, logo_url, phone_1, phone_2, working_hours, website')
       .eq('user_id', listing.profile.id)
       .single()
     company = cp as CompanyProfile | null
@@ -629,9 +630,12 @@ export default async function OglasPage({ params }: { params: { slug: string } }
                           </div>
                         )}
                         <div>
-                          <p className="font-semibold text-[#1A1A1A] leading-snug">
+                          <Link
+                            href={company.slug ? `/firma/${company.slug}` : `/profil/${listing.profile?.id ?? ''}`}
+                            className="font-semibold text-[#1A1A1A] hover:text-[#E86517] transition-colors leading-snug block"
+                          >
                             {company.company_name}
-                          </p>
+                          </Link>
                           <span className="text-[11px] bg-[#F7F7F7] text-[#717171] px-2 py-0.5 rounded-full">
                             Firma
                           </span>
@@ -720,7 +724,11 @@ export default async function OglasPage({ params }: { params: { slug: string } }
                   {/* Profile link */}
                   {listing.profile && !isOwner && (
                     <Link
-                      href={`/profil/${listing.profile.id}`}
+                      href={
+                        listing.profile.is_company && company?.slug
+                          ? `/firma/${company.slug}`
+                          : `/profil/${listing.profile.id}`
+                      }
                       className="block text-center text-sm text-[#717171] hover:text-[#E86517] transition-colors mt-3"
                     >
                       Pogledaj sve oglase prodavca
