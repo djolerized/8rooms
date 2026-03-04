@@ -100,8 +100,7 @@ export async function updateProfile(data: {
 // ─── Sačuvaj podatke firme ─────────────────────────────────────────────────────
 
 export async function saveCompanyProfile(
-  isCompany: boolean,
-  companyData?: {
+  companyData: {
     companyName: string
     pib: string | null
     logoUrl: string | null
@@ -121,35 +120,26 @@ export async function saveCompanyProfile(
 
   if (!user) return { error: 'Niste prijavljeni.' }
 
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .update({ is_company: isCompany })
-    .eq('id', user.id)
+  const { error: companyError } = await supabase
+    .from('company_profiles')
+    .upsert(
+      {
+        user_id: user.id,
+        company_name: companyData.companyName,
+        pib: companyData.pib,
+        logo_url: companyData.logoUrl,
+        phone_1: companyData.phone1,
+        phone_2: companyData.phone2,
+        address: companyData.address,
+        city_id: companyData.cityId,
+        working_hours: companyData.workingHours,
+        website: companyData.website,
+        description: companyData.description,
+      },
+      { onConflict: 'user_id' }
+    )
 
-  if (profileError) return { error: 'Greška pri ažuriranju profila.' }
-
-  if (isCompany && companyData) {
-    const { error: companyError } = await supabase
-      .from('company_profiles')
-      .upsert(
-        {
-          user_id: user.id,
-          company_name: companyData.companyName,
-          pib: companyData.pib,
-          logo_url: companyData.logoUrl,
-          phone_1: companyData.phone1,
-          phone_2: companyData.phone2,
-          address: companyData.address,
-          city_id: companyData.cityId,
-          working_hours: companyData.workingHours,
-          website: companyData.website,
-          description: companyData.description,
-        },
-        { onConflict: 'user_id' }
-      )
-
-    if (companyError) return { error: 'Greška pri čuvanju podataka firme.' }
-  }
+  if (companyError) return { error: 'Greška pri čuvanju podataka firme.' }
 
   revalidatePath('/moj-nalog')
   revalidatePath('/', 'layout')

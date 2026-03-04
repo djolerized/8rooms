@@ -544,17 +544,15 @@ export default function MojNalogPage() {
     setCompError('')
     setCompSuccess(false)
 
-    if (isCompany) {
-      const errs: Record<string, string> = {}
-      if (!compForm.companyName.trim()) errs.companyName = 'Naziv firme je obavezan'
-      if (Object.keys(errs).length > 0) { setCompFieldErrors(errs); return }
-    }
+    const errs: Record<string, string> = {}
+    if (!compForm.companyName.trim()) errs.companyName = 'Naziv firme je obavezan'
+    if (Object.keys(errs).length > 0) { setCompFieldErrors(errs); return }
 
     setCompSaving(true)
     try {
       let newLogoUrl = logoUrl
 
-      if (logoFile && currentUser && isCompany) {
+      if (logoFile && currentUser) {
         const ext = logoFile.name.split('.').pop() ?? 'jpg'
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('avatars')
@@ -577,23 +575,18 @@ export default function MojNalogPage() {
         setLogoFile(null)
       }
 
-      const result = await saveCompanyProfile(
-        isCompany,
-        isCompany
-          ? {
-              companyName: compForm.companyName.trim(),
-              pib: compForm.pib.trim() || null,
-              logoUrl: newLogoUrl,
-              phone1: compForm.phone1.trim() || null,
-              phone2: compForm.phone2.trim() || null,
-              address: compForm.address.trim() || null,
-              cityId: compForm.cityId ? parseInt(compForm.cityId) : null,
-              workingHours: compForm.workingHours.trim() || null,
-              website: compForm.website.trim() || null,
-              description: compForm.description.trim() || null,
-            }
-          : undefined
-      )
+      const result = await saveCompanyProfile({
+        companyName: compForm.companyName.trim(),
+        pib: compForm.pib.trim() || null,
+        logoUrl: newLogoUrl,
+        phone1: compForm.phone1.trim() || null,
+        phone2: compForm.phone2.trim() || null,
+        address: compForm.address.trim() || null,
+        cityId: compForm.cityId ? parseInt(compForm.cityId) : null,
+        workingHours: compForm.workingHours.trim() || null,
+        website: compForm.website.trim() || null,
+        description: compForm.description.trim() || null,
+      })
 
       if (result.error) {
         setCompError(result.error)
@@ -730,7 +723,7 @@ export default function MojNalogPage() {
       {/* ── Tab navigacija ── */}
       <div className="border-b border-[#EBEBEB] mb-6">
         <nav className="-mb-px flex overflow-x-auto">
-          {TABS.map(({ key, label, Icon }) => (
+          {TABS.filter(({ key }) => key !== 'firma' || isCompany).map(({ key, label, Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
@@ -1357,35 +1350,7 @@ export default function MojNalogPage() {
           ) : (
             <form onSubmit={handleCompanySave} noValidate className="space-y-6">
 
-              {/* ── Toggle ── */}
-              <div className="bg-white rounded-xl border border-[#EBEBEB] p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="font-semibold text-dark">Ja sam firma</p>
-                    <p className="text-sm text-gray-500 mt-0.5">
-                      Prikazuje firmene podatke na vašem javnom profilu
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isCompany}
-                    onClick={() => { setIsCompany((v) => !v); setCompSuccess(false) }}
-                    className={`relative flex-shrink-0 inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-                      isCompany ? 'bg-primary' : 'bg-gray-200'
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                        isCompany ? 'translate-x-6' : 'translate-x-1'
-                      }`}
-                    />
-                  </button>
-                </div>
-              </div>
-
-              {/* ── Podaci firme (vidljivo kad je is_company = true) ── */}
-              {isCompany && (
+              {/* ── Podaci firme ── */}
                 <div className="bg-white rounded-xl border border-[#EBEBEB] p-6 space-y-4">
                   <h2 className="text-base font-semibold text-dark">Podaci firme</h2>
 
@@ -1570,7 +1535,6 @@ export default function MojNalogPage() {
                     />
                   </div>
                 </div>
-              )}
 
               {/* ── Feedback + dugme ── */}
               <div className="flex items-center gap-4">
