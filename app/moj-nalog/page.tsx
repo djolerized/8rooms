@@ -5,9 +5,10 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
-  ListFilter, Pencil, Trash2, Zap, Loader2, ChevronDown,
+  ListFilter, Pencil, Trash2, Zap, Loader2,
   Eye, EyeOff, Calendar, Tag, ImageIcon, User, Building2,
   Wallet, Settings, LayoutDashboard, Camera, Upload, CheckCircle,
+  Pause, Play,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import {
@@ -161,7 +162,6 @@ export default function MojNalogPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('svi')
   const [listings, setListings] = useState<UserListing[]>([])
   const [loading, setLoading] = useState(true)
-  const [openDropdown, setOpenDropdown] = useState<number | null>(null)
   const [pendingId, setPendingId] = useState<number | null>(null)
   const [, startTransition] = useTransition()
 
@@ -344,14 +344,6 @@ export default function MojNalogPage() {
     fetchCompany()
   }, [activeTab, companyLoaded, supabase])
 
-  // ── Zatvori dropdown klikom izvan ─────────────────────────────────────────────
-  useEffect(() => {
-    if (openDropdown === null) return
-    function handleClickOutside() { setOpenDropdown(null) }
-    document.addEventListener('click', handleClickOutside)
-    return () => document.removeEventListener('click', handleClickOutside)
-  }, [openDropdown])
-
   // ── Izvedene vrednosti ────────────────────────────────────────────────────────
   const filtered = listings.filter((l) => matchesFilter(l, statusFilter))
   const popularCities = cities.filter((c) => c.is_popular)
@@ -381,7 +373,6 @@ export default function MojNalogPage() {
 
   // ── Listings handleri ─────────────────────────────────────────────────────────
   function handleStatusChange(listingId: number, newStatus: string) {
-    setOpenDropdown(null)
     setPendingId(listingId)
     startTransition(async () => {
       const result = await updateListingStatus(listingId, newStatus)
@@ -626,53 +617,6 @@ export default function MojNalogPage() {
     )
   }
 
-  // ── Status dropdown ───────────────────────────────────────────────────────────
-  function StatusDropdown({
-    listing,
-    align = 'right',
-  }: {
-    listing: UserListing
-    align?: 'left' | 'right'
-  }) {
-    const isPending = pendingId === listing.id
-    return (
-      <div className="relative" onClick={(e) => e.stopPropagation()}>
-        <button
-          onClick={() => setOpenDropdown(openDropdown === listing.id ? null : listing.id)}
-          disabled={isPending}
-          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-100 transition-colors disabled:opacity-50"
-          title="Promeni status"
-        >
-          {isPending ? (
-            <Loader2 size={13} className="animate-spin" />
-          ) : (
-            <ChevronDown size={13} />
-          )}
-          Status
-        </button>
-        {openDropdown === listing.id && (
-          <div
-            className={`absolute top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-20 min-w-[140px] overflow-hidden ${
-              align === 'right' ? 'right-0' : 'left-0'
-            }`}
-          >
-            {(['active', 'inactive', 'sold'] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => handleStatusChange(listing.id, s)}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-50 transition-colors ${
-                  listing.status === s ? 'font-semibold text-primary' : 'text-dark'
-                }`}
-              >
-                {STATUS_LABELS[s]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    )
-  }
-
   // ── City select helper ────────────────────────────────────────────────────────
   function CitySelect({
     value,
@@ -713,21 +657,75 @@ export default function MojNalogPage() {
 
   // ── Render ────────────────────────────────────────────────────────────────────
 
+  const cityName = profForm.cityId
+    ? cities.find((c) => String(c.id) === profForm.cityId)?.name ?? ''
+    : ''
+
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-      <h1 className="text-2xl font-bold text-dark mb-6">Moj nalog</h1>
+      <h1 className="text-2xl font-bold text-[#1A1A1A] mb-6">Moj nalog</h1>
+
+      {/* ── Profil kartica ── */}
+      {!loading && currentUser && (
+        <div className="bg-white rounded-xl border border-[#EBEBEB] p-6 mb-6">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-bold text-[#1A1A1A]">
+                {profForm.displayName || currentUser.email}
+              </h2>
+              <span className="inline-block mt-1.5 px-3 py-1 bg-[#F0F0F0] text-[#555] text-xs font-medium rounded-full">
+                {isCompany ? 'Firma' : 'Fizičko lice'}
+              </span>
+            </div>
+            <button
+              onClick={() => setActiveTab('profil')}
+              className="flex items-center gap-1.5 text-sm text-[#717171] hover:text-[#1A1A1A] transition-colors"
+            >
+              <Pencil size={14} />
+              Uredi
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-3">
+            <div>
+              <p className="text-xs font-semibold text-[#1A1A1A] mb-0.5">Ime i prezime</p>
+              <p className="text-sm text-[#1A1A1A]">{profForm.displayName || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#1A1A1A] mb-0.5">Telefon</p>
+              <p className="text-sm text-[#1A1A1A]">{profForm.phone || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#1A1A1A] mb-0.5">Email</p>
+              <p className="text-sm text-[#1A1A1A]">{currentUser.email}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#1A1A1A] mb-0.5">Adresa</p>
+              <p className="text-sm text-[#1A1A1A]">{profForm.address || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#1A1A1A] mb-0.5">Grad</p>
+              <p className="text-sm text-[#1A1A1A]">{cityName || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#1A1A1A] mb-0.5">Tip naloga</p>
+              <p className="text-sm text-[#1A1A1A]">{isCompany ? 'Firma' : 'Fizičko lice'}</p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Tab navigacija ── */}
-      <div className="border-b border-gray-200 mb-6">
+      <div className="border-b border-[#EBEBEB] mb-6">
         <nav className="-mb-px flex overflow-x-auto">
           {TABS.map(({ key, label, Icon }) => (
             <button
               key={key}
               onClick={() => setActiveTab(key)}
-              className={`flex items-center gap-2 whitespace-nowrap px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+              className={`flex items-center gap-2 whitespace-nowrap mr-8 py-4 text-[15px] font-medium border-b-2 transition-colors ${
                 activeTab === key
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-gray-500 hover:text-dark hover:border-gray-300'
+                  ? 'border-[#E86517] text-[#E86517]'
+                  : 'border-transparent text-[#717171] hover:text-[#1A1A1A]'
               }`}
             >
               <Icon size={16} />
@@ -769,6 +767,28 @@ export default function MojNalogPage() {
             })}
           </div>
 
+          {/* Iskorišćenost oglasa */}
+          {!loading && (
+            <div className="bg-[#FFF5F0] rounded-lg p-4 mb-5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-sm font-medium text-[#1A1A1A]">Iskorišćenost oglasa</p>
+                <p className="text-sm font-bold text-[#E86517]">{listings.length} / 9999</p>
+              </div>
+              <div className="w-full h-1.5 bg-[#EBEBEB] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#E86517] rounded-full transition-all"
+                  style={{ width: `${Math.min((listings.length / 9999) * 100, 100)}%` }}
+                />
+              </div>
+              <p className="text-xs text-[#717171] mt-1.5">
+                Možete postaviti još {9999 - listings.length} oglasa.{' '}
+                <span className="inline-block px-2 py-0.5 bg-[#E8E8E8] text-[#555] rounded-full text-[11px] font-medium">
+                  Individualan limit
+                </span>
+              </p>
+            </div>
+          )}
+
           {/* Loading */}
           {loading ? (
             <div className="flex justify-center py-20">
@@ -794,7 +814,7 @@ export default function MojNalogPage() {
 
           /* Tabela / kartice */
           ) : (
-            <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+            <div className="bg-white border border-[#EBEBEB] rounded-xl overflow-hidden">
 
               {/* ── Desktop tabela ── */}
               <div className="hidden md:block overflow-x-auto">
@@ -887,32 +907,50 @@ export default function MojNalogPage() {
 
                           {/* Akcije */}
                           <td className="px-4 py-3">
-                            <div className="flex items-center justify-end gap-0.5">
+                            <div className="flex items-center justify-end gap-1.5">
                               <Link
                                 href={`/uredi-oglas/${listing.id}`}
-                                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-500 hover:text-dark"
+                                className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 transition-colors"
                                 title="Uredi oglas"
                               >
-                                <Pencil size={15} />
+                                <Pencil size={14} />
                               </Link>
-
-                              <StatusDropdown listing={listing} align="right" />
 
                               <Link
                                 href={`/wallet?oglas=${listing.id}`}
-                                className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors text-primary"
+                                className="w-8 h-8 rounded-full bg-[#E86517] text-white flex items-center justify-center hover:bg-[#C4530E] transition-colors"
                                 title="Promoviši oglas"
                               >
-                                <Zap size={15} />
+                                <Zap size={14} />
                               </Link>
+
+                              {listing.status === 'active' ? (
+                                <button
+                                  onClick={() => handleStatusChange(listing.id, 'inactive')}
+                                  disabled={isPending}
+                                  className="w-8 h-8 rounded-full bg-yellow-500 text-white flex items-center justify-center hover:bg-yellow-600 transition-colors disabled:opacity-50"
+                                  title="Pauziraj"
+                                >
+                                  <Pause size={14} />
+                                </button>
+                              ) : listing.status === 'inactive' ? (
+                                <button
+                                  onClick={() => handleStatusChange(listing.id, 'active')}
+                                  disabled={isPending}
+                                  className="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center hover:bg-green-600 transition-colors disabled:opacity-50"
+                                  title="Aktiviraj"
+                                >
+                                  <Play size={14} />
+                                </button>
+                              ) : null}
 
                               <button
                                 onClick={() => handleDelete(listing.id)}
                                 disabled={isPending}
-                                className="p-1.5 rounded-lg hover:bg-red-50 transition-colors text-red-500 disabled:opacity-50"
+                                className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors disabled:opacity-50"
                                 title="Obriši oglas"
                               >
-                                <Trash2 size={15} />
+                                <Trash2 size={14} />
                               </button>
                             </div>
                           </td>
@@ -933,6 +971,49 @@ export default function MojNalogPage() {
                       key={listing.id}
                       className={`p-4 ${isPending ? 'opacity-50 pointer-events-none' : ''}`}
                     >
+                      {/* Akcione ikonice */}
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <Link
+                          href={`/uredi-oglas/${listing.id}`}
+                          className="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center hover:bg-blue-600 transition-colors"
+                          title="Uredi"
+                        >
+                          <Pencil size={14} />
+                        </Link>
+                        <Link
+                          href={`/wallet?oglas=${listing.id}`}
+                          className="w-8 h-8 rounded-full bg-[#E86517] text-white flex items-center justify-center hover:bg-[#C4530E] transition-colors"
+                          title="Promoviši"
+                        >
+                          <Zap size={14} />
+                        </Link>
+                        {listing.status === 'active' ? (
+                          <button
+                            onClick={() => handleStatusChange(listing.id, 'inactive')}
+                            className="w-8 h-8 rounded-full bg-yellow-500 text-white flex items-center justify-center hover:bg-yellow-600 transition-colors"
+                            title="Pauziraj"
+                          >
+                            <Pause size={14} />
+                          </button>
+                        ) : listing.status === 'inactive' ? (
+                          <button
+                            onClick={() => handleStatusChange(listing.id, 'active')}
+                            className="w-8 h-8 rounded-full bg-green-500 text-white flex items-center justify-center hover:bg-green-600 transition-colors"
+                            title="Aktiviraj"
+                          >
+                            <Play size={14} />
+                          </button>
+                        ) : null}
+                        <button
+                          onClick={() => handleDelete(listing.id)}
+                          disabled={isPending}
+                          className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors disabled:opacity-50"
+                          title="Obriši"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+
                       {/* Slika + naziv */}
                       <div className="flex gap-3 mb-3">
                         <div className="w-16 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
@@ -953,25 +1034,25 @@ export default function MojNalogPage() {
                         <div className="min-w-0">
                           <Link
                             href={`/oglas/${listing.slug}`}
-                            className="font-medium text-dark hover:text-primary transition-colors line-clamp-2 text-sm leading-snug block"
+                            className="font-medium text-[#1A1A1A] hover:text-[#E86517] transition-colors line-clamp-2 text-sm leading-snug block"
                           >
                             {listing.title}
                           </Link>
-                          <p className="text-xs text-gray-500 mt-0.5">
+                          <p className="text-xs text-[#717171] mt-0.5">
                             {listing.category?.name ?? '—'}
                           </p>
                         </div>
                       </div>
 
                       {/* Cena + status + meta */}
-                      <div className="flex items-start justify-between mb-3 gap-2">
+                      <div className="flex items-start justify-between gap-2">
                         <div>
-                          <p className="font-semibold text-dark text-sm">
+                          <p className="font-semibold text-[#1A1A1A] text-sm">
                             {listing.price_on_request
                               ? 'Po dogovoru'
                               : formatPrice(listing.price, listing.price_currency)}
                           </p>
-                          <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-2">
+                          <p className="text-xs text-[#717171] mt-0.5 flex items-center gap-2">
                             <span className="flex items-center gap-0.5">
                               <Eye size={11} /> {listing.views_count}
                             </span>
@@ -981,35 +1062,6 @@ export default function MojNalogPage() {
                           </p>
                         </div>
                         <StatusBadge listing={listing} />
-                      </div>
-
-                      {/* Akcije */}
-                      <div className="flex items-center gap-2">
-                        <Link
-                          href={`/uredi-oglas/${listing.id}`}
-                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-medium text-dark transition-colors"
-                        >
-                          <Pencil size={14} /> Uredi
-                        </Link>
-
-                        <StatusDropdown listing={listing} align="left" />
-
-                        <Link
-                          href={`/wallet?oglas=${listing.id}`}
-                          className="p-1.5 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
-                          title="Promoviši"
-                        >
-                          <Zap size={16} />
-                        </Link>
-
-                        <button
-                          onClick={() => handleDelete(listing.id)}
-                          disabled={isPending}
-                          className="p-1.5 rounded-lg hover:bg-red-50 text-red-500 transition-colors disabled:opacity-50"
-                          title="Obriši"
-                        >
-                          <Trash2 size={16} />
-                        </button>
                       </div>
                     </div>
                   )
@@ -1025,7 +1077,7 @@ export default function MojNalogPage() {
         <div className="max-w-2xl space-y-6">
 
           {/* ── Lični podaci ── */}
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <div className="bg-white rounded-xl border border-[#EBEBEB] p-6">
             <h2 className="text-base font-semibold text-dark mb-5">Lični podaci</h2>
 
             <form onSubmit={handleProfileSave} noValidate>
@@ -1167,7 +1219,7 @@ export default function MojNalogPage() {
           </div>
 
           {/* ── Promena lozinke ── */}
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <div className="bg-white rounded-xl border border-[#EBEBEB] p-6">
             <h2 className="text-base font-semibold text-dark mb-5">Promena lozinke</h2>
 
             <form onSubmit={handlePasswordChange} noValidate>
@@ -1294,7 +1346,7 @@ export default function MojNalogPage() {
             <form onSubmit={handleCompanySave} noValidate className="space-y-6">
 
               {/* ── Toggle ── */}
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <div className="bg-white rounded-xl border border-[#EBEBEB] p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="font-semibold text-dark">Ja sam firma</p>
@@ -1322,7 +1374,7 @@ export default function MojNalogPage() {
 
               {/* ── Podaci firme (vidljivo kad je is_company = true) ── */}
               {isCompany && (
-                <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+                <div className="bg-white rounded-xl border border-[#EBEBEB] p-6 space-y-4">
                   <h2 className="text-base font-semibold text-dark">Podaci firme</h2>
 
                   {/* Naziv firme */}
@@ -1544,7 +1596,7 @@ export default function MojNalogPage() {
           ) : (
             <>
               {/* ── Stanje kredita ── */}
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <div className="bg-white rounded-xl border border-[#EBEBEB] p-6">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-sm text-gray-500 mb-1">Stanje kredita</p>
@@ -1617,7 +1669,7 @@ export default function MojNalogPage() {
               </div>
 
               {/* ── Istorija transakcija ── */}
-              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+              <div className="bg-white rounded-xl border border-[#EBEBEB] overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100">
                   <h2 className="text-base font-semibold text-dark">Istorija transakcija</h2>
                 </div>
