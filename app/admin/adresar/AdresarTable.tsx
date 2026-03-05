@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Search, Check, AlertTriangle, X, Upload, Star } from 'lucide-react'
+import { Plus, Pencil, Search, Check, AlertTriangle, X, Upload, Star, MapPin, Loader2 } from 'lucide-react'
 import clsx from 'clsx'
 import type { AdminDirectoryListing, AdminCityOption } from './page'
 import type { DirectoryListingData } from './actions'
@@ -129,6 +129,8 @@ function AdresarModal({
   const [isActive, setIsActive] = useState(entry?.is_active ?? true)
   const [loading, setLoading] = useState(false)
   const [nameError, setNameError] = useState('')
+  const [geocoding, setGeocoding] = useState(false)
+  const [geoError, setGeoError] = useState('')
 
   const inputClass =
     'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
@@ -137,6 +139,35 @@ function AdresarModal({
     const file = e.target.files?.[0] ?? null
     setLogoFile(file)
     if (file) setLogoUrl('')
+  }
+
+  async function handleGeocode() {
+    const cityName = cities.find((c) => c.id.toString() === cityId)?.name ?? ''
+    const parts = [address.trim(), cityName, 'Serbia'].filter(Boolean)
+    if (!parts[0] && !cityName) {
+      setGeoError('Unesite adresu ili izaberite grad.')
+      return
+    }
+    setGeocoding(true)
+    setGeoError('')
+    try {
+      const q = encodeURIComponent(parts.join(', '))
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${q}&format=json&limit=1`,
+        { headers: { 'User-Agent': 'motooglasi.rs/1.0' } }
+      )
+      const data = await res.json()
+      if (!data.length) {
+        setGeoError('Koordinate nisu pronađene za datu adresu.')
+      } else {
+        setLat(data[0].lat)
+        setLng(data[0].lon)
+      }
+    } catch {
+      setGeoError('Greška pri traženju koordinata.')
+    } finally {
+      setGeocoding(false)
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -244,33 +275,48 @@ function AdresarModal({
         </div>
 
         {/* Koordinate */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Lat (geografska širina)
-            </label>
-            <input
-              type="number"
-              step="any"
-              value={lat}
-              onChange={(e) => setLat(e.target.value)}
-              placeholder="npr. 44.8125"
-              className={inputClass}
-            />
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-sm font-medium text-gray-700">Koordinate</span>
+            <button
+              type="button"
+              onClick={handleGeocode}
+              disabled={geocoding}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-primary bg-primary/10 rounded-lg hover:bg-primary/20 disabled:opacity-60 transition-colors"
+            >
+              {geocoding ? <Loader2 size={12} className="animate-spin" /> : <MapPin size={12} />}
+              Pronađi koordinate
+            </button>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Lng (geografska dužina)
-            </label>
-            <input
-              type="number"
-              step="any"
-              value={lng}
-              onChange={(e) => setLng(e.target.value)}
-              placeholder="npr. 20.4612"
-              className={inputClass}
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">
+                Lat (geografska širina)
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+                placeholder="npr. 44.8125"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">
+                Lng (geografska dužina)
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={lng}
+                onChange={(e) => setLng(e.target.value)}
+                placeholder="npr. 20.4612"
+                className={inputClass}
+              />
+            </div>
           </div>
+          {geoError && <p className="text-xs text-red-500 mt-1">{geoError}</p>}
         </div>
 
         {/* Telefon + Website */}
