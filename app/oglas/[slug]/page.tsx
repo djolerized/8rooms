@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
@@ -311,7 +311,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     .eq('slug', params.slug)
     .single()
 
-  if (!raw) notFound()
+  if (!raw || (raw as unknown as ListingFull).status !== 'active') redirect('/')
 
   const listing = raw as unknown as ListingFull
 
