@@ -22,6 +22,7 @@ import {
   User,
 } from 'lucide-react'
 import { startConversation } from '@/app/oglas/actions'
+import BannerSlot from '@/components/banners/BannerSlot'
 
 export const revalidate = 0
 
@@ -740,6 +741,10 @@ export default async function OglasPage({ params }: { params: { slug: string } }
                 {isOwner && (
                   <OwnerActions listingId={listing.id} isSold={isSold} />
                 )}
+              </div>
+
+              <div className="mt-4">
+                <BannerSlot position="listing_sidebar" />
               </div>
             </div>
           </div>

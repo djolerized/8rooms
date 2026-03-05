@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import HomeClient from '@/components/home/HomeClient'
+import BannerSlot from '@/components/banners/BannerSlot'
 
 // ─── SEO ──────────────────────────────────────────────────────────────────────
 
@@ -122,6 +123,9 @@ export default async function HomePage() {
 
   return (
     <main>
+      <div className="max-w-[1280px] mx-auto px-6 pt-6">
+        <BannerSlot position="homepage_top" />
+      </div>
       <HomeClient
         categories={categories}
         cities={cities}

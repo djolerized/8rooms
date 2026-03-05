@@ -11,6 +11,7 @@ import CategoryFilters, {
   type FilterState,
   INITIAL_FILTERS,
 } from '@/components/listings/CategoryFilters'
+import BannerSlot from '@/components/banners/BannerSlot'
 
 const PER_PAGE = 12
 
@@ -179,6 +180,8 @@ function CategoryPageInner({
           <span className="text-[#1A1A1A] font-medium">{categoryName}</span>
         )}
       </nav>
+
+      <BannerSlot position="category_top" />
 
       <div className="flex gap-0 items-start">
 
