@@ -1,15 +1,10 @@
 import {
-  Body,
   Button,
-  Container,
-  Head,
   Heading,
-  Hr,
-  Html,
-  Preview,
   Section,
   Text,
 } from '@react-email/components'
+import EmailLayout from './components/EmailLayout'
 
 interface VerificationEmailProps {
   confirmUrl: string
@@ -17,60 +12,23 @@ interface VerificationEmailProps {
 
 export default function VerificationEmail({ confirmUrl }: VerificationEmailProps) {
   return (
-    <Html>
-      <Head />
-      <Preview>Potvrdite vašu email adresu na motooglasi.rs</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={logo}>motooglasi.rs</Heading>
-          <Hr style={hr} />
-          <Heading style={heading}>Potvrdite vaš nalog</Heading>
-          <Text style={text}>
-            Hvala vam što ste se registrovali na motooglasi.rs! Kliknite na dugme
-            ispod da potvrdite svoju email adresu i aktivirate nalog.
-          </Text>
-          <Section style={buttonSection}>
-            <Button style={button} href={confirmUrl}>
-              Potvrdi nalog
-            </Button>
-          </Section>
-          <Text style={textMuted}>
-            Ako niste kreirali nalog na motooglasi.rs, slobodno ignorišite ovaj
-            email.
-          </Text>
-          <Hr style={hr} />
-          <Text style={footer}>motooglasi.rs — Oglasi za motocikle u Srbiji</Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailLayout preview="Potvrdite vašu email adresu na motooglasi.rs">
+      <Heading style={heading}>Potvrdite vaš nalog</Heading>
+      <Text style={text}>
+        Hvala vam što ste se registrovali na motooglasi.rs! Kliknite na dugme
+        ispod da potvrdite svoju email adresu i aktivirate nalog.
+      </Text>
+      <Section style={buttonSection}>
+        <Button style={button} href={confirmUrl}>
+          Potvrdi nalog
+        </Button>
+      </Section>
+      <Text style={textMuted}>
+        Ako niste kreirali nalog na motooglasi.rs, slobodno ignorišite ovaj
+        email.
+      </Text>
+    </EmailLayout>
   )
-}
-
-const main = {
-  backgroundColor: '#f6f6f6',
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
-}
-
-const container = {
-  backgroundColor: '#ffffff',
-  margin: '0 auto',
-  padding: '40px 24px',
-  maxWidth: '480px',
-  borderRadius: '8px',
-}
-
-const logo = {
-  color: '#E86517',
-  fontSize: '22px',
-  fontWeight: 700 as const,
-  textAlign: 'center' as const,
-  margin: '0 0 16px',
-}
-
-const hr = {
-  borderColor: '#ebebeb',
-  margin: '20px 0',
 }
 
 const heading = {
@@ -109,10 +67,4 @@ const button = {
   textDecoration: 'none',
   textAlign: 'center' as const,
   padding: '12px 32px',
-}
-
-const footer = {
-  color: '#999999',
-  fontSize: '11px',
-  textAlign: 'center' as const,
 }

@@ -1,15 +1,10 @@
 import {
-  Body,
   Button,
-  Container,
-  Head,
   Heading,
-  Hr,
-  Html,
-  Preview,
   Section,
   Text,
 } from '@react-email/components'
+import EmailLayout from './components/EmailLayout'
 
 interface AdminNewReportEmailProps {
   listingTitle: string
@@ -29,76 +24,38 @@ export default function AdminNewReportEmail({
   const baseUrl = 'https://motooglasi.rs'
 
   return (
-    <Html>
-      <Head />
-      <Preview>Prijava oglasa: {listingTitle}</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={logo}>motooglasi.rs</Heading>
-          <Hr style={hr} />
-          <Heading style={heading}>Nova prijava oglasa</Heading>
+    <EmailLayout preview={`Prijava oglasa: ${listingTitle}`}>
+      <Heading style={heading}>Nova prijava oglasa</Heading>
 
-          <Section style={infoBox}>
-            <Text style={infoRow}>
-              <strong>Oglas:</strong> {listingTitle}
-            </Text>
-            <Text style={infoRow}>
-              <strong>Razlog:</strong> {reason}
-            </Text>
-            <Text style={infoRow}>
-              <strong>Prijavio:</strong> {reporterEmail}
-            </Text>
-            {message && (
-              <Text style={infoRow}>
-                <strong>Poruka:</strong> {message}
-              </Text>
-            )}
-          </Section>
+      <Section style={infoBox}>
+        <Text style={infoRow}>
+          <strong>Oglas:</strong> {listingTitle}
+        </Text>
+        <Text style={infoRow}>
+          <strong>Razlog:</strong> {reason}
+        </Text>
+        <Text style={infoRow}>
+          <strong>Prijavio:</strong> {reporterEmail}
+        </Text>
+        {message && (
+          <Text style={infoRow}>
+            <strong>Poruka:</strong> {message}
+          </Text>
+        )}
+      </Section>
 
-          <Section style={buttonRow}>
-            <Button style={button} href={`${baseUrl}/admin/prijave`}>
-              Pogledaj prijavu
-            </Button>
-          </Section>
-          <Section style={buttonRow}>
-            <Button style={buttonOutline} href={`${baseUrl}/oglas/${listingSlug}`}>
-              Pogledaj oglas
-            </Button>
-          </Section>
-
-          <Hr style={hr} />
-          <Text style={footer}>motooglasi.rs — Admin notifikacija</Text>
-        </Container>
-      </Body>
-    </Html>
+      <Section style={buttonRow}>
+        <Button style={button} href={`${baseUrl}/admin/prijave`}>
+          Pogledaj prijavu
+        </Button>
+      </Section>
+      <Section style={buttonRow}>
+        <Button style={buttonOutline} href={`${baseUrl}/oglas/${listingSlug}`}>
+          Pogledaj oglas
+        </Button>
+      </Section>
+    </EmailLayout>
   )
-}
-
-const main = {
-  backgroundColor: '#f6f6f6',
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
-}
-
-const container = {
-  backgroundColor: '#ffffff',
-  margin: '0 auto',
-  padding: '40px 24px',
-  maxWidth: '480px',
-  borderRadius: '8px',
-}
-
-const logo = {
-  color: '#E86517',
-  fontSize: '22px',
-  fontWeight: 700 as const,
-  textAlign: 'center' as const,
-  margin: '0 0 16px',
-}
-
-const hr = {
-  borderColor: '#ebebeb',
-  margin: '20px 0',
 }
 
 const heading = {
@@ -149,10 +106,4 @@ const buttonOutline = {
   textDecoration: 'none',
   textAlign: 'center' as const,
   padding: '10px 32px',
-}
-
-const footer = {
-  color: '#999999',
-  fontSize: '11px',
-  textAlign: 'center' as const,
 }

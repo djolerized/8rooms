@@ -1,15 +1,10 @@
 import {
-  Body,
   Button,
-  Container,
-  Head,
   Heading,
-  Hr,
-  Html,
-  Preview,
   Section,
   Text,
 } from '@react-email/components'
+import EmailLayout from './components/EmailLayout'
 
 interface WelcomeEmailProps {
   displayName: string
@@ -19,61 +14,24 @@ export default function WelcomeEmail({ displayName }: WelcomeEmailProps) {
   const baseUrl = 'https://motooglasi.rs'
 
   return (
-    <Html>
-      <Head />
-      <Preview>Dobrodošli na motooglasi.rs, {displayName}!</Preview>
-      <Body style={main}>
-        <Container style={container}>
-          <Heading style={logo}>motooglasi.rs</Heading>
-          <Hr style={hr} />
-          <Heading style={heading}>Dobrodošli, {displayName}!</Heading>
-          <Text style={text}>
-            Vaš nalog je uspešno kreiran. Sada možete postavljati oglase i
-            pretraživati najnovije ponude motocikala, opreme i delova.
-          </Text>
-          <Section style={buttonRow}>
-            <Button style={button} href={`${baseUrl}/postavi-oglas`}>
-              Postavi prvi oglas
-            </Button>
-          </Section>
-          <Section style={buttonRow}>
-            <Button style={buttonOutline} href={`${baseUrl}/motocikli`}>
-              Istraži oglase
-            </Button>
-          </Section>
-          <Hr style={hr} />
-          <Text style={footer}>motooglasi.rs — Oglasi za motocikle u Srbiji</Text>
-        </Container>
-      </Body>
-    </Html>
+    <EmailLayout preview={`Dobrodošli na motooglasi.rs, ${displayName}!`}>
+      <Heading style={heading}>Dobrodošli, {displayName}!</Heading>
+      <Text style={text}>
+        Vaš nalog je uspešno kreiran. Sada možete postavljati oglase i
+        pretraživati najnovije ponude motocikala, opreme i delova.
+      </Text>
+      <Section style={buttonRow}>
+        <Button style={button} href={`${baseUrl}/postavi-oglas`}>
+          Postavi prvi oglas
+        </Button>
+      </Section>
+      <Section style={buttonRow}>
+        <Button style={buttonOutline} href={`${baseUrl}/motocikli`}>
+          Istraži oglase
+        </Button>
+      </Section>
+    </EmailLayout>
   )
-}
-
-const main = {
-  backgroundColor: '#f6f6f6',
-  fontFamily:
-    '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Ubuntu,sans-serif',
-}
-
-const container = {
-  backgroundColor: '#ffffff',
-  margin: '0 auto',
-  padding: '40px 24px',
-  maxWidth: '480px',
-  borderRadius: '8px',
-}
-
-const logo = {
-  color: '#E86517',
-  fontSize: '22px',
-  fontWeight: 700 as const,
-  textAlign: 'center' as const,
-  margin: '0 0 16px',
-}
-
-const hr = {
-  borderColor: '#ebebeb',
-  margin: '20px 0',
 }
 
 const heading = {
@@ -117,10 +75,4 @@ const buttonOutline = {
   textDecoration: 'none',
   textAlign: 'center' as const,
   padding: '10px 32px',
-}
-
-const footer = {
-  color: '#999999',
-  fontSize: '11px',
-  textAlign: 'center' as const,
 }
