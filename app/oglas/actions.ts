@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 
 // ─── Revalidacija putanja nakon izmene oglasa ─────────────────────────────────
 
@@ -58,11 +59,24 @@ export async function deleteListing(listingId: number): Promise<{ error?: string
     .eq('id', user.id)
     .single()
 
-  // Dopusti admin-u da briše bilo koji oglas
-  const query = supabase.from('listings').delete().eq('id', listingId)
-  const { error } = profile?.is_admin
-    ? await query
-    : await query.eq('user_id', user.id)
+  // Proveri vlasništvo (osim ako je admin)
+  if (!profile?.is_admin) {
+    const { data: listing } = await supabase
+      .from('listings')
+      .select('id')
+      .eq('id', listingId)
+      .eq('user_id', user.id)
+      .single()
+    if (!listing) return { error: 'Greška pri brisanju oglasa.' }
+  }
+
+  // Obriši slike iz Storage pre brisanja oglasa (CASCADE briše listing_images redove)
+  await deleteListingImages(listingId)
+
+  const { error } = await supabase
+    .from('listings')
+    .delete()
+    .eq('id', listingId)
 
   if (error) return { error: 'Greška pri brisanju oglasa.' }
 
@@ -110,6 +124,13 @@ export async function startConversation(
   if (!newConv) return
 
   redirect(`/poruke?conv=${newConv.id}`)
+}
+
+// ─── Obriši slike iz Storage (za uredi-oglas) ──────────────────────────────────
+
+export async function deleteImagesFromStorage(urls: string[]): Promise<void> {
+  const { deleteImagesByUrls } = await import('@/lib/supabase/storage-cleanup')
+  await deleteImagesByUrls(urls)
 }
 
 // ─── Prijava oglasa ────────────────────────────────────────────────────────────

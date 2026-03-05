@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { slugify } from '@/lib/utils/slugify'
+import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 
 // ─── Promeni status oglasa ─────────────────────────────────────────────────────
 
@@ -45,6 +46,19 @@ export async function deleteUserListing(
   } = await supabase.auth.getUser()
 
   if (!user) return { error: 'Niste prijavljeni.' }
+
+  // Proveri da oglas pripada korisniku pre brisanja slika
+  const { data: listing } = await supabase
+    .from('listings')
+    .select('id')
+    .eq('id', listingId)
+    .eq('user_id', user.id)
+    .single()
+
+  if (!listing) return { error: 'Greška pri brisanju oglasa.' }
+
+  // Obriši slike iz Storage pre brisanja oglasa
+  await deleteListingImages(listingId)
 
   const { error } = await supabase
     .from('listings')

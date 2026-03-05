@@ -21,7 +21,7 @@ import {
   Lock,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
-import { revalidateListingPaths } from '@/app/oglas/actions'
+import { revalidateListingPaths, deleteImagesFromStorage } from '@/app/oglas/actions'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
 import {
@@ -183,6 +183,7 @@ export default function UrediOglasPage() {
   // Step 3 — Slike
   const [displayImages, setDisplayImages]           = useState<DisplayImage[]>([])
   const [deletedExistingIds, setDeletedExistingIds] = useState<number[]>([])
+  const [deletedExistingUrls, setDeletedExistingUrls] = useState<string[]>([])
   const [draggingOver, setDraggingOver]             = useState(false)
   const [draggedIdx, setDraggedIdx]                 = useState<number | null>(null)
   const [imageErrors, setImageErrors]               = useState<string[]>([])
@@ -454,6 +455,7 @@ export default function UrediOglasPage() {
 
       if (img.kind === 'existing') {
         setDeletedExistingIds((ids) => [...ids, img.dbId])
+        setDeletedExistingUrls((urls) => [...urls, img.url])
       } else {
         URL.revokeObjectURL(img.preview)
       }
@@ -542,8 +544,9 @@ export default function UrediOglasPage() {
 
       if (updateError) throw updateError
 
-      // 1. Obriši označene slike
+      // 1. Obriši označene slike (iz baze i Storage)
       if (deletedExistingIds.length > 0) {
+        await deleteImagesFromStorage(deletedExistingUrls)
         const { error: delErr } = await supabase
           .from('listing_images')
           .delete()

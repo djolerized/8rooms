@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 
 // ─── Helper: provjeri je li korisnik admin ────────────────────────────────────
 
@@ -105,6 +106,9 @@ export async function adminDeleteListing(
 ): Promise<{ error?: string }> {
   try {
     const supabase = await requireAdmin()
+
+    // Obriši slike iz Storage pre brisanja oglasa
+    await deleteListingImages(listingId)
 
     const { error } = await supabase
       .from('listings')
