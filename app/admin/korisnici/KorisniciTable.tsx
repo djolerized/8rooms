@@ -22,11 +22,18 @@ import {
   Building2,
   BadgeCheck,
   KeyRound,
+  Upload,
+  Trash2,
 } from 'lucide-react'
 import clsx from 'clsx'
-import type { AdminUser, AdminCity } from './page'
+import type { AdminUser, AdminCity, CompanyProfileData } from './page'
 import {
   adminUpdateUserProfile,
+  adminUpdateCompanyProfile,
+  adminUploadCompanyLogo,
+  adminDeleteCompanyLogo,
+  adminUploadCompanyCover,
+  adminDeleteCompanyCover,
   adminUpdateUserType,
   adminSetListingLimit,
   adminToggleAdmin,
@@ -72,15 +79,17 @@ function Modal({
   title,
   onClose,
   children,
+  wide,
 }: {
   title: string
   onClose: () => void
   children: React.ReactNode
+  wide?: boolean
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md">
+      <div className={clsx('relative bg-white rounded-xl shadow-xl w-full', wide ? 'max-w-lg' : 'max-w-md')}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
           <h3 className="font-semibold text-dark">{title}</h3>
           <button
@@ -96,6 +105,88 @@ function Modal({
   )
 }
 
+// ─── Helper: Image upload field ──────────────────────────────────────────────
+
+function ImageUploadField({
+  label,
+  currentUrl,
+  onUpload,
+  onDelete,
+  uploading,
+  aspect,
+}: {
+  label: string
+  currentUrl: string | null
+  onUpload: (file: File) => Promise<void>
+  onDelete: () => Promise<void>
+  uploading: boolean
+  aspect?: string
+}) {
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1.5">{label}</label>
+      {currentUrl ? (
+        <div className="relative group">
+          <Image
+            src={currentUrl}
+            alt={label}
+            width={aspect === 'cover' ? 400 : 80}
+            height={aspect === 'cover' ? 120 : 80}
+            className={clsx(
+              'object-cover rounded-lg border border-gray-200',
+              aspect === 'cover' ? 'w-full h-28' : 'w-20 h-20'
+            )}
+            unoptimized
+          />
+          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="p-1.5 bg-white rounded-lg text-gray-700 hover:bg-gray-100"
+              title="Zameni"
+            >
+              <Upload size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={uploading}
+              className="p-1.5 bg-white rounded-lg text-red-600 hover:bg-red-50"
+              title="Obriši"
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="flex items-center gap-2 px-3 py-2 text-sm border border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+        >
+          <Upload size={14} />
+          {uploading ? 'Upload...' : 'Izaberi sliku'}
+        </button>
+      )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={async (e) => {
+          const file = e.target.files?.[0]
+          if (file) await onUpload(file)
+          e.target.value = ''
+        }}
+      />
+    </div>
+  )
+}
+
 // ─── Modal: Uredi podatke korisnika ──────────────────────────────────────────
 
 function EditModal({
@@ -103,6 +194,8 @@ function EditModal({
   cities,
   onClose,
   onSubmit,
+  onCompanySubmit,
+  showToast,
 }: {
   user: AdminUser
   cities: AdminCity[]
@@ -111,7 +204,12 @@ function EditModal({
     userId: string,
     data: { display_name: string; phone: string | null; city_id: number | null; address: string | null }
   ) => Promise<void>
+  onCompanySubmit: (userId: string, data: CompanyProfileData) => Promise<void>
+  showToast: (type: 'success' | 'error', message: string) => void
 }) {
+  const cp = user.company_profile
+
+  // Profile fields
   const [displayName, setDisplayName] = useState(user.display_name)
   const [phone, setPhone] = useState(user.phone ?? '')
   const [cityId, setCityId] = useState<number | null>(user.city_id)
@@ -119,30 +217,120 @@ function EditModal({
   const [loading, setLoading] = useState(false)
   const [nameError, setNameError] = useState('')
 
+  // Company fields
+  const [companyName, setCompanyName] = useState(cp?.company_name ?? '')
+  const [pib, setPib] = useState(cp?.pib ?? '')
+  const [phone1, setPhone1] = useState(cp?.phone_1 ?? '')
+  const [phone2, setPhone2] = useState(cp?.phone_2 ?? '')
+  const [companyAddress, setCompanyAddress] = useState(cp?.address ?? '')
+  const [companyCityId, setCompanyCityId] = useState<number | null>(cp?.city_id ?? null)
+  const [workingHours, setWorkingHours] = useState(cp?.working_hours ?? '')
+  const [website, setWebsite] = useState(cp?.website ?? '')
+  const [description, setDescription] = useState(cp?.description ?? '')
+  const [logoUrl, setLogoUrl] = useState(cp?.logo_url ?? null)
+  const [coverUrl, setCoverUrl] = useState(cp?.cover_image_url ?? null)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
+  const [companyNameError, setCompanyNameError] = useState('')
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!displayName.trim()) {
       setNameError('Ime je obavezno.')
       return
     }
+    if (user.is_company && cp && !companyName.trim()) {
+      setCompanyNameError('Naziv firme je obavezan.')
+      return
+    }
     setNameError('')
+    setCompanyNameError('')
     setLoading(true)
+
+    // Save profile
     await onSubmit(user.id, {
       display_name: displayName,
       phone: phone.trim() || null,
       city_id: cityId,
       address: address.trim() || null,
     })
+
+    // Save company profile if applicable
+    if (user.is_company && cp) {
+      await onCompanySubmit(user.id, {
+        company_name: companyName,
+        pib: pib.trim() || null,
+        phone_1: phone1.trim() || null,
+        phone_2: phone2.trim() || null,
+        address: companyAddress.trim() || null,
+        city_id: companyCityId,
+        working_hours: workingHours.trim() || null,
+        website: website.trim() || null,
+        description: description.trim() || null,
+        logo_url: logoUrl,
+        cover_image_url: coverUrl,
+      })
+    }
+
     setLoading(false)
+  }
+
+  async function handleLogoUpload(file: File) {
+    setUploadingLogo(true)
+    const fd = new FormData()
+    fd.append('file', file)
+    const result = await adminUploadCompanyLogo(user.id, fd)
+    if (result.error) showToast('error', result.error)
+    else if (result.url) {
+      setLogoUrl(result.url)
+      showToast('success', 'Logo uploadovan.')
+    }
+    setUploadingLogo(false)
+  }
+
+  async function handleLogoDelete() {
+    setUploadingLogo(true)
+    const result = await adminDeleteCompanyLogo(user.id)
+    if (result.error) showToast('error', result.error)
+    else {
+      setLogoUrl(null)
+      showToast('success', 'Logo obrisan.')
+    }
+    setUploadingLogo(false)
+  }
+
+  async function handleCoverUpload(file: File) {
+    setUploadingCover(true)
+    const fd = new FormData()
+    fd.append('file', file)
+    const result = await adminUploadCompanyCover(user.id, fd)
+    if (result.error) showToast('error', result.error)
+    else if (result.url) {
+      setCoverUrl(result.url)
+      showToast('success', 'Cover slika uploadovana.')
+    }
+    setUploadingCover(false)
+  }
+
+  async function handleCoverDelete() {
+    setUploadingCover(true)
+    const result = await adminDeleteCompanyCover(user.id)
+    if (result.error) showToast('error', result.error)
+    else {
+      setCoverUrl(null)
+      showToast('success', 'Cover slika obrisana.')
+    }
+    setUploadingCover(false)
   }
 
   const inputClass =
     'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
   return (
-    <Modal title="Uredi podatke korisnika" onClose={onClose}>
+    <Modal title="Uredi podatke korisnika" onClose={onClose} wide={user.is_company && !!cp}>
       <p className="text-xs text-gray-400 mb-4 font-mono truncate">{user.email}</p>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4 max-h-[70vh] overflow-y-auto pr-1">
+        {/* ─── Osnovni profil ─── */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">
             Ime i prezime <span className="text-red-500">*</span>
@@ -195,7 +383,144 @@ function EditModal({
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-1">
+        {/* ─── Company profil (samo za firme) ─── */}
+        {user.is_company && cp && (
+          <>
+            <div className="border-t border-gray-200 pt-4 mt-1">
+              <h4 className="text-sm font-semibold text-dark flex items-center gap-1.5 mb-3">
+                <Building2 size={14} />
+                Podaci firme
+              </h4>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Naziv firme <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                className={clsx(inputClass, companyNameError && 'border-red-400')}
+              />
+              {companyNameError && <p className="text-xs text-red-500 mt-1">{companyNameError}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">PIB</label>
+              <input
+                type="text"
+                value={pib}
+                onChange={(e) => setPib(e.target.value)}
+                placeholder="123456789"
+                maxLength={20}
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Telefon 1</label>
+                <input
+                  type="tel"
+                  value={phone1}
+                  onChange={(e) => setPhone1(e.target.value)}
+                  placeholder="+381..."
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Telefon 2</label>
+                <input
+                  type="tel"
+                  value={phone2}
+                  onChange={(e) => setPhone2(e.target.value)}
+                  placeholder="+381..."
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Adresa firme</label>
+              <input
+                type="text"
+                value={companyAddress}
+                onChange={(e) => setCompanyAddress(e.target.value)}
+                placeholder="Ulica i broj"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Grad firme</label>
+              <select
+                value={companyCityId ?? ''}
+                onChange={(e) => setCompanyCityId(e.target.value ? Number(e.target.value) : null)}
+                className={inputClass}
+              >
+                <option value="">— nije odabrano —</option>
+                {cities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Radno vreme</label>
+              <input
+                type="text"
+                value={workingHours}
+                onChange={(e) => setWorkingHours(e.target.value)}
+                placeholder="Pon-Pet 09:00-17:00"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Website</label>
+              <input
+                type="text"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://..."
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Opis</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                placeholder="Kratki opis firme..."
+                className={clsx(inputClass, 'resize-none')}
+              />
+            </div>
+
+            <ImageUploadField
+              label="Logo"
+              currentUrl={logoUrl}
+              onUpload={handleLogoUpload}
+              onDelete={handleLogoDelete}
+              uploading={uploadingLogo}
+            />
+
+            <ImageUploadField
+              label="Cover slika"
+              currentUrl={coverUrl}
+              onUpload={handleCoverUpload}
+              onDelete={handleCoverDelete}
+              uploading={uploadingCover}
+              aspect="cover"
+            />
+          </>
+        )}
+
+        <div className="flex justify-end gap-2 pt-1 sticky bottom-0 bg-white pb-1">
           <button
             type="button"
             onClick={onClose}
@@ -800,12 +1125,31 @@ export default function KorisniciTable({
     data: { display_name: string; phone: string | null; city_id: number | null; address: string | null }
   ) {
     const result = await adminUpdateUserProfile(userId, data)
-    setModal(null)
-    if (result.error) showToast('error', result.error)
-    else {
+    if (result.error) {
+      showToast('error', result.error)
+      return
+    }
+    // For non-company users, this is the only save — close modal
+    const currentModal = modal
+    if (currentModal?.type === 'edit' && !currentModal.user.is_company) {
+      setModal(null)
       showToast('success', 'Profil ažuriran.')
       refreshData()
     }
+  }
+
+  async function handleCompanyEditSubmit(
+    userId: string,
+    data: CompanyProfileData
+  ) {
+    const result = await adminUpdateCompanyProfile(userId, data)
+    if (result.error) {
+      showToast('error', result.error)
+      return
+    }
+    setModal(null)
+    showToast('success', 'Profil ažuriran.')
+    refreshData()
   }
 
   async function handleTypeChange(userId: string, isCompany: boolean) {
@@ -1167,6 +1511,8 @@ export default function KorisniciTable({
           cities={cities}
           onClose={() => setModal(null)}
           onSubmit={handleEditSubmit}
+          onCompanySubmit={handleCompanyEditSubmit}
+          showToast={showToast}
         />
       )}
 

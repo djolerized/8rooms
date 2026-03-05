@@ -8,6 +8,20 @@ const PAGE_SIZE = 50
 
 // ─── Tipovi ───────────────────────────────────────────────────────────────────
 
+export type CompanyProfileData = {
+  company_name: string
+  pib: string | null
+  phone_1: string | null
+  phone_2: string | null
+  address: string | null
+  city_id: number | null
+  working_hours: string | null
+  website: string | null
+  description: string | null
+  logo_url: string | null
+  cover_image_url: string | null
+}
+
 export type AdminUser = {
   id: string
   email: string
@@ -24,6 +38,7 @@ export type AdminUser = {
   address: string | null
   created_at: string
   listing_count: number
+  company_profile: CompanyProfileData | null
 }
 
 export type AdminCity = {
@@ -111,6 +126,21 @@ export default async function AdminKorisniciPage({
       address: p.address ?? cp?.address ?? null,
       created_at: p.created_at,
       listing_count: listingCounts[p.id] ?? 0,
+      company_profile: cp
+        ? {
+            company_name: cp.company_name ?? '',
+            pib: cp.pib ?? null,
+            phone_1: cp.phone_1 ?? null,
+            phone_2: cp.phone_2 ?? null,
+            address: cp.address ?? null,
+            city_id: cp.city_id ?? null,
+            working_hours: cp.working_hours ?? null,
+            website: cp.website ?? null,
+            description: cp.description ?? null,
+            logo_url: cp.logo_url ?? null,
+            cover_image_url: cp.cover_image_url ?? null,
+          }
+        : null,
     }
   })
 
