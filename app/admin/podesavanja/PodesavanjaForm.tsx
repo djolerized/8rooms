@@ -12,6 +12,8 @@ type Setting = {
   value: string
   label: string
   description: string
+  type: 'text' | 'number'
+  placeholder?: string
 }
 
 // ─── Toast ────────────────────────────────────────────────────────────────────
@@ -52,13 +54,17 @@ function SettingRow({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const num = parseInt(val, 10)
-    if (isNaN(num) || num < 1) {
-      showRowToast('error', 'Unesite pozitivan broj.')
-      return
+    let saveValue = val.trim()
+    if (setting.type === 'number') {
+      const num = parseInt(val, 10)
+      if (isNaN(num) || num < 1) {
+        showRowToast('error', 'Unesite pozitivan broj.')
+        return
+      }
+      saveValue = String(num)
     }
     setLoading(true)
-    const result = await onSave(setting.key, String(num))
+    const result = await onSave(setting.key, saveValue)
     setLoading(false)
     if (result.error) showRowToast('error', result.error)
     else showRowToast('success', 'Sačuvano.')
@@ -90,11 +96,15 @@ function SettingRow({
       {/* Input + dugme */}
       <form onSubmit={handleSubmit} className="flex items-center gap-2 flex-shrink-0">
         <input
-          type="number"
-          min={1}
+          type={setting.type === 'number' ? 'number' : 'text'}
+          min={setting.type === 'number' ? 1 : undefined}
           value={val}
           onChange={(e) => setVal(e.target.value)}
-          className="w-24 px-3 py-2 text-sm border border-gray-200 rounded-lg text-center focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+          placeholder={setting.placeholder}
+          className={clsx(
+            'px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary',
+            setting.type === 'number' ? 'w-24 text-center' : 'w-44'
+          )}
         />
         <button
           type="submit"

@@ -31,10 +31,10 @@ export async function adminUpdateSetting(
     const supabase = await requireAdmin()
     const { error } = await supabase
       .from('global_settings')
-      .update({ value, updated_at: new Date().toISOString() })
-      .eq('key', key)
+      .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' })
     if (error) return { error: 'Greška pri čuvanju podešavanja.' }
     revalidatePath('/admin/podesavanja')
+    revalidatePath('/', 'layout')
     return {}
   } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }

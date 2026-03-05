@@ -5,7 +5,7 @@ export const metadata = { title: 'Podešavanja | Admin | motooglasi.rs' }
 
 // ─── Ključevi koji se prikazuju (redosled je bitan) ───────────────────────────
 
-const SETTING_META: Record<string, { label: string; description: string }> = {
+const SETTING_META: Record<string, { label: string; description: string; type?: 'text' | 'number'; placeholder?: string }> = {
   listing_duration_days: {
     label: 'Trajanje oglasa (dani)',
     description: 'Koliko dana oglas ostaje aktivan od trenutka objave.',
@@ -17,6 +17,12 @@ const SETTING_META: Record<string, { label: string; description: string }> = {
   listings_limit_per_user: {
     label: 'Limit oglasa po korisniku',
     description: 'Maksimalan broj aktivnih oglasa po korisniku (može se override-ovati per-user).',
+  },
+  gtm_id: {
+    label: 'Google Tag Manager ID',
+    description: 'Unesite vaš GTM container ID',
+    type: 'text',
+    placeholder: 'GTM-XXXXXXX',
   },
 }
 
@@ -34,10 +40,17 @@ export default async function AdminPodesavanjaPage() {
 
   const rows = data ?? []
 
-  const settings = KEYS.flatMap((key) => {
+  const settings = KEYS.map((key) => {
     const row = rows.find((r) => r.key === key)
-    if (!row) return []
-    return [{ key, value: row.value, ...SETTING_META[key] }]
+    const meta = SETTING_META[key]
+    return {
+      key,
+      value: row?.value ?? '',
+      label: meta.label,
+      description: meta.description,
+      type: meta.type ?? 'number',
+      placeholder: meta.placeholder,
+    }
   })
 
   return (
