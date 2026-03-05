@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
+import { notifyAdminNewReport } from '@/app/actions/email'
 
 // ─── Revalidacija putanja nakon izmene oglasa ─────────────────────────────────
 
@@ -153,5 +154,9 @@ export async function submitReport(
   })
 
   if (error) return { error: 'Greška pri slanju prijave.' }
+
+  // Admin notifikacija (fire-and-forget)
+  notifyAdminNewReport(listingId, data)
+
   return { success: true }
 }

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { User, Building2 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import { slugify } from '@/lib/utils/slugify'
-import { sendWelcome } from '@/app/actions/email'
+import { sendWelcome, notifyAdminNewUser } from '@/app/actions/email'
 
 type City = { id: number; name: string; is_popular: boolean }
 type AccountType = 'individual' | 'company'
@@ -177,8 +177,9 @@ export default function OnboardingPage() {
         if (companyError) throw companyError
       }
 
-      // Pošalji welcome email (fire-and-forget)
+      // Pošalji welcome email i admin notifikaciju (fire-and-forget)
       sendWelcome()
+      notifyAdminNewUser()
 
       router.push('/')
       router.refresh()

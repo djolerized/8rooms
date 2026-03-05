@@ -32,6 +32,7 @@ import {
   DeloviForm,
   OpremaForm,
 } from '@/components/postavi-oglas/CategoryForms'
+import { notifyAdminNewListing } from '@/app/actions/email'
 
 // ─── Statički podaci ───────────────────────────────────────────────────────────
 
@@ -564,6 +565,9 @@ export default function PostaviOglasPage() {
 
         if (imagesError) throw imagesError
       }
+
+      // Admin notifikacija (fire-and-forget)
+      notifyAdminNewListing(listing.id)
 
       router.push(`/oglas/${listing.slug}`)
     } catch (err) {
