@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import HeroSearch from './HeroSearch'
-import LatestListings from './LatestListings'
 import ListingCard from '@/components/listings/ListingCard'
+import ListingCardSkeleton from '@/components/ui/ListingCardSkeleton'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
+import { loadMoreListings } from '@/app/actions'
 
 interface Category {
   id: number
@@ -22,22 +23,38 @@ interface HomeClientProps {
   categories: Category[]
   cities: City[]
   initialCount: number
-  featured: ListingCardListing[]
-  latest: ListingCardListing[]
+  listings: ListingCardListing[]
+  initialNonPromotedCount: number
 }
 
 export default function HomeClient({
   categories,
   cities,
   initialCount,
-  featured,
-  latest,
+  listings,
+  initialNonPromotedCount,
 }: HomeClientProps) {
   const [filterSlug, setFilterSlug] = useState<string | null>(null)
+  const [allListings, setAllListings] = useState(listings)
+  const [page, setPage] = useState(1)
+  const [loading, setLoading] = useState(false)
+  const [hasMore, setHasMore] = useState(initialNonPromotedCount === 8)
 
-  const filteredFeatured = filterSlug
-    ? featured.filter((l) => l.category.slug === filterSlug)
-    : featured
+  const filteredListings = filterSlug
+    ? allListings.filter((l) => l.category.slug === filterSlug)
+    : allListings
+
+  async function handleLoadMore() {
+    setLoading(true)
+    try {
+      const more = await loadMoreListings(page)
+      setAllListings((prev) => [...prev, ...more])
+      setPage((prev) => prev + 1)
+      if (more.length < 8) setHasMore(false)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <>
@@ -48,23 +65,31 @@ export default function HomeClient({
         onCategoryChange={(cat) => setFilterSlug(cat?.slug ?? null)}
       />
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12 space-y-12">
-        {filteredFeatured.length > 0 && (
-          <section>
-            <h2 className="text-2xl font-bold text-dark mb-6">Istaknuti oglasi</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {filteredFeatured.map((listing, i) => (
-                <ListingCard key={listing.id} listing={listing} priority={i < 4} />
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12">
+        {filteredListings.length === 0 ? (
+          <p className="text-gray-500 text-sm">Nema oglasa za prikaz.</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {filteredListings.map((listing, i) => (
+              <ListingCard key={listing.id} listing={listing} priority={i < 4} />
+            ))}
+            {loading &&
+              Array.from({ length: 8 }).map((_, i) => (
+                <ListingCardSkeleton key={`skel-${i}`} />
               ))}
-            </div>
-          </section>
+          </div>
         )}
 
-        <LatestListings
-          initialListings={latest}
-          priorityCount={filteredFeatured.length === 0 ? 4 : 0}
-          filterCategorySlug={filterSlug}
-        />
+        {hasMore && !loading && (
+          <div className="text-center mt-8">
+            <button
+              onClick={handleLoadMore}
+              className="px-8 py-2.5 border border-primary text-primary hover:bg-primary hover:text-white font-semibold text-sm rounded-lg transition-colors"
+            >
+              Učitaj više
+            </button>
+          </div>
+        )}
       </div>
     </>
   )

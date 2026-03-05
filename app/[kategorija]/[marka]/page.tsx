@@ -200,10 +200,29 @@ export default async function MarkaPage({ params }: { params: Params }) {
     .eq('status', 'active')
     .eq('category_id', category.id)
     .eq('brand_id', brand.id)
+    .order('promoted_until', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
     .range(0, PER_PAGE - 1)
 
   const rawListings = (listingsData ?? []) as unknown as RawListing[]
+
+  // Shuffle promoted listings within the page results
+  const now = new Date().toISOString()
+  let promotedEnd = 0
+  for (let i = 0; i < rawListings.length; i++) {
+    if (rawListings[i].promoted_until && rawListings[i].promoted_until! > now) {
+      promotedEnd = i + 1
+    } else {
+      break
+    }
+  }
+  if (promotedEnd > 1) {
+    for (let i = promotedEnd - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rawListings[i], rawListings[j]] = [rawListings[j], rawListings[i]]
+    }
+  }
+
   const initialListings = rawListings.map(toListingCard)
   const initialTotal = count ?? 0
 

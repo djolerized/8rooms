@@ -75,7 +75,7 @@ export default async function HomePage() {
   const supabase = createClient()
   const now = new Date().toISOString()
 
-  const [categoriesRes, citiesRes, countRes, featuredRes, latestRes] = await Promise.all([
+  const [categoriesRes, citiesRes, countRes, promotedRes, nonPromotedRes] = await Promise.all([
     supabase.from('categories').select('id, name, slug, icon').order('sort_order'),
 
     supabase
@@ -94,15 +94,13 @@ export default async function HomePage() {
       .from('listings')
       .select(LISTING_SELECT)
       .eq('status', 'active')
-      .eq('promotion_type', 'featured')
-      .gt('promoted_until', now)
-      .order('promoted_until', { ascending: false })
-      .limit(8),
+      .gt('promoted_until', now),
 
     supabase
       .from('listings')
       .select(LISTING_SELECT)
       .eq('status', 'active')
+      .or(`promoted_until.is.null,promoted_until.lte.${now}`)
       .order('created_at', { ascending: false })
       .limit(8),
   ])
@@ -110,8 +108,17 @@ export default async function HomePage() {
   const categories = categoriesRes.data ?? []
   const cities = citiesRes.data ?? []
   const initialCount = countRes.count ?? 0
-  const featured = ((featuredRes.data ?? []) as unknown as RawListing[]).map(toListingCard)
-  const latest = ((latestRes.data ?? []) as unknown as RawListing[]).map(toListingCard)
+
+  // Shuffle promoted listings (Fisher-Yates)
+  const promotedRaw = (promotedRes.data ?? []) as unknown as RawListing[]
+  for (let i = promotedRaw.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [promotedRaw[i], promotedRaw[j]] = [promotedRaw[j], promotedRaw[i]]
+  }
+
+  const promoted = promotedRaw.map(toListingCard)
+  const nonPromoted = ((nonPromotedRes.data ?? []) as unknown as RawListing[]).map(toListingCard)
+  const listings = [...promoted, ...nonPromoted]
 
   return (
     <main>
@@ -119,8 +126,8 @@ export default async function HomePage() {
         categories={categories}
         cities={cities}
         initialCount={initialCount}
-        featured={featured}
-        latest={latest}
+        listings={listings}
+        initialNonPromotedCount={nonPromoted.length}
       />
     </main>
   )

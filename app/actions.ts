@@ -54,12 +54,14 @@ export async function loadMoreListings(page: number): Promise<ListingCardListing
   const perPage = 8
   const from = page * perPage
   const to = from + perPage - 1
+  const now = new Date().toISOString()
 
   const supabase = createClient()
   const { data } = await supabase
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
+    .or(`promoted_until.is.null,promoted_until.lte.${now}`)
     .order('created_at', { ascending: false })
     .range(from, to)
 

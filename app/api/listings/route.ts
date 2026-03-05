@@ -153,7 +153,10 @@ export async function GET(request: NextRequest) {
       query = query.order('price', { ascending: false, nullsFirst: false })
       break
     default:
-      query = query.order('created_at', { ascending: false })
+      // Promoted first, then by created_at DESC
+      query = query
+        .order('promoted_until', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
   }
 
   // Paginacija
@@ -166,7 +169,28 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  const listings: ListingCardListing[] = ((data ?? []) as unknown as RawListing[]).map(toListingCard)
+  const rawListings = (data ?? []) as unknown as RawListing[]
+
+  // Shuffle promoted listings within page results (for default sort)
+  if (sort === 'newest' || !sort) {
+    const now = new Date().toISOString()
+    let promotedEnd = 0
+    for (let i = 0; i < rawListings.length; i++) {
+      if (rawListings[i].promoted_until && rawListings[i].promoted_until! > now) {
+        promotedEnd = i + 1
+      } else {
+        break
+      }
+    }
+    if (promotedEnd > 1) {
+      for (let i = promotedEnd - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rawListings[i], rawListings[j]] = [rawListings[j], rawListings[i]]
+      }
+    }
+  }
+
+  const listings: ListingCardListing[] = rawListings.map(toListingCard)
 
   return NextResponse.json({
     listings,
