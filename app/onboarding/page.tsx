@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { User, Building2 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import { slugify } from '@/lib/utils/slugify'
+import { sendWelcome } from '@/app/actions/email'
 
 type City = { id: number; name: string; is_popular: boolean }
 type AccountType = 'individual' | 'company'
@@ -175,6 +176,9 @@ export default function OnboardingPage() {
           .upsert({ user_id: user.id, company_name: companyNameTrimmed, slug: slugify(companyNameTrimmed), pib: company.pib.trim() })
         if (companyError) throw companyError
       }
+
+      // Pošalji welcome email (fire-and-forget)
+      sendWelcome()
 
       router.push('/')
       router.refresh()

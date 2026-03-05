@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { MessageCircle, Loader2, ArrowLeft, Send } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
+import { notifyNewMessage } from '@/app/actions/email'
 
 // ─── Tipovi ────────────────────────────────────────────────────────────────────
 
@@ -285,6 +286,9 @@ function ChatPanel({
       .from('conversations')
       .update({ updated_at: new Date().toISOString() })
       .eq('id', conversationId)
+
+    // Email notifikacija primaocu (fire-and-forget, samo ako ima nepročitanih > 4h)
+    notifyNewMessage(conversationId, userId)
 
     setSending(false)
     inputRef.current?.focus()
