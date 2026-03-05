@@ -1,13 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useTransition } from "react";
 import { sendContactMessage } from "./actions";
 
 export default function KontaktForm() {
-  const [state, formAction, isPending] = useActionState(sendContactMessage, null);
+  const [isPending, startTransition] = useTransition();
+  const [state, setState] = useState<{ error?: string; success?: string } | null>(null);
+
+  const handleSubmit = (formData: FormData) => {
+    startTransition(async () => {
+      const result = await sendContactMessage(formData);
+      setState(result);
+    });
+  };
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={handleSubmit} className="space-y-5">
       <div>
         <label htmlFor="name" className="mb-1 block text-sm font-medium text-dark">
           Ime i prezime

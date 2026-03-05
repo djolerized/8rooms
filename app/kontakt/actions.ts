@@ -5,7 +5,6 @@ import { resend, EMAIL_FROM } from "@/lib/email/resend";
 type State = { error?: string; success?: string } | null;
 
 export async function sendContactMessage(
-  _prev: State,
   formData: FormData
 ): Promise<State> {
   const name = (formData.get("name") as string)?.trim();
