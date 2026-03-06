@@ -20,6 +20,7 @@ import {
   Clock,
   Building2,
   User,
+  BadgeCheck,
 } from 'lucide-react'
 import { startConversation } from '@/app/oglas/actions'
 import BannerSlot from '@/components/banners/BannerSlot'
@@ -68,6 +69,7 @@ type CompanyProfile = {
   phone_2: string | null
   working_hours: string | null
   website: string | null
+  is_verified: boolean | null
 }
 
 type RawCard = {
@@ -325,7 +327,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   if (listing.profile?.is_company) {
     const { data: cp } = await supabase
       .from('company_profiles')
-      .select('company_name, slug, logo_url, phone_1, phone_2, working_hours, website')
+      .select('company_name, slug, logo_url, phone_1, phone_2, working_hours, website, is_verified')
       .eq('user_id', listing.profile.id)
       .single()
     company = cp as CompanyProfile | null
@@ -637,9 +639,17 @@ export default async function OglasPage({ params }: { params: { slug: string } }
                           >
                             {company.company_name}
                           </Link>
-                          <span className="text-[11px] bg-[#F7F7F7] text-[#717171] px-2 py-0.5 rounded-full">
-                            Firma
-                          </span>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[11px] bg-[#F7F7F7] text-[#717171] px-2 py-0.5 rounded-full leading-none inline-flex items-center h-[22px]">
+                              Firma
+                            </span>
+                            {company.is_verified && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-green-700 bg-green-50 border border-green-200 px-2 py-0.5 rounded-full leading-none h-[22px]">
+                                <BadgeCheck size={12} className="text-green-600" />
+                                Verifikovan profil
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
