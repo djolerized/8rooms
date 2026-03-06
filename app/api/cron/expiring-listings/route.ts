@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       const email = (listing.user as { email: string } | null)?.email
       if (!email) continue
 
-      const categorySlug = (listing.category as { slug: string } | null)?.slug ?? 'motocikli'
+      const _categorySlug = (listing.category as { slug: string } | null)?.slug ?? 'motocikli'
       const listingUrl = `https://motooglasi.rs/oglas/${listing.slug}`
       const renewUrl = `https://motooglasi.rs/moj-nalog/oglasi/${listing.slug}/obnovi`
 
