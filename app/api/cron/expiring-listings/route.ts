@@ -36,7 +36,8 @@ export async function GET(request: NextRequest) {
     if (!listings || listings.length === 0) continue
 
     for (const listing of listings) {
-      const email = (listing.user as { email: string } | null)?.email
+      const userArr = listing.user as { email: string }[] | null
+      const email = Array.isArray(userArr) ? userArr[0]?.email : (listing.user as { email: string } | null)?.email
       if (!email) continue
 
       const listingUrl = `https://motooglasi.rs/oglas/${listing.slug}`
