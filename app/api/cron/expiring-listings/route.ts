@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { resend, EMAIL_FROM } from '@/lib/email/resend'
 import ListingExpiringEmail from '@/emails/listing-expiring'
 
+type UserWithEmail = { email: string } | null
+
 export const dynamic = 'force-dynamic'
 
 const DAYS_TO_NOTIFY = [7, 3, 1]
@@ -36,8 +38,8 @@ export async function GET(request: NextRequest) {
     if (!listings || listings.length === 0) continue
 
     for (const listing of listings) {
-      const user = listing.user as any
-      const email = (Array.isArray(user) ? user[0]?.email : user?.email) as string | undefined
+      const user = listing.user as unknown as UserWithEmail
+      const email = user?.email
       if (!email) continue
 
       const listingUrl = `https://motooglasi.rs/oglas/${listing.slug}`
