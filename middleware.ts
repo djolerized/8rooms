@@ -11,7 +11,7 @@ const PROTECTED_ROUTES = [
   '/admin',
 ]
 
-// Rute izuzete od onboarding provere
+// Rute izuzete od onboarding i email verifikacije provere
 const ONBOARDING_EXEMPT = [
   '/onboarding',
   '/prijava',
@@ -19,6 +19,7 @@ const ONBOARDING_EXEMPT = [
   '/auth',
   '/zaboravljena-lozinka',
   '/nova-lozinka',
+  '/verifikacija-emaila',
 ]
 
 export async function middleware(request: NextRequest) {
@@ -65,8 +66,14 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Ako je korisnik ulogovan ali nije verifikovao email, preusmeri na verifikaciju.
+  if (user && isProtected && !isExempt && !user.email_confirmed_at) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/verifikacija-emaila';
+    return NextResponse.redirect(url);
+  }
+
   // Ako je korisnik ulogovan i pristupa zaštićenoj ruti, proveri onboarding.
-  // Namerno NE proveravamo email_confirmed_at — platforma radi i bez potvrde emaila.
   if (user && isProtected && !isExempt) {
     const { data: profile } = await supabase
       .from('profiles')
