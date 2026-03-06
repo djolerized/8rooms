@@ -4,9 +4,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: '*',
-      allow: '/',
-      disallow: ['/admin', '/moj-nalog', '/poruke', '/wallet', '/onboarding'],
+      disallow: '/',
     },
-    sitemap: 'https://motooglasi.rs/sitemap.xml',
   }
 }
