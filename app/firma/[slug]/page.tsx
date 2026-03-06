@@ -139,7 +139,6 @@ export default async function FirmaPage({
 
   // Unique categories & brands from this company's listings (for filter)
   const categoryMap = new Map<string, { name: string; slug: string }>()
-  const _brandSet = new Set<string>()
   for (const l of listings) {
     if (l.category?.slug) categoryMap.set(l.category.slug, l.category)
   }
