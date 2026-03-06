@@ -266,7 +266,7 @@ export default function PostaviOglasPage() {
         supabase
           .from('brands')
           .select('id, name, category_id')
-          .in('category_id', [1, 2, 3])
+          .in('category_id', [1, 2, 3, 6])
           .eq('is_active', true)
           .order('sort_order', { ascending: true })
           .order('name', { ascending: true }),
@@ -294,6 +294,7 @@ export default function PostaviOglasPage() {
   const motoBrands    = brands.filter((b) => b.category_id === 1)
   const evBrands      = brands.filter((b) => b.category_id === 2)
   const kacigaBrands  = brands.filter((b) => b.category_id === 3)
+  const gumeBrands    = brands.filter((b) => b.category_id === 6)
 
   // ─── Odabir kategorije ────────────────────────────────────────────────────────
 
@@ -500,7 +501,7 @@ export default function PostaviOglasPage() {
       const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString()
 
       const catId = selectedCategory!.id
-      const listingBrandId = [1, 2, 3].includes(catId) && brandId ? parseInt(brandId) : null
+      const listingBrandId = [1, 2, 3, 6].includes(catId) && brandId ? parseInt(brandId) : null
 
       // INSERT listings
       const { data: listing, error: listingError } = await supabase
@@ -847,7 +848,14 @@ export default function PostaviOglasPage() {
           )}
 
           {catId === 6 && (
-            <GumaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+            <GumaForm
+              attrs={attributes}
+              onChange={setAttributes}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              brands={gumeBrands}
+              errors={errors}
+            />
           )}
 
           {catId === 7 && (

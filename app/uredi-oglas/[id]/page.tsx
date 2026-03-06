@@ -230,7 +230,7 @@ export default function UrediOglasPage() {
         supabase
           .from('brands')
           .select('id, name, category_id')
-          .in('category_id', [1, 2, 3])
+          .in('category_id', [1, 2, 3, 6])
           .eq('is_active', true)
           .order('sort_order', { ascending: true })
           .order('name', { ascending: true }),
@@ -326,6 +326,7 @@ export default function UrediOglasPage() {
   const motoBrands    = brands.filter((b) => b.category_id === 1)
   const evBrands      = brands.filter((b) => b.category_id === 2)
   const kacigaBrands  = brands.filter((b) => b.category_id === 3)
+  const gumeBrands    = brands.filter((b) => b.category_id === 6)
 
   function setField<K extends keyof StepForm>(key: K, value: StepForm[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -517,7 +518,7 @@ export default function UrediOglasPage() {
 
       const catId = selectedCategory!.id
       const listingBrandId =
-        [1, 3].includes(catId) && brandId
+        [1, 3, 6].includes(catId) && brandId
           ? parseInt(brandId)
           : catId === 2 && evSubcategory === 'elektricni-motor' && brandId
             ? parseInt(brandId)
@@ -895,7 +896,14 @@ export default function UrediOglasPage() {
             )}
 
             {selectedCategory?.id === 6 && (
-              <GumaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+              <GumaForm
+                attrs={attributes}
+                onChange={setAttributes}
+                brandId={brandId}
+                onBrandChange={setBrandId}
+                brands={gumeBrands}
+                errors={errors}
+              />
             )}
 
             {selectedCategory?.id === 7 && (

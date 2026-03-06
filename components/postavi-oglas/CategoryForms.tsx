@@ -211,7 +211,16 @@ export function ObucaForm({ attrs, onChange, errors }: SimpleProps) {
 
 const TIRE_POSITIONS = ['Prednja', 'Zadnja', 'Univerzalna']
 
-export function GumaForm({ attrs, onChange, errors }: SimpleProps) {
+type GumaProps = {
+  attrs: Attrs
+  onChange: (attrs: Attrs) => void
+  brandId: string
+  onBrandChange: (id: string) => void
+  brands: Brand[]
+  errors: Record<string, string>
+}
+
+export function GumaForm({ attrs, onChange, brandId, onBrandChange, brands, errors }: GumaProps) {
   function set(key: string, value: unknown) {
     onChange({ ...attrs, [key]: value })
   }
@@ -220,12 +229,20 @@ export function GumaForm({ attrs, onChange, errors }: SimpleProps) {
     <div className="space-y-5">
 
       <FormField label="Proizvođač" required error={errors.brand}>
-        <input
-          type="text" placeholder="npr. Mitas"
-          value={String(attrs.brand ?? '')}
-          onChange={(e) => set('brand', e.target.value)}
+        <select
+          value={brandId}
+          onChange={(e) => {
+            const selected = brands.find((b) => String(b.id) === e.target.value)
+            onBrandChange(e.target.value)
+            onChange({ ...attrs, brand: selected?.name ?? '' })
+          }}
           className={fieldCls(!!errors.brand)}
-        />
+        >
+          <option value="">Odaberite proizvođača</option>
+          {brands.map((b) => (
+            <option key={b.id} value={String(b.id)}>{b.name}</option>
+          ))}
+        </select>
       </FormField>
 
       {/* Dimenzije gume */}
