@@ -161,10 +161,11 @@ function generateSlugAndTitle(params: {
       const w   = String(a.width        || '')
       const ar  = String(a.aspect_ratio || '')
       const rim = String(a.rim_size     || '')
+      const pos = String(a.position     || '')
       const dimTitle = w && ar && rim ? `${w}/${ar} R${rim}` : ''
       const dimSlug  = w && ar && rim ? `${w}-${ar}-r${rim}` : ''
-      titleParts = [dimTitle, cityName].filter(Boolean)
-      slugParts  = [dimSlug,  s(cityName)].filter(Boolean)
+      titleParts = [brand, dimTitle, pos, cityName].filter(Boolean)
+      slugParts  = [s(brand), dimSlug, s(cityName)].filter(Boolean)
       break
     }
     case 'delovi': {
