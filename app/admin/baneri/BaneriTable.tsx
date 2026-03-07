@@ -119,6 +119,7 @@ function ImageUploadField({
   onFileChange: (file: File | null) => void
   onFileClear: () => void
 }) {
+  const [fileError, setFileError] = useState('')
   const inputClass =
     'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
 
@@ -162,6 +163,19 @@ function ImageUploadField({
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null
+              if (f) {
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
+                  setFileError('Podržani formati: JPG, PNG, WebP')
+                  e.target.value = ''
+                  return
+                }
+                if (f.size > 2 * 1024 * 1024) {
+                  setFileError('Slika je prevelika. Maksimalna veličina je 2MB.')
+                  e.target.value = ''
+                  return
+                }
+              }
+              setFileError('')
               onFileChange(f)
               if (f) onUrlChange('')
             }}
@@ -178,6 +192,7 @@ function ImageUploadField({
           </button>
         )}
       </div>
+      {fileError && <p className="text-xs text-red-500 mt-1">{fileError}</p>}
     </div>
   )
 }

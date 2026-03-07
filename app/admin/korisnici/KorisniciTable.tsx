@@ -276,6 +276,10 @@ function EditModal({
   }
 
   async function handleLogoUpload(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('error', 'Slika je prevelika. Maksimalna veličina je 2MB.')
+      return
+    }
     setUploadingLogo(true)
     const fd = new FormData()
     fd.append('file', file)
@@ -300,6 +304,10 @@ function EditModal({
   }
 
   async function handleCoverUpload(file: File) {
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('error', 'Slika je prevelika. Maksimalna veličina je 2MB.')
+      return
+    }
     setUploadingCover(true)
     const fd = new FormData()
     fd.append('file', file)
