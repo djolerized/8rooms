@@ -76,7 +76,7 @@ export default async function HomePage() {
   const supabase = createClient()
   const now = new Date().toISOString()
 
-  const [categoriesRes, citiesRes, countRes, promotedRes, nonPromotedRes] = await Promise.all([
+  const [categoriesRes, citiesRes, countRes, promotedRes, nonPromotedRes, categoryContentRes] = await Promise.all([
     supabase.from('categories').select('id, name, slug, icon').order('sort_order'),
 
     supabase
@@ -104,11 +104,16 @@ export default async function HomePage() {
       .or(`promoted_until.is.null,promoted_until.lte.${now}`)
       .order('created_at', { ascending: false })
       .limit(8),
+
+    supabase
+      .from('category_content')
+      .select('*, categories(slug)'),
   ])
 
   const categories = categoriesRes.data ?? []
   const cities = citiesRes.data ?? []
   const initialCount = countRes.count ?? 0
+  const categoryContent = categoryContentRes.data ?? []
 
   // Shuffle promoted listings (Fisher-Yates)
   const promotedRaw = (promotedRes.data ?? []) as unknown as RawListing[]
@@ -132,6 +137,7 @@ export default async function HomePage() {
         initialCount={initialCount}
         listings={listings}
         initialNonPromotedCount={nonPromoted.length}
+        categoryContent={categoryContent}
       />
     </main>
   )

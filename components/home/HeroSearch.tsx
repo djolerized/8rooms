@@ -72,10 +72,20 @@ interface Model {
   slug: string
 }
 
+interface CategoryContent {
+  category_id: number
+  h1_line1: string
+  h1_highlight: string
+  h1_line2: string | null
+  tagline: string | null
+  categories: { slug: string } | null
+}
+
 interface HeroSearchProps {
   categories: Category[]
   cities: City[]
   initialCount: number
+  categoryContent?: CategoryContent[]
   onCategoryChange?: (category: Category | null) => void
 }
 
@@ -201,7 +211,7 @@ function SelectField({
 
 // ─── Main Component ────────────────────────────────────────────────────────────
 
-export default function HeroSearch({ categories, cities, initialCount, onCategoryChange }: HeroSearchProps) {
+export default function HeroSearch({ categories, cities, initialCount, categoryContent = [], onCategoryChange }: HeroSearchProps) {
   const router = useRouter()
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
@@ -214,6 +224,20 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
   const [searchQuery, setSearchQuery] = useState('')
   const [filters, setFilters] = useState<HeroFilters>(INITIAL_FILTERS)
   const [showMoreFilters, setShowMoreFilters] = useState(false)
+
+  const [heroVisible, setHeroVisible] = useState(true)
+
+  // Dynamic hero content based on selected category
+  const catSlugForContent = selectedCategory?.slug ?? 'motocikli'
+  const heroContent = categoryContent.find(c => c.categories?.slug === catSlugForContent)
+    ?? categoryContent.find(c => c.categories?.slug === 'motocikli')
+
+  // Fade animation on category change
+  useEffect(() => {
+    setHeroVisible(false)
+    const timer = setTimeout(() => setHeroVisible(true), 150)
+    return () => clearTimeout(timer)
+  }, [catSlugForContent])
 
   const [count, setCount] = useState(initialCount)
   const [countLoading, setCountLoading] = useState(false)
@@ -395,11 +419,31 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     <section className="bg-white py-10 sm:py-16">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Heading */}
-        <div className="text-center mb-8">
+        <div className={clsx(
+          "text-center mb-8 transition-opacity duration-300",
+          heroVisible ? "opacity-100" : "opacity-0"
+        )}>
           <h1 className="text-[40px] font-bold text-[#1A1A1A] leading-tight mb-3">
-            Pronađi <span className="text-[#E86517]">savršen</span> motor
+            {heroContent ? (
+              <>
+                {heroContent.h1_line1}{' '}
+                <span className="text-[#E86517]">{heroContent.h1_highlight}</span>
+                {heroContent.h1_line2 && (
+                  <>
+                    <br />
+                    {heroContent.h1_line2}
+                  </>
+                )}
+              </>
+            ) : (
+              <>Pronađi <span className="text-[#E86517]">savršen</span> motor</>
+            )}
           </h1>
-          <p className="text-lg text-[#717171]">Kupuj i prodaj motocikle u Srbiji</p>
+          {heroContent?.tagline ? (
+            <p className="text-lg text-[#717171]">{heroContent.tagline}</p>
+          ) : (
+            <p className="text-lg text-[#717171]">Kupuj i prodaj motocikle u Srbiji</p>
+          )}
         </div>
 
         {/* Filter box */}
