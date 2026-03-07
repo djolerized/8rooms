@@ -235,16 +235,37 @@ export default async function MarkaPage({ params }: { params: Params }) {
   const initialListings = rawListings.map(toListingCard)
   const initialTotal = count ?? 0
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${brand.name} ${category.name.toLowerCase()} na prodaju u Srbiji`,
+    description: `Oglasi za ${brand.name} ${category.name.toLowerCase()} na motooglasi.rs`,
+    url: `https://motooglasi.rs/${category.slug}/${brand.slug}`,
+    numberOfItems: initialTotal,
+    itemListElement: initialListings.slice(0, 10).map((listing, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `https://motooglasi.rs/oglas/${listing.slug}`,
+      name: listing.title,
+    })),
+  }
+
   return (
-    <CategoryPage
-      categoryName={category.name}
-      categorySlug={category.slug}
-      brandName={brand.name}
-      brandSlug={brand.slug}
-      brands={categoryBrands ?? []}
-      cities={citiesRes.data ?? []}
-      initialListings={initialListings}
-      initialTotal={initialTotal}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CategoryPage
+        categoryName={category.name}
+        categorySlug={category.slug}
+        brandName={brand.name}
+        brandSlug={brand.slug}
+        brands={categoryBrands ?? []}
+        cities={citiesRes.data ?? []}
+        initialListings={initialListings}
+        initialTotal={initialTotal}
+      />
+    </>
   )
 }

@@ -160,16 +160,37 @@ export default async function KvadoviPage() {
   const initialListings = rawListings.map(toListingCard)
   const initialTotal = listingsRes.count ?? 0
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Kvadovi na prodaju u Srbiji',
+    description: 'Oglasi za kvadove na motooglasi.rs',
+    url: 'https://motooglasi.rs/kvadovi',
+    numberOfItems: initialTotal,
+    itemListElement: initialListings.slice(0, 10).map((listing, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `https://motooglasi.rs/oglas/${listing.slug}`,
+      name: listing.title,
+    })),
+  }
+
   return (
-    <CategoryPage
-      categoryName={category.name}
-      categorySlug={category.slug}
-      brandName={null}
-      brandSlug={null}
-      brands={brands}
-      cities={cities}
-      initialListings={initialListings}
-      initialTotal={initialTotal}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CategoryPage
+        categoryName={category.name}
+        categorySlug={category.slug}
+        brandName={null}
+        brandSlug={null}
+        brands={brands}
+        cities={cities}
+        initialListings={initialListings}
+        initialTotal={initialTotal}
+      />
+    </>
   )
 }

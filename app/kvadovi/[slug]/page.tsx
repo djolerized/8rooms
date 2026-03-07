@@ -263,18 +263,42 @@ export default async function KvadoviSlugPage({ params }: { params: Params }) {
     const rawListings = (listingsRes.data ?? []) as unknown as RawListing[]
     shufflePromoted(rawListings)
 
+    const initialListings = rawListings.map(toListingCard)
+    const initialTotal = listingsRes.count ?? 0
+
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `${label} kvadovi na prodaju u Srbiji`,
+      description: `Oglasi za ${label.toLowerCase()} kvadove na motooglasi.rs`,
+      url: `https://motooglasi.rs/kvadovi/${slug}`,
+      numberOfItems: initialTotal,
+      itemListElement: initialListings.slice(0, 10).map((listing, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `https://motooglasi.rs/oglas/${listing.slug}`,
+        name: listing.title,
+      })),
+    }
+
     return (
-      <CategoryPage
-        categoryName={category.name}
-        categorySlug={category.slug}
-        brandName={label}
-        brandSlug={null}
-        brands={brandsRes.data ?? []}
-        cities={citiesRes.data ?? []}
-        initialListings={rawListings.map(toListingCard)}
-        initialTotal={listingsRes.count ?? 0}
-        fixedApiParams={{ quad_type: slug }}
-      />
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <CategoryPage
+          categoryName={category.name}
+          categorySlug={category.slug}
+          brandName={label}
+          brandSlug={null}
+          brands={brandsRes.data ?? []}
+          cities={citiesRes.data ?? []}
+          initialListings={initialListings}
+          initialTotal={initialTotal}
+          fixedApiParams={{ quad_type: slug }}
+        />
+      </>
     )
   }
 
@@ -306,17 +330,41 @@ export default async function KvadoviSlugPage({ params }: { params: Params }) {
   const rawListings = (listingsRes.data ?? []) as unknown as RawListing[]
   shufflePromoted(rawListings)
 
+  const initialListings = rawListings.map(toListingCard)
+  const initialTotal = listingsRes.count ?? 0
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: `${brand.name} kvadovi na prodaju u Srbiji`,
+    description: `Oglasi za ${brand.name} kvadove na motooglasi.rs`,
+    url: `https://motooglasi.rs/kvadovi/${brand.slug}`,
+    numberOfItems: initialTotal,
+    itemListElement: initialListings.slice(0, 10).map((listing, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: `https://motooglasi.rs/oglas/${listing.slug}`,
+      name: listing.title,
+    })),
+  }
+
   return (
-    <CategoryPage
-      categoryName={category.name}
-      categorySlug={category.slug}
-      brandName={brand.name}
-      brandSlug={brand.slug}
-      brands={brandsRes.data ?? []}
-      cities={citiesRes.data ?? []}
-      initialListings={rawListings.map(toListingCard)}
-      initialTotal={listingsRes.count ?? 0}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <CategoryPage
+        categoryName={category.name}
+        categorySlug={category.slug}
+        brandName={brand.name}
+        brandSlug={brand.slug}
+        brands={brandsRes.data ?? []}
+        cities={citiesRes.data ?? []}
+        initialListings={initialListings}
+        initialTotal={initialTotal}
+      />
+    </>
   )
 }
 
