@@ -37,6 +37,7 @@ Svaka kategorija ima specifičan skup polja koja korisnik popunjava:
 5. **Obuća** — marka, veličina, tip, stanje...
 6. **Gume** — dimenzija, marka, tip (prednja/zadnja), stanje, pređeno km...
 7. **Delovi i oprema** — kategorija dela, kompatibilnost (marka/model motocikla), stanje...
+8. **Kvadovi** — marka, model, godište, tip (sportski/radni/dečiji/električni), kubikaža, snaga, pogon...
 
 ---
 
@@ -73,6 +74,7 @@ Svaka kategorija ima specifičan skup polja koja korisnik popunjava:
 
 - `/` — Homepage sa istaknutim oglasima i pretragom
 - `/oglasi/[kategorija]` — Lista oglasa po kategoriji
+- `/kvadovi/[tip-ili-marka]` — Potkategorija kvadova po tipu ili marki
 - `/oglas/[slug]` — Detaljna stranica oglasa
 - `/postavi-oglas` — Forma za postavljanje oglasa (auth required)
 - `/profil/[username]` — Javni profil korisnika

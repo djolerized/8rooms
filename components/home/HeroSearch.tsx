@@ -15,6 +15,7 @@ import {
   Circle,
   Wrench,
   Package,
+  Square,
   type LucideIcon,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -42,6 +43,7 @@ import {
   TIRE_RIM_SIZES,
   TIRE_POSITIONS,
   EQUIPMENT_TYPES,
+  QUAD_TYPES,
 } from '@/lib/filter-constants'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -102,6 +104,7 @@ type HeroFilters = {
   tire_position: string
   compatible_brand: string
   equipment_type: string
+  quad_type: string
 }
 
 const INITIAL_FILTERS: HeroFilters = {
@@ -129,6 +132,7 @@ const INITIAL_FILTERS: HeroFilters = {
   tire_position: '',
   compatible_brand: '',
   equipment_type: '',
+  quad_type: '',
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -142,6 +146,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   circle: Circle,
   wrench: Wrench,
   package: Package,
+  square: Square,
 }
 
 // Categories that have "Više filtera" collapsible section
@@ -333,6 +338,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
     if (slug && brandSlug) {
       router.push(`/${slug}/${brandSlug}${qsSuffix}`)
+    } else if (slug === 'kvadovi' && filters.quad_type) {
+      // Quad type becomes URL segment when no brand is selected
+      params.delete('quad_type')
+      const qs2 = params.toString()
+      const qs2Suffix = qs2 ? `?${qs2}` : ''
+      router.push(`/kvadovi/${filters.quad_type}${qs2Suffix}`)
     } else if (slug) {
       router.push(`/${slug}${qsSuffix}`)
     } else {
@@ -370,6 +381,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
       case 'obuca': return 4 // Tip obuće, Marka, Cena, Grad
       case 'gume': return 4 // Marka, Pozicija, Cena, Grad
       case 'delovi': return 4 // Kompatibilna marka, Stanje, Cena, Grad
+      case 'kvadovi': return 4 // Marka, Tip, Cena, Grad
       case 'oprema': return 4 // Tip opreme, Stanje, Cena, Grad
       default: return 2 // Cena, Grad (no category selected)
     }
@@ -807,6 +819,56 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
                   <option value="">Sve</option>
                   {CONDITION_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>{o.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Cena do"
+                  value={maxPrice ?? ''}
+                  onChange={(v) => setMaxPrice(v ? Number(v) : null)}
+                >
+                  <option value="">Bez ograničenja</option>
+                  {PRICE_OPTIONS.map((p) => (
+                    <option key={p.value} value={p.value}>{p.label}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Grad"
+                  value={selectedCity?.id ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                >
+                  <option value="">Svi gradovi</option>
+                  {cities.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </SelectField>
+              </>
+            )}
+
+            {/* ── Kvadovi ── */}
+            {catSlug === 'kvadovi' && (
+              <>
+                <SelectField
+                  label="Marka"
+                  value={selectedBrand?.id ?? ''}
+                  onChange={(v) => setSelectedBrand(brands.find((b) => b.id === Number(v)) ?? null)}
+                  disabled={brands.length === 0}
+                >
+                  <option value="">Sve marke</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </SelectField>
+
+                <SelectField
+                  label="Tip"
+                  value={filters.quad_type}
+                  onChange={(v) => setFilter('quad_type', v)}
+                >
+                  <option value="">Sve</option>
+                  {QUAD_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
                 </SelectField>
 

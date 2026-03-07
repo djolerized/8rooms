@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
   const tirePosition = searchParams.get('tire_position')
   const compatibleBrand = searchParams.get('compatible_brand')
   const equipmentType = searchParams.get('equipment_type')
+  const quadType = searchParams.get('quad_type')
 
   if (!categorySlug) {
     return NextResponse.json({ error: 'Category required' }, { status: 400 })
@@ -98,12 +99,69 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Category not found' }, { status: 404 })
   }
 
+  // Cross-category: /kvadovi/elektricni ↔ /elektricna-vozila (elektricni-kvad)
+  const isKvadCross = categorySlug === 'kvadovi' && quadType === 'elektricni'
+  const isEvCross = categorySlug === 'elektricna-vozila'
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let query: any = supabase
-    .from('listings')
-    .select(LISTING_SELECT, { count: 'exact' })
-    .eq('status', 'active')
-    .eq('category_id', category.id)
+  let query: any
+
+  if (isKvadCross) {
+    const { data: evCategory } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', 'elektricna-vozila')
+      .single()
+    const evCatId = evCategory?.id ?? 0
+
+    query = supabase
+      .from('listings')
+      .select(LISTING_SELECT, { count: 'exact' })
+      .eq('status', 'active')
+      .or(
+        `and(category_id.eq.${category.id},quad_type.eq.elektricni),and(category_id.eq.${evCatId},ev_subcategory.eq.elektricni-kvad)`
+      )
+  } else if (isEvCross) {
+    const { data: kvadCategory } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', 'kvadovi')
+      .single()
+    const kvadCatId = kvadCategory?.id ?? 0
+
+    if (evSubcategory === 'elektricni-kvad') {
+      // Filtered to elektricni-kvad: show from both categories
+      query = supabase
+        .from('listings')
+        .select(LISTING_SELECT, { count: 'exact' })
+        .eq('status', 'active')
+        .or(
+          `and(category_id.eq.${category.id},ev_subcategory.eq.elektricni-kvad),and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
+        )
+    } else if (evSubcategory) {
+      // Filtered to another EV subcategory: no cross-category needed
+      query = supabase
+        .from('listings')
+        .select(LISTING_SELECT, { count: 'exact' })
+        .eq('status', 'active')
+        .eq('category_id', category.id)
+    } else {
+      // No subcategory filter: show all EV + electric quads
+      query = supabase
+        .from('listings')
+        .select(LISTING_SELECT, { count: 'exact' })
+        .eq('status', 'active')
+        .or(
+          `category_id.eq.${category.id},and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
+        )
+    }
+  } else {
+    query = supabase
+      .from('listings')
+      .select(LISTING_SELECT, { count: 'exact' })
+      .eq('status', 'active')
+      .eq('category_id', category.id)
+  }
 
   // Brand filter (preko brand_id kolone)
   if (brandSlug) {
@@ -124,8 +182,8 @@ export async function GET(request: NextRequest) {
   if (priceMax) query = query.lte('price', parseFloat(priceMax))
   if (cityId) query = query.eq('city_id', parseInt(cityId, 10))
 
-  // EV podkategorija (direktna kolona)
-  if (evSubcategory) query = query.eq('ev_subcategory', evSubcategory)
+  // EV podkategorija (direktna kolona) — skip when cross-category already handles it
+  if (evSubcategory && !isEvCross) query = query.eq('ev_subcategory', evSubcategory)
 
   // JSONB filteri (text poređenje)
   if (motorcycleType) query = query.eq('attributes->>motorcycle_type', motorcycleType)
@@ -140,6 +198,7 @@ export async function GET(request: NextRequest) {
   if (tirePosition) query = query.eq('attributes->>position', tirePosition)
   if (compatibleBrand) query = query.eq('attributes->>compatible_brand', compatibleBrand)
   if (equipmentType) query = query.eq('attributes->>equipment_type', equipmentType)
+  if (quadType && !isKvadCross) query = query.eq('quad_type', quadType)
 
   // Sortiranje
   switch (sort) {

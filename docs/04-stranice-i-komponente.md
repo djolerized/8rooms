@@ -26,7 +26,7 @@ Sajt je inicijalno na **srpskom jeziku**. Arhitektura mora podržati dodavanje n
 
 ### `<Header>`
 - Logo (levo)
-- Navigacioni linkovi po kategorijama: Motocikli | El. Vozila | Kacige | Odeća | Obuća | Gume | Delovi | Oprema
+- Navigacioni linkovi po kategorijama: Motocikli | El. Vozila | Kacige | Odeća | Obuća | Gume | Delovi | Oprema | Kvadovi
 - Dugme "Postavi oglas" (istaknuto)
 - Ako je korisnik ulogovan: Avatar + dropdown (Moj nalog, Moji oglasi, Poruke, Odjava)
 - Ako nije ulogovan: "Prijava" i "Registracija"
@@ -119,6 +119,23 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 - Description: `{N} oglasa za Harley-Davidson motocikle na motooglasi.rs`
 - `generateStaticParams` za sve kombinacije kategorija/marka
 
+**Kvadovi — posebna routing logika:**
+
+`/kvadovi/[slug]` koristi isti page komponenti ali sa dva tipa potkategorije:
+
+| slug | Tip | Filter |
+|------|-----|--------|
+| `sportski` | Tip kvadova | `quad_type = 'sportski'` |
+| `radni` | Tip kvadova | `quad_type = 'radni'` |
+| `deciji` | Tip kvadova | `quad_type = 'deciji'` |
+| `elektricni` | Tip kvadova | cross-category query (vidi 03-database-schema.md) |
+| `yamaha` | Marka | `brand.slug = 'yamaha'` |
+| `can-am` | Marka | `brand.slug = 'can-am'` |
+
+`generateStaticParams` generiše sve slugove: statički tipovi (`sportski`, `radni`, `deciji`, `elektricni`) + sve aktivne marke iz `brands` tabele za `category_id = 9`.
+
+Server-side: lookup da li je slug u listi tipova ili u listi marki, pa primeni odgovarajući query i SEO meta tag.
+
 ---
 
 ### `/oglas/[slug]` — Detaljna stranica oglasa
@@ -178,6 +195,17 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 **Korak 3 — Detalji**
 - Polja specifična za odabranu kategoriju
 - Dinamički renderovana forma na osnovu kategorije
+
+Forme po kategoriji:
+- **MotoForm**: marka (dropdown), model (dropdown zavisi od marke), godište, tip motocikla, snaga kW, kubikaža, kilometraža, menjač, registracija do / nije registrovan, boja, dodatna oprema
+- **EVForm**: podkategorija (5 opcija), marka (dropdown za motore / input za ostalo), model, godište, baterija kWh, domet km, vreme punjenja, tip punjača, max brzina, snaga kW, garancija baterije, ciklusi (opciono). Za `elektricni-kvad`: napomena *"Oglas će biti vidljiv i u kategoriji Kvadovi"*
+- **KacigaForm**: marka, model (opciono), tip, veličina
+- **OdecaForm**: tip, marka, veličina, pol, materijal
+- **ObuсaForm**: tip, marka, veličina, pol
+- **GumaForm**: marka, širina, visina, prečnik, pozicija
+- **DeloviForm**: kompatibilna marka (dropdown)
+- **OpremaForm**: tip opreme (dropdown)
+- **KvadForm**: marka (dropdown), model (opciono), godište, tip (radio: Sportski / Radni / Dečiji / Električni), kubikaža, snaga kW, pogon (2WD / 4WD / UTV), boja, registracija do / nije registrovan. Ako je tip **Električni**: prikazuju se EV polja (kapacitet baterije kWh, domet km, vreme punjenja, tip punjača) i napomena: *"Oglas će biti vidljiv i u kategoriji Električna vozila"*
 
 **Korak 4 — Slike**
 - Upload do 12 slika (drag & drop)
@@ -245,55 +273,16 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 
 ---
 
-### `/adresar` i `/adresar/[slug]` — Moto Adresar
-
-**Opis:** Interaktivna mapa sa servisima, prodavnicama i ostalim moto objektima u Srbiji. Samo admin dodaje unose, korisnici samo pretražuju. SPA iskustvo — sve se dešava na jednoj stranici bez reload-a, ali URL se menja po slug-u za SEO.
-
-**URL struktura:**
-- `/adresar` — početno stanje, svi markeri na mapi
-- `/adresar/yamaha-doo-beograd` — fokus na konkretnu firmu, URL se menja bez reload-a
-
-**Layout:**
-- Leva strana: sidebar sa filterima i listom kartica
-- Desna strana: interaktivna mapa (Leaflet.js — open source, besplatan)
-
-**Ponašanje:**
-- Klik na karticu u listi → URL se menja na `/adresar/[slug]` bez reload-a (shallow routing)
-- Mapa se fokusira i zoom-uje na marker firme
-- Kartica u listi se highlight-uje
-- Klik na marker → isto kao klik na karticu
-- Browser back/forward dugmad rade ispravno
-
-**Sidebar:**
-- Filter po tipu: Svi | Servis | Prodavnica | Škola vožnje | Rental | Oprema
-- Filter po gradu (dropdown)
-- Lista kartica: logo, naziv, tip, grad, telefon
-- Aktivna kartica (odabrana) dobija narandžasti border
-
-**Mapa:**
-- Narandžasti markeri za promoted, sivi za obične
-- Promoted markeri su veći i uvek iznad ostalih (z-index)
-- Klik na marker → popup: logo, naziv, tip, adresa, telefon, website link
-- Smooth zoom animacija pri fokusu
-
-**SEO:**
-- `generateStaticParams` za sve slugove
-- `generateMetadata` po slug-u: unique title i description za svaku firmu
-- Title: `{naziv firme} — {tip} u {grad} | motooglasi.rs`
-- Description: adresa, telefon, opis firme
-
-**Mobilni:**
-- Tab navigacija: Mapa | Lista
-- Mapa fullscreen, lista kao overlay odozdo
-
----
-
 ### `/registracija` i `/prijava`
 
 **Registracija:**
-- Samo email i lozinka
-- Supabase šalje verification email
-- Prikazuje se poruka "Proverite email i kliknite na link za potvrdu"
+- Email, lozinka, potvrda lozinke
+- Ime i prezime
+- Telefon (opciono)
+- Grad (obavezno, dropdown)
+- Adresa (opciono)
+- Checkbox: Firma (otvara dodatna polja: naziv firme, PIB)
+- Checkbox: Prihvatam uslove korišćenja
 
 **Prijava:**
 - Email + lozinka
@@ -302,45 +291,6 @@ Primer: `/motocikli`, `/kacige`, `/gume`
 
 **Zaboravljena lozinka:**
 - Unos email-a → slanje reset linka
-
----
-
-### `/onboarding` — Onboarding proces
-*Obavezno nakon verifikacije emaila, pre bilo koje druge akcije*
-
-Korisnik koji nije završio onboarding se uvek redirectuje ovde.
-Status se prati kroz `onboarding_completed` boolean u `profiles` tabeli.
-
-**Korak 1 — Tip naloga:**
-- Dva velika dugmeta/kartice:
-  - "Fizičko lice" — ikona osobe
-  - "Firma / Pravno lice" — ikona firme
-
-**Korak 2 — Osnovni podaci:**
-
-Za fizičko lice:
-- Ime i prezime (obavezno)
-- Telefon (opciono)
-- Grad (obavezno, dropdown sa popularnim gradovima na vrhu)
-- Adresa (opciono)
-
-Za firmu:
-- Naziv firme (obavezno)
-- PIB (obavezno)
-- Ime kontakt osobe (obavezno)
-- Telefon (obavezno)
-- Grad (obavezno)
-- Adresa (opciono)
-
-**Dugme "Završi registraciju":**
-- UPDATE profiles (podaci + onboarding_completed = true)
-- Za firme: INSERT u company_profiles
-- Redirect na homepage
-
-**Middleware logika:**
-- Svaki zaštićeni route proverava `onboarding_completed`
-- Ako false → redirect na /onboarding
-- Iznimke: /onboarding, /prijava, /registracija i sve javne stranice
 
 ---
 

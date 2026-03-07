@@ -26,6 +26,7 @@ interface CategoryPageProps {
   cities: { id: number; name: string }[]
   initialListings: ListingCardListing[]
   initialTotal: number
+  fixedApiParams?: Record<string, string>
 }
 
 // ─── Sorter ───────────────────────────────────────────────────────────────────
@@ -62,6 +63,7 @@ function CategoryPageInner({
   cities,
   initialListings,
   initialTotal,
+  fixedApiParams,
 }: CategoryPageProps) {
   const router = useRouter()
 
@@ -93,6 +95,13 @@ function CategoryPageInner({
         params.set('page', String(currentPage))
         params.set('sort', currentSort)
 
+        // Dodaj fiksne parametre (npr. quad_type za tip stranice)
+        if (fixedApiParams) {
+          for (const [key, value] of Object.entries(fixedApiParams)) {
+            params.set(key, value)
+          }
+        }
+
         // Dodaj ne-prazne filter vrijednosti
         for (const [key, value] of Object.entries(filters)) {
           if (value) params.set(key, value)
@@ -108,7 +117,7 @@ function CategoryPageInner({
         setLoading(false)
       }
     },
-    [categorySlug, brandSlug],
+    [categorySlug, brandSlug, fixedApiParams],
   )
 
   // Re-fetch kada se promijene appliedFilters, sort ili page

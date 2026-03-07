@@ -16,6 +16,7 @@ const NAV_LINKS = [
   { label: 'Gume', href: '/gume' },
   { label: 'Delovi', href: '/delovi' },
   { label: 'Oprema', href: '/oprema' },
+  { label: 'Kvadovi', href: '/kvadovi' },
 ]
 
 export default function Header() {

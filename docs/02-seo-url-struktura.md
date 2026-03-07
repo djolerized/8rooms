@@ -46,6 +46,47 @@ Kada korisnik odabere marku unutar kategorije, URL se menja na `/kategorija/mark
 
 ---
 
+### 2b. Kvadovi — posebna URL logika
+
+Kvadovi imaju dva nivoa potkategorija: **tip vozila** i **marka**. Oba dele isti URL pattern `/kvadovi/[slug]`, ali se razlikuju u routing logici.
+
+**Tipovi (statički slugovi):**
+
+| Tip | URL |
+|-----|-----|
+| Sportski kvadovi | `https://motooglasi.rs/kvadovi/sportski` |
+| Radni kvadovi | `https://motooglasi.rs/kvadovi/radni` |
+| Dečiji kvadovi | `https://motooglasi.rs/kvadovi/deciji` |
+| Električni kvadovi | `https://motooglasi.rs/kvadovi/elektricni` |
+
+**Marke:**
+
+| Primer | URL |
+|--------|-----|
+| Yamaha kvadovi | `https://motooglasi.rs/kvadovi/yamaha` |
+| Can-Am kvadovi | `https://motooglasi.rs/kvadovi/can-am` |
+
+**Routing logika:** `generateStaticParams` generiše i tipove i marke. Server-side lookup određuje da li je slug tip ili marka — na osnovu toga se primenjuje odgovarajući filter i SEO meta tag.
+
+**SEO (tip):**
+```
+Title: Sportski kvadovi na prodaju | motooglasi.rs
+Description: {N} oglasa za sportske kvadove. Kupuj i prodaj kvadove na motooglasi.rs
+```
+
+**SEO (marka):**
+```
+Title: Yamaha kvadovi na prodaju | motooglasi.rs
+Description: {N} oglasa za Yamaha kvadove na motooglasi.rs
+```
+
+**Električni kvadovi — cross-category:**
+- `/kvadovi/elektricni` prikazuje oglase iz kategorije Kvadovi sa `quad_type = elektricni` **i** oglase iz Električna vozila sa `ev_subcategory = elektricni-kvad`
+- `/elektricna-vozila` takođe prikazuje električne kvadove iz obe kategorije
+- Sitemap uključuje `/kvadovi/elektricni` kao poseban URL
+
+---
+
 ### 3. Pretraga ključnim rečima na naslovnoj stranici
 
 URL se **ne menja**. Pretraga se obavlja na klijentskoj strani ili kroz API bez query parametara u URL-u.

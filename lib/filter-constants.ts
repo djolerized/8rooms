@@ -130,6 +130,15 @@ export const TIRE_RIM_SIZES = [14, 15, 16, 17, 18, 19, 21]
 
 export const TIRE_POSITIONS = ['Prednja', 'Zadnja', 'Univerzalna']
 
+// ─── Kvadovi ──────────────────────────────────────────────────────────────────
+
+export const QUAD_TYPES = [
+  { value: 'sportski', label: 'Sportski' },
+  { value: 'radni', label: 'Radni' },
+  { value: 'deciji', label: 'Dečiji' },
+  { value: 'elektricni', label: 'Električni' },
+]
+
 // ─── Oprema ───────────────────────────────────────────────────────────────────
 
 export const EQUIPMENT_TYPES = [

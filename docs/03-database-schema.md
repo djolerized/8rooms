@@ -30,7 +30,6 @@ is_company      boolean DEFAULT false
 is_admin        boolean DEFAULT false
 is_banned       boolean DEFAULT false  -- admin može banovati korisnika
 custom_listing_limit integer           -- NULL = koristi globalni limit
-onboarding_completed boolean DEFAULT false  -- postavljeno na true nakon onboardinga
 created_at      timestamptz DEFAULT now()
 updated_at      timestamptz DEFAULT now()
 ```
@@ -76,6 +75,7 @@ Inicijalni podaci:
 | 6 | Gume | gume |
 | 7 | Delovi | delovi |
 | 8 | Oprema | oprema |
+| 9 | Kvadovi | kvadovi |
 
 ---
 
@@ -109,6 +109,7 @@ price_on_request boolean DEFAULT false           -- "po dogovoru"
 city_id         integer REFERENCES cities(id)
 condition       varchar(30)                      -- 'novo' | 'polovno_garancija' | 'polovno'
 ev_subcategory  varchar(50)                      -- samo za el. vozila: 'elektricni-motor' itd.
+quad_type       varchar(30)                      -- samo za kvadove: 'sportski' | 'radni' | 'deciji' | 'elektricni'
 status          varchar(20) DEFAULT 'active'     -- active | inactive | sold | pending | rejected
 slug            varchar(250) UNIQUE NOT NULL
 views_count     integer DEFAULT 0
@@ -315,7 +316,60 @@ Vrednosti za `equipment_type`: GPS i navigacija, Torbe i kofera, Brave i sigurno
 
 ---
 
-## Poruke
+### Kvadovi
+Valuta: **EUR ili RSD**
+
+```json
+{
+  "brand": "Yamaha",
+  "model": "Grizzly 700",
+  "year": 2022,
+  "engine_cc": 686,
+  "power_kw": 35,
+  "drive": "4WD",
+  "color": "Crna",
+  "registration_until": "2025-06",
+  "not_registered": false
+}
+```
+
+Napomena: `quad_type` se čuva direktno u koloni `listings.quad_type`, ne u JSONB.
+
+Vrednosti za `drive`: 2WD, 4WD, UTV
+
+Za električne kvadove (`quad_type = elektricni`) dodaju se EV polja:
+```json
+{
+  "brand": "CF Moto",
+  "model": "UForce 1000",
+  "year": 2023,
+  "power_kw": 25,
+  "battery_kwh": 8.0,
+  "range_km": 80,
+  "charging_time": "3h",
+  "drive": "4WD"
+}
+```
+
+---
+
+### Cross-category query logika — Električni kvadovi
+
+Električni kvadovi se prikazuju na **dva mesta** istovremeno:
+
+**Query za `/elektricna-vozila`:**
+```sql
+WHERE (category_id = 2)
+   OR (category_id = 9 AND quad_type = 'elektricni')
+```
+
+**Query za `/kvadovi/elektricni`:**
+```sql
+WHERE (category_id = 9 AND quad_type = 'elektricni')
+   OR (category_id = 2 AND ev_subcategory = 'elektricni-kvad')
+```
+
+Oglas se kreira samo jednom — kategorija je ona koju je korisnik odabrao pri postavljanju. Cross-category query ga prikazuje na oba mesta bez duplikata u bazi.
 
 ### `conversations` — Razgovori
 ```sql
@@ -389,27 +443,7 @@ expires_at          timestamptz
 
 ---
 
-## Logika generisanja slug-a i naslova oglasa
-
-Slug se automatski generiše pri kreiranju oglasa. Format: `{segmenti}-{hash}` gde je hash 6 nasumičnih alfanumeričkih karaktera (velika/mala slova + brojevi).
-
-| Kategorija | Format slug-a | Primer |
-|-----------|---------------|--------|
-| Motocikli | `marka-model-godina-grad-hash` | `honda-nc700x-2013-beograd-aB3cD4` |
-| Električna vozila | `marka-model-godina-grad-hash` | `zero-srf-2022-novi-sad-xY9z12` |
-| Kacige | `marka-tip-grad-hash` | `arai-integralna-beograd-aDs34f` |
-| Odeća | `marka-tip-pol-grad-hash` | `revit-jakna-zenska-sabac-aR2adc` |
-| Obuća | `marka-tip-grad-hash` | `oxford-cizme-beograd-Cv1dd2` |
-| Gume | `sirina-visina-precnik-grad-hash` | `190-70-r16-subotica-3aVad3` |
-| Delovi | `marka-naziv-grad-hash` | `bmw-auspuh-sabac-4Cvv11` |
-| Oprema | `tip-naziv-grad-hash` | `gps-navigacija-jagodina-C216yd` |
-
-**Napomene:**
-- Svi segmenti se konvertuju u lowercase, razmaci u `-`, srpska slova u latinicu (č→c, š→s, ž→z, ć→c, đ→dj)
-- Hash je 6 nasumičnih karaktera — sprečava duplicate slug-ove
-- Naslov oglasa prati istu logiku ali bez hash-a i sa razmacima: `Honda NC700X 2013 Beograd`
-
----
+## RLS Politike (Row Level Security)
 
 | Tabela | Čitanje | Pisanje |
 |--------|---------|---------|
@@ -464,34 +498,7 @@ Vrednosti za `reason`:
 
 ---
 
-### `directory_listings` — Moto Adresar
-```sql
-id              serial PRIMARY KEY
-name            varchar(200) NOT NULL
-type            varchar(50) NOT NULL        -- vrednosti ispod
-address         varchar(200)
-city_id         integer REFERENCES cities(id)
-lat             numeric(10,7)               -- geografska širina
-lng             numeric(10,7)               -- geografska dužina
-phone           varchar(20)
-website         varchar(200)
-description     text
-logo_url        text
-is_promoted     boolean DEFAULT false       -- istaknuto na mapi
-is_active       boolean DEFAULT true
-created_at      timestamptz DEFAULT now()
-updated_at      timestamptz DEFAULT now()
-```
-
-Vrednosti za `type`:
-- `servis` — Servis motocikala
-- `prodavnica` — Prodavnica i salon
-- `skola` — Škola vožnje
-- `rental` — Iznajmljivanje motocikala
-- `oprema` — Prodavnica opreme i delova
-- `ostalo` — Ostalo
-
----
+### `global_settings` — Globalna podešavanja sajta
 
 ```sql
 key         varchar(100) PRIMARY KEY
@@ -518,6 +525,7 @@ CREATE INDEX idx_listings_city ON listings(city_id);
 CREATE INDEX idx_listings_status ON listings(status);
 CREATE INDEX idx_listings_promoted ON listings(promoted_until) WHERE promoted_until IS NOT NULL;
 CREATE INDEX idx_listings_user ON listings(user_id);
+CREATE INDEX idx_listings_quad_type ON listings(quad_type) WHERE quad_type IS NOT NULL;
 CREATE INDEX idx_messages_conversation ON messages(conversation_id);
 CREATE INDEX idx_conversations_buyer ON conversations(buyer_id);
 CREATE INDEX idx_conversations_seller ON conversations(seller_id);

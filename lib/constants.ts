@@ -6,4 +6,5 @@ export const CATEGORIES_WITH_BRAND_PAGES = [
   'odeca',
   'obuca',
   'gume',
+  'kvadovi',
 ]

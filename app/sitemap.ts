@@ -13,6 +13,14 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataR
   { path: '/gume',               priority: 0.8, changeFrequency: 'weekly' },
   { path: '/delovi',             priority: 0.8, changeFrequency: 'weekly' },
   { path: '/oprema',             priority: 0.8, changeFrequency: 'weekly' },
+  { path: '/kvadovi',            priority: 0.8, changeFrequency: 'weekly' },
+]
+
+const KVAD_TYPES = [
+  '/kvadovi/sportski',
+  '/kvadovi/radni',
+  '/kvadovi/deciji',
+  '/kvadovi/elektricni',
 ]
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -23,6 +31,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(),
     changeFrequency,
     priority,
+  }))
+
+  // Kvadovi tip URL-ovi
+  const kvadTypeEntries: MetadataRoute.Sitemap = KVAD_TYPES.map((path) => ({
+    url: `${BASE_URL}${path}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }))
+
+  // Kvadovi marka URL-ovi (category_id = 9)
+  const { data: kvadBrands } = await supabase
+    .from('brands')
+    .select('slug')
+    .eq('category_id', 9)
+    .order('id')
+
+  const kvadBrandEntries: MetadataRoute.Sitemap = (kvadBrands ?? []).map((b) => ({
+    url: `${BASE_URL}/kvadovi/${b.slug}`,
+    lastModified: new Date(),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
   }))
 
   // Sve kategorija/marka kombinacije
@@ -54,5 +84,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }))
 
-  return [...staticEntries, ...brandEntries, ...listingEntries]
+  return [...staticEntries, ...kvadTypeEntries, ...kvadBrandEntries, ...brandEntries, ...listingEntries]
 }

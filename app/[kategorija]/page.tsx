@@ -152,6 +152,35 @@ export default async function KategorijaPage({ params }: { params: Params }) {
     })
   }
 
+  // Cross-category: elektricna-vozila also includes electric quads
+  let listingsQuery
+  if (params.kategorija === 'elektricna-vozila') {
+    const { data: kvadCat } = await supabase
+      .from('categories')
+      .select('id')
+      .eq('slug', 'kvadovi')
+      .single()
+    const kvadCatId = kvadCat?.id ?? 0
+
+    listingsQuery = supabase
+      .from('listings')
+      .select(LISTING_SELECT, { count: 'exact' })
+      .eq('status', 'active')
+      .or(`category_id.eq.${category.id},and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`)
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .range(0, PER_PAGE - 1)
+  } else {
+    listingsQuery = supabase
+      .from('listings')
+      .select(LISTING_SELECT, { count: 'exact' })
+      .eq('status', 'active')
+      .eq('category_id', category.id)
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .range(0, PER_PAGE - 1)
+  }
+
   const [brandsRes, citiesRes, listingsRes] = await Promise.all([
     brandsPromise,
     supabase
@@ -160,14 +189,7 @@ export default async function KategorijaPage({ params }: { params: Params }) {
       .eq('is_active', true)
       .order('is_popular', { ascending: false })
       .order('name'),
-    supabase
-      .from('listings')
-      .select(LISTING_SELECT, { count: 'exact' })
-      .eq('status', 'active')
-      .eq('category_id', category.id)
-      .order('promoted_until', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false })
-      .range(0, PER_PAGE - 1),
+    listingsQuery,
   ])
 
   const brands = brandsRes.data ?? []

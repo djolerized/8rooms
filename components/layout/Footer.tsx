@@ -10,6 +10,7 @@ const CATEGORY_LINKS = [
   { label: 'Gume', href: '/gume' },
   { label: 'Delovi', href: '/delovi' },
   { label: 'Oprema', href: '/oprema' },
+  { label: 'Kvadovi', href: '/kvadovi' },
 ]
 
 const INFO_LINKS = [

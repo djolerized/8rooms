@@ -22,6 +22,7 @@ export type FilterState = {
   tire_position: string
   compatible_brand: string
   equipment_type: string
+  quad_type: string
 }
 
 export const INITIAL_FILTERS: FilterState = {
@@ -42,6 +43,7 @@ export const INITIAL_FILTERS: FilterState = {
   tire_position: '',
   compatible_brand: '',
   equipment_type: '',
+  quad_type: '',
 }
 
 import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
@@ -58,6 +60,7 @@ import {
   BOOT_TYPES,
   TIRE_POSITIONS,
   EQUIPMENT_TYPES,
+  QUAD_TYPES,
 } from '@/lib/filter-constants'
 
 const MOTORCYCLE_TYPES = ENGINE_TYPE_OPTIONS.map((o) => o.value)
@@ -303,6 +306,15 @@ export default function CategoryFilters({
             value={filters.compatible_brand}
             onChange={(v) => onFilterChange('compatible_brand', v)}
             options={brands.map((b) => ({ value: b.name, label: b.name }))}
+          />
+        )}
+
+        {categorySlug === 'kvadovi' && (
+          <FilterSelect
+            label="Tip kvada"
+            value={filters.quad_type}
+            onChange={(v) => onFilterChange('quad_type', v)}
+            options={QUAD_TYPES}
           />
         )}
 

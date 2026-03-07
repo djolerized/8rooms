@@ -1,5 +1,6 @@
 'use client'
 
+import { Info } from 'lucide-react'
 import { FormField, fieldCls } from './shared'
 
 type Brand = { id: number; name: string }
@@ -58,6 +59,15 @@ export default function EVForm({
           ))}
         </select>
       </FormField>
+
+      {evSubcategory === 'elektricni-kvad' && (
+        <div className="flex items-start gap-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <Info className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
+          <p className="text-sm text-blue-700">
+            Oglas će biti vidljiv i u kategoriji Kvadovi
+          </p>
+        </div>
+      )}
 
       {/* Marka */}
       <FormField label="Marka" required error={errors.brand}>

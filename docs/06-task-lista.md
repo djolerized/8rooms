@@ -38,7 +38,7 @@ Podesi middleware.ts u root-u projekta za auth session refresh
 Na osnovu 03-database-schema.md kreiraj SQL migracije:
 Migracija 1: cities, categories, brands, models
 Migracija 2: profiles trigger (kreira se automatski na auth.users insert)
-Migracija 3: company_profiles, listings, listing_images
+Migracija 3: company_profiles, listings (uključuje quad_type kolonu), listing_images
 Migracija 4: conversations, messages
 Migracija 5: wallets trigger, wallet_transactions, promotion_packages, listing_promotions
 Migracija 6: reports, global_settings (sa inicijalnim vrednostima)
@@ -55,6 +55,7 @@ Kreiraj seed SQL fajlove:
 - Proizvođači motocikala (Honda, Yamaha, Kawasaki, Suzuki, BMW, Ducati, KTM, Harley-Davidson, Royal Enfield, Triumph, Aprilia, Moto Guzzi, Husqvarna, Beta, Gas Gas, Zero, Energica, Can-Am, Aeon, Super Soco, itd.)
 - Modeli za top 5 proizvođača
 - Proizvođači za ostale kategorije (kacige: Arai, Shoei, AGV, HJC, Nolan... odeća: Alpinestars, Dainese, Rev'It... gume: Mitas, Michelin, Pirelli, Bridgestone, Dunlop, Continental...)
+- Proizvođači za kvadove (category_id = 9): Yamaha, Honda, Can-Am, Polaris, Suzuki, Kawasaki, CF Moto, Kymco, Linhai, TGB, Arctic Cat, BRP, Cectek, Access Motor, Segway (sort_order logika: popularni 1-10, ostali 100+, Ostalo 9999)
 - Paketi promocija (Featured 7 dana, Featured 14 dana, Bump)
 - Global settings
 ```
@@ -112,15 +113,18 @@ Kreiraj /components/layout/Footer.tsx:
 
 ## FAZA 3 — Autentifikacija
 
-### TASK 3.1 — Registracija i verifikacija emaila
+### TASK 3.1 — Registracija
 ```
 Kreiraj /app/(auth)/registracija/page.tsx:
-- Forma: samo email i lozinka
-- Supabase Auth signUp sa emailRedirectTo: /onboarding
-- Nakon submita prikaži poruku "Proverite email i kliknite na link za potvrdu"
-- Link na /prijava
-
-U Supabase dashboard uključiti: Authentication → Email → Enable email confirmations
+- Forma: email, lozinka, potvrda lozinke, ime i prezime, telefon (opciono)
+- Grad (dropdown sa popularnim gradovima na vrhu)
+- Adresa (opciono)
+- Checkbox "Firma" — prikazuje: naziv firme, PIB
+- Checkbox prihvatanja uslova
+- Supabase Auth signUp
+- Automatsko kreiranje profiles reda (trigger)
+- Redirect na /moj-nalog nakon uspešne registracije
+- Validacija svih polja
 ```
 - [ ] TASK 3.1
 
@@ -129,37 +133,18 @@ U Supabase dashboard uključiti: Authentication → Email → Enable email confi
 Kreiraj /app/(auth)/prijava/page.tsx:
 - Email + lozinka forma
 - Supabase Auth signInWithPassword
-- Ako onboarding_completed = false → redirect na /onboarding
-- Ako onboarding_completed = true → redirect na /moj-nalog
 - Link "Zaboravili ste lozinku?"
-- Link na /registracija
+- Redirect na prethodnu stranicu ili /moj-nalog
 
 Kreiraj /app/(auth)/zaboravljena-lozinka/page.tsx:
-- Email forma → Supabase resetPasswordForEmail
-- Potvrda da je email poslat
+- Email forma
+- Supabase resetPasswordForEmail
 
 Kreiraj /app/(auth)/nova-lozinka/page.tsx:
-- Nova lozinka + potvrda → Supabase updateUser
-- Redirect na /prijava
+- Nova lozinka + potvrda
+- Supabase updateUser
 ```
 - [ ] TASK 3.2
-
-### TASK 3.3 — Onboarding
-```
-Kreiraj /app/onboarding/page.tsx:
-- Korak 1: Odabir tipa — Fizičko lice ili Firma (dva velika dugmeta/kartice)
-- Korak 2 za fizičko lice: ime i prezime, telefon (opciono), grad (dropdown), adresa (opciono)
-- Korak 2 za firmu: naziv firme, PIB, ime kontakt osobe, telefon, grad, adresa (opciono)
-- Submit → UPDATE profiles (podaci + onboarding_completed = true)
-- Za firme: INSERT u company_profiles
-- Redirect na homepage
-
-Ažuriraj middleware.ts:
-- Zaštićeni routevi proveravaju onboarding_completed
-- Ako false → redirect na /onboarding
-- Iznimke: /onboarding, /prijava, /registracija, sve javne stranice
-```
-- [ ] TASK 3.3
 
 ---
 
@@ -294,6 +279,8 @@ Dinamičke forme za svaku kategoriju (na osnovu 03-database-schema.md):
 - GumaForm: proizvođač, širina, visina, prečnik, pozicija
 - DeloviForm: kompatibilna marka (dropdown)
 - OpremaForm: tip opreme (dropdown)
+- KvadForm: marka (dropdown), model (opciono), godište, tip (radio: Sportski/Radni/Dečiji/Električni), kubikaža, snaga kW, pogon (2WD/4WD/UTV), boja, registracija. Ako tip = Električni: EV polja + napomena o cross-category prikazu
+- Cross-category query logika za električne kvadove (vidljivi na /elektricna-vozila i /kvadovi/elektricni)
 ```
 - [ ] TASK 6.2
 
@@ -563,36 +550,6 @@ Integracija kartičnog procesora (placeholder, zavisi od odabranog procesora)
 - UPDATE wallet balance
 ```
 - [ ] TASK 11.2
-
----
-
-## FAZA 12 — Moto Adresar
-
-### TASK 12.1 — Baza i admin
-```
-Kreiraj migraciju za directory_listings tabelu (03-database-schema.md).
-Kreiraj /app/admin/adresar/page.tsx:
-- Tabela svih unosa: naziv, tip, grad, promoted (toggle), aktivan (toggle)
-- Dodaj/Uredi modal: naziv, tip (dropdown), adresa, grad, koordinate (lat/lng),
-  telefon, website, opis, logo upload
-- Toggle promoted i active
-```
-- [ ] TASK 12.1
-
-### TASK 12.2 — Frontend mapa
-```
-Instaliraj: leaflet, react-leaflet, @types/leaflet
-
-Kreiraj /app/adresar/page.tsx:
-- Leaflet mapa (dynamic import, SSR disabled)
-- Narandžasti markeri za promoted, sivi za obične
-- Popup na marker: logo, naziv, tip, adresa, telefon, website
-- Sidebar: filter po tipu i gradu, lista rezultata
-- Klik na sidebar item → focus na marker
-- Mobilni: tab navigacija Mapa/Lista
-- generateMetadata za SEO
-```
-- [ ] TASK 12.2
 
 ---
 
