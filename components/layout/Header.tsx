@@ -214,7 +214,7 @@ export default function Header() {
                         Moj nalog
                       </Link>
                       <Link
-                        href="/moji-oglasi"
+                        href="/moj-nalog"
                         onClick={() => setDropdownOpen(false)}
                         className="block px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
                       >
