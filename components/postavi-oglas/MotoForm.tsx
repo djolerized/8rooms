@@ -190,8 +190,11 @@ export default function MotoForm({ attrs, onChange, brandId, onBrandChange, bran
             checked={notRegistered}
             onChange={(e) => {
               const checked = e.target.checked
-              set('not_registered', checked)
-              if (checked) set('registration_until', '')
+              onChange({
+                ...attrs,
+                not_registered: checked,
+                registration_until: checked ? '' : attrs.registration_until
+              })
             }}
             className="sr-only"
           />
