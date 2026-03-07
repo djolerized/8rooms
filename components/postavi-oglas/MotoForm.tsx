@@ -182,18 +182,28 @@ export default function MotoForm({ attrs, onChange, brandId, onBrandChange, bran
           value={notRegistered ? '' : String(attrs.registration_until ?? '')}
           onChange={(e) => set('registration_until', e.target.value)}
           disabled={notRegistered}
-          className={`${fieldCls(!!errors.registration_until)} disabled:bg-gray-100 disabled:cursor-not-allowed`}
+          className={`${fieldCls(!!errors.registration_until)} ${notRegistered ? 'opacity-50 cursor-not-allowed bg-gray-100' : ''}`}
         />
-        <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">
+        <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit select-none">
           <input
             type="checkbox"
             checked={notRegistered}
             onChange={(e) => {
-              set('not_registered', e.target.checked)
-              if (e.target.checked) set('registration_until', '')
+              const checked = e.target.checked
+              set('not_registered', checked)
+              if (checked) set('registration_until', '')
             }}
-            className="accent-primary w-4 h-4"
+            className="sr-only"
           />
+          <span className={`w-5 h-5 flex items-center justify-center border-2 rounded transition-colors ${
+            notRegistered ? 'bg-primary border-primary' : 'border-gray-300'
+          }`}>
+            {notRegistered && (
+              <svg className="w-3 h-3 text-white" viewBox="0 0 12 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 5.5L4.5 9L11 1" />
+              </svg>
+            )}
+          </span>
           <span className="text-sm text-gray-600">Nije registrovan</span>
         </label>
       </FormField>
