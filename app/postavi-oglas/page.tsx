@@ -230,6 +230,9 @@ export default function PostaviOglasPage() {
   // Step 5 — Objava
   const [publishing, setPublishing]     = useState(false)
   const [publishError, setPublishError] = useState('')
+  const [limitReached, setLimitReached] = useState(false)
+  const [listingLimit, setListingLimit] = useState<number | null>(null)
+  const [limitChecking, setLimitChecking] = useState(false)
 
   // Cleanup object URL-ova pri unmount
   useEffect(() => {
@@ -253,9 +256,10 @@ export default function PostaviOglasPage() {
     })
   }, [supabase, router])
 
-  // Učitaj gradove, brendove i grad iz profila
+  // Učitaj gradove, brendove, grad iz profila i proveri limit oglasa
   useEffect(() => {
     if (authChecking) return
+    let cancelled = false
     async function load() {
       const [citiesRes, brandsRes, userRes] = await Promise.all([
         supabase
@@ -273,20 +277,59 @@ export default function PostaviOglasPage() {
           .order('name', { ascending: true }),
         supabase.auth.getUser(),
       ])
+      if (cancelled) return
       if (citiesRes.data) setCities(citiesRes.data)
       if (brandsRes.data) setBrands(brandsRes.data)
-      if (userRes.data.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('city_id')
-          .eq('id', userRes.data.user.id)
-          .single()
-        if (profile?.city_id) {
-          setForm((prev) => ({ ...prev, cityId: String(profile.city_id) }))
-        }
+
+      const user = userRes.data.user
+      if (!user) return
+
+      // Učitaj profil (grad, admin status, custom limit)
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('city_id, is_admin, custom_listing_limit')
+        .eq('id', user.id)
+        .single()
+
+      if (cancelled) return
+      if (profile?.city_id) {
+        setForm((prev) => ({ ...prev, cityId: String(profile.city_id) }))
       }
+
+      // Admini preskaču proveru limita
+      if (profile?.is_admin) {
+        setLimitChecking(false)
+        return
+      }
+
+      // Provera limita oglasa
+      let limit: number
+      if (profile?.custom_listing_limit != null) {
+        limit = profile.custom_listing_limit
+      } else {
+        const { data: setting } = await supabase
+          .from('global_settings')
+          .select('value')
+          .eq('key', 'listings_limit_per_user')
+          .maybeSingle()
+        limit = parseInt(setting?.value ?? '10')
+      }
+      if (cancelled) return
+
+      const { count } = await supabase
+        .from('listings')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .in('status', ['active', 'pending'])
+
+      if (cancelled) return
+      setListingLimit(limit)
+      setLimitReached((count ?? 0) >= limit)
+      setLimitChecking(false)
     }
+    setLimitChecking(true)
     load()
+    return () => { cancelled = true }
   }, [supabase, authChecking])
 
   const eurOnly       = selectedCategory ? EUR_ONLY.has(selectedCategory.slug) : false
@@ -599,31 +642,56 @@ export default function PostaviOglasPage() {
         subtitle="Odaberite kategoriju za vaš oglas"
         currentStep={1}
         onStepClick={() => {}}
+        onClose={() => router.back()}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {CATEGORIES.map((cat) => {
-            const { Icon } = cat
-            return (
-              <button
-                key={cat.id}
-                onClick={() => selectCategory(cat)}
-                className="border border-[#EBEBEB] rounded-lg px-4 py-4 flex flex-col items-center gap-3 transition-colors group cursor-pointer hover:border-[#E86517] bg-white"
-              >
-                <div className="w-10 h-10 rounded-full bg-[#F7F7F7] group-hover:bg-[#FFF5F0] flex items-center justify-center transition-colors">
-                  <Icon className="w-5 h-5 text-[#717171] group-hover:text-[#E86517] transition-colors" />
-                </div>
-                <span className="text-sm font-medium text-[#1A1A1A] text-center leading-tight">
-                  {cat.name}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+        {limitChecking ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-6 h-6 animate-spin text-[#E86517]" />
+          </div>
+        ) : limitReached && listingLimit != null ? (
+          <div className="max-w-md mx-auto text-center py-8">
+            <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-6 mb-6">
+              <Info size={24} className="text-[#E86517] mx-auto mb-3" />
+              <p className="text-sm text-[#1A1A1A] font-medium">
+                Dostigli ste maksimalan broj aktivnih oglasa ({listingLimit}). Deaktivirajte ili obrišite neki oglas pre postavljanja novog.
+              </p>
+            </div>
+            <button
+              onClick={() => router.push('/moj-nalog')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#E86517] text-white text-sm font-medium rounded-lg hover:bg-[#C4530E] transition-colors"
+            >
+              Moji oglasi
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {CATEGORIES.map((cat) => {
+                const { Icon } = cat
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => selectCategory(cat)}
+                    className="border border-[#EBEBEB] rounded-lg px-4 py-4 flex flex-col items-center gap-3 transition-colors group cursor-pointer hover:border-[#E86517] bg-white"
+                  >
+                    <div className="w-10 h-10 rounded-full bg-[#F7F7F7] group-hover:bg-[#FFF5F0] flex items-center justify-center transition-colors">
+                      <Icon className="w-5 h-5 text-[#717171] group-hover:text-[#E86517] transition-colors" />
+                    </div>
+                    <span className="text-sm font-medium text-[#1A1A1A] text-center leading-tight">
+                      {cat.name}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
 
-        <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-4 text-sm text-[#717171] mt-6 flex items-start gap-3">
-          <Info size={16} className="text-[#E86517] flex-shrink-0 mt-0.5" />
-          <span>Kliknite na kategoriju da nastavite sa postavljanjem oglasa.</span>
-        </div>
+            <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-4 text-sm text-[#717171] mt-6 flex items-start gap-3">
+              <Info size={16} className="text-[#E86517] flex-shrink-0 mt-0.5" />
+              <span>Kliknite na kategoriju da nastavite sa postavljanjem oglasa.</span>
+            </div>
+          </>
+        )}
       </WizardShell>
     )
   }
@@ -638,6 +706,7 @@ export default function PostaviOglasPage() {
         currentStep={2}
         onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
         onBack={() => { setStep(1); setErrors({}) }}
+        onClose={() => router.back()}
         onNext={handleNextFromStep2}
       >
         <div className="space-y-5 max-w-lg mx-auto">
@@ -800,6 +869,7 @@ export default function PostaviOglasPage() {
         currentStep={3}
         onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
         onBack={() => { setStep(2); setErrors({}) }}
+        onClose={() => router.back()}
         onNext={handleNextFromStep3}
       >
         <div className="max-w-lg mx-auto">
@@ -889,6 +959,7 @@ export default function PostaviOglasPage() {
         currentStep={4}
         onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
         onBack={() => { setStep(3); setErrors({}) }}
+        onClose={() => router.back()}
         onNext={() => setStep(5)}
         nextLabel="Dalje — Pregled"
       >
@@ -1038,6 +1109,7 @@ export default function PostaviOglasPage() {
       currentStep={5}
       onStepClick={(s) => setStep(s as Step)}
       onBack={() => setStep(4)}
+      onClose={() => router.back()}
       onNext={handlePublish}
       nextLabel="Objavi oglas"
       nextDisabled={publishing}
@@ -1200,6 +1272,7 @@ function WizardShell({
   currentStep,
   onStepClick,
   onBack,
+  onClose,
   onNext,
   nextLabel = 'Sledeći korak',
   nextDisabled = false,
@@ -1212,6 +1285,7 @@ function WizardShell({
   currentStep: number
   onStepClick: (s: number) => void
   onBack?: () => void
+  onClose?: () => void
   onNext?: () => void
   nextLabel?: string
   nextDisabled?: boolean
@@ -1225,9 +1299,21 @@ function WizardShell({
     <main className="min-h-[calc(100vh-128px)] bg-[#F7F7F7] py-10 px-4">
       <div className="max-w-2xl mx-auto">
         {/* Wizard Header */}
-        <div className="bg-[#E86517] text-white rounded-t-xl px-6 py-5">
-          <h1 className="text-xl font-bold">{title}</h1>
-          {subtitle && <p className="text-sm opacity-90 mt-1">{subtitle}</p>}
+        <div className="bg-[#E86517] text-white rounded-t-xl px-6 py-5 flex items-start justify-between">
+          <div>
+            <h1 className="text-xl font-bold">{title}</h1>
+            {subtitle && <p className="text-sm opacity-90 mt-1">{subtitle}</p>}
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-white/80 hover:text-white transition-colors p-1 -mr-1 -mt-1"
+              aria-label="Zatvori"
+            >
+              <X size={22} />
+            </button>
+          )}
         </div>
 
         {/* Body */}
@@ -1251,7 +1337,7 @@ function WizardShell({
               onClick={onBack}
               className="border border-[#E86517] text-[#E86517] rounded-lg px-5 py-2.5 font-medium text-sm hover:bg-[#FFF5F0] transition-colors"
             >
-              Otkaži
+              Prethodni korak
             </button>
           ) : (
             <div className="w-[88px]" />
