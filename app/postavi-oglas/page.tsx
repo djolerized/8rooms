@@ -20,10 +20,12 @@ import {
   CheckCircle,
   Check,
   Info,
+  Truck,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
+import KvadForm from '@/components/postavi-oglas/KvadForm'
 import {
   KacigaForm,
   OdecaForm,
@@ -45,9 +47,10 @@ const CATEGORIES = [
   { id: 6, name: 'Gume',               slug: 'gume',              Icon: CircleDot },
   { id: 7, name: 'Delovi',             slug: 'delovi',            Icon: Wrench },
   { id: 8, name: 'Oprema',             slug: 'oprema',            Icon: Package },
+  { id: 9, name: 'Kvadovi',            slug: 'kvadovi',           Icon: Truck },
 ] as const
 
-const EUR_ONLY = new Set(['motocikli', 'elektricna-vozila'])
+const EUR_ONLY = new Set(['motocikli', 'elektricna-vozila', 'kvadovi'])
 
 const CONDITIONS: { value: Condition; label: string }[] = [
   { value: 'novo',              label: 'Novo' },
@@ -180,6 +183,14 @@ function generateSlugAndTitle(params: {
       slugParts  = titleParts.map(s)
       break
     }
+    case 'kvadovi': {
+      const brand = String(a.brand || '')
+      const model = String(a.model || '')
+      const year  = String(a.year  || '')
+      titleParts = [brand, model, year, cityName].filter(Boolean)
+      slugParts  = titleParts.map(s)
+      break
+    }
     default:
       titleParts = [formTitle, cityName].filter(Boolean)
       slugParts  = titleParts.map(s)
@@ -219,6 +230,7 @@ export default function PostaviOglasPage() {
   const [attributes, setAttributes]       = useState<Record<string, unknown>>({})
   const [brandId, setBrandId]             = useState<string>('')
   const [evSubcategory, setEvSubcategory] = useState<string>('')
+  const [quadType, setQuadType]           = useState<string>('')
 
   // Step 4 — Slike
   const [images, setImages]             = useState<UploadedImage[]>([])
@@ -271,7 +283,7 @@ export default function PostaviOglasPage() {
         supabase
           .from('brands')
           .select('id, name, category_id')
-          .in('category_id', [1, 2, 3, 6])
+          .in('category_id', [1, 2, 3, 6, 9])
           .eq('is_active', true)
           .order('sort_order', { ascending: true })
           .order('name', { ascending: true }),
@@ -339,6 +351,7 @@ export default function PostaviOglasPage() {
   const evBrands      = brands.filter((b) => b.category_id === 2)
   const kacigaBrands  = brands.filter((b) => b.category_id === 3)
   const gumeBrands    = brands.filter((b) => b.category_id === 6)
+  const kvadBrands    = brands.filter((b) => b.category_id === 9)
 
   // ─── Odabir kategorije ────────────────────────────────────────────────────────
 
@@ -422,6 +435,11 @@ export default function PostaviOglasPage() {
     }
     if (catId === 8) {
       if (!a.equipment_type)                                e.equipment_type = 'Odaberite tip opreme'
+    }
+    if (catId === 9) {
+      if (!brandId)                                         e.brand     = 'Odaberite marku'
+      if (!a.year)                                          e.year      = 'Odaberite godište'
+      if (!quadType)                                        e.quad_type = 'Odaberite tip kvada'
     }
 
     return e
@@ -545,7 +563,7 @@ export default function PostaviOglasPage() {
       const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString()
 
       const catId = selectedCategory!.id
-      const listingBrandId = [1, 2, 3, 6].includes(catId) && brandId ? parseInt(brandId) : null
+      const listingBrandId = [1, 2, 3, 6, 9].includes(catId) && brandId ? parseInt(brandId) : null
 
       // INSERT listings
       const { data: listing, error: listingError } = await supabase
@@ -562,6 +580,7 @@ export default function PostaviOglasPage() {
           city_id:          parseInt(form.cityId),
           condition:        form.condition,
           ev_subcategory:   evSubcategory || null,
+          quad_type:        quadType || null,
           status:           'active',
           slug,
           attributes,
@@ -942,6 +961,18 @@ export default function PostaviOglasPage() {
 
           {catId === 8 && (
             <OpremaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+          )}
+
+          {catId === 9 && (
+            <KvadForm
+              value={attributes}
+              quadType={quadType}
+              onChange={setAttributes}
+              onQuadTypeChange={setQuadType}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              errors={errors}
+            />
           )}
 
         </div>
@@ -1483,6 +1514,23 @@ function AttributesPreview({
     }
     case 'oprema': {
       if (a.equipment_type)    rows.push(['Tip opreme',     String(a.equipment_type)])
+      break
+    }
+    case 'kvadovi': {
+      if (a.brand)             rows.push(['Marka',          String(a.brand)])
+      if (a.model)             rows.push(['Model',          String(a.model)])
+      if (a.year)              rows.push(['Godište',        String(a.year)])
+      if (a.engine_cc)         rows.push(['Kubikaža',       `${a.engine_cc} cc`])
+      if (a.power_kw)          rows.push(['Snaga',          `${a.power_kw} kW`])
+      if (a.drive_type)        rows.push(['Pogon',          String(a.drive_type)])
+      if (a.color)             rows.push(['Boja',           String(a.color)])
+      if (a.not_registered)    rows.push(['Registracija',   'Nije registrovan'])
+      else if (a.registration_until)
+                               rows.push(['Registrovan do', String(a.registration_until)])
+      if (a.battery_kwh)       rows.push(['Baterija',       `${a.battery_kwh} kWh`])
+      if (a.range_km)          rows.push(['Domet',          `${a.range_km} km`])
+      if (a.charging_time)     rows.push(['Vreme punjenja', String(a.charging_time)])
+      if (a.charger_type)      rows.push(['Tip punjača',    String(a.charger_type)])
       break
     }
   }
