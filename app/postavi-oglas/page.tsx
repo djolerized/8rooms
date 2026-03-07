@@ -787,20 +787,31 @@ export default function PostaviOglasPage() {
                 disabled={form.priceOnRequest}
                 className={`${inputCls('price')} flex-1 disabled:bg-[#F7F7F7] disabled:cursor-not-allowed disabled:text-[#AAAAAA]`}
               />
-              {eurOnly ? (
-                <div className="px-4 py-3 border border-[#EBEBEB] rounded-lg text-sm text-[#717171] bg-[#F7F7F7] flex-shrink-0">
-                  EUR
-                </div>
-              ) : (
-                <select
-                  value={form.currency}
-                  onChange={(e) => setField('currency', e.target.value as 'EUR' | 'RSD')}
+              <button
+                type="button"
+                onClick={() => !form.priceOnRequest && setField('currency', 'EUR')}
+                disabled={form.priceOnRequest}
+                className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  form.currency === 'EUR'
+                    ? 'bg-primary border-primary text-white'
+                    : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                }`}
+              >
+                EUR
+              </button>
+              {!eurOnly && (
+                <button
+                  type="button"
+                  onClick={() => !form.priceOnRequest && setField('currency', 'RSD')}
                   disabled={form.priceOnRequest}
-                  className="px-4 py-3 border border-[#EBEBEB] rounded-lg text-sm bg-white focus:outline-none focus:ring-0 focus:border-[#E86517] transition-colors disabled:bg-[#F7F7F7] disabled:cursor-not-allowed flex-shrink-0 appearance-none"
+                  className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    form.currency === 'RSD'
+                      ? 'bg-primary border-primary text-white'
+                      : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                  }`}
                 >
-                  <option value="EUR">EUR</option>
-                  <option value="RSD">RSD</option>
-                </select>
+                  RSD
+                </button>
               )}
             </div>
             <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">

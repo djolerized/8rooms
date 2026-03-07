@@ -757,20 +757,31 @@ export default function UrediOglasPage() {
                     disabled={form.priceOnRequest}
                     className={`${inputCls('price')} flex-1 disabled:bg-gray-100 disabled:cursor-not-allowed disabled:text-gray-400`}
                   />
-                  {eurOnly ? (
-                    <div className="px-4 py-2.5 border border-gray-200 rounded-lg text-sm text-gray-500 bg-gray-50 flex-shrink-0">
-                      EUR
-                    </div>
-                  ) : (
-                    <select
-                      value={form.currency}
-                      onChange={(e) => setField('currency', e.target.value as 'EUR' | 'RSD')}
+                  <button
+                    type="button"
+                    onClick={() => !form.priceOnRequest && setField('currency', 'EUR')}
+                    disabled={form.priceOnRequest}
+                    className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                      form.currency === 'EUR'
+                        ? 'bg-primary border-primary text-white'
+                        : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                    }`}
+                  >
+                    EUR
+                  </button>
+                  {!eurOnly && (
+                    <button
+                      type="button"
+                      onClick={() => !form.priceOnRequest && setField('currency', 'RSD')}
                       disabled={form.priceOnRequest}
-                      className="px-3 py-2.5 border border-gray-300 rounded-lg text-sm text-dark bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors disabled:bg-gray-100 disabled:cursor-not-allowed flex-shrink-0"
+                      className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                        form.currency === 'RSD'
+                          ? 'bg-primary border-primary text-white'
+                          : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                      }`}
                     >
-                      <option value="EUR">EUR</option>
-                      <option value="RSD">RSD</option>
-                    </select>
+                      RSD
+                    </button>
                   )}
                 </div>
                 <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">
