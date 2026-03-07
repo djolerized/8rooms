@@ -351,7 +351,6 @@ export default function PostaviOglasPage() {
   const evBrands      = brands.filter((b) => b.category_id === 2)
   const kacigaBrands  = brands.filter((b) => b.category_id === 3)
   const gumeBrands    = brands.filter((b) => b.category_id === 6)
-  const kvadBrands    = brands.filter((b) => b.category_id === 9)
 
   // ─── Odabir kategorije ────────────────────────────────────────────────────────
 
