@@ -65,11 +65,28 @@ export async function generateMetadata(): Promise<Metadata> {
     .eq('slug', 'kvadovi')
     .single()
 
-  const { count } = await supabase
-    .from('listings')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'active')
-    .eq('category_id', category?.id ?? 0)
+  const catId = category?.id ?? 0
+
+  const [{ count }, { data: ogListing }] = await Promise.all([
+    supabase
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'active')
+      .eq('category_id', catId),
+    supabase
+      .from('listings')
+      .select('listing_images(url)')
+      .eq('status', 'active')
+      .eq('category_id', catId)
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single(),
+  ])
+
+  const ogImage =
+    (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
+    'https://motooglasi.rs/og-default.jpg'
 
   const n = count ?? 0
   const title = 'Kvadovi na prodaju | motooglasi.rs'
@@ -83,6 +100,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description,
       url: 'https://motooglasi.rs/kvadovi',
       type: 'website',
+      images: [{ url: ogImage, width: 1200, height: 630 }],
     },
   }
 }

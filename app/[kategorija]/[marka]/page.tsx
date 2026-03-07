@@ -107,7 +107,7 @@ export async function generateMetadata({
     supabase.from('categories').select('id, name').eq('slug', params.kategorija).single(),
     supabase
       .from('brands')
-      .select('name')
+      .select('id, name')
       .eq('slug', params.marka)
       .single(),
   ])
@@ -119,22 +119,28 @@ export async function generateMetadata({
     return { title: 'Stranica nije pronađena | motooglasi.rs' }
   }
 
-  const { count } = await supabase
-    .from('listings')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'active')
-    .eq('category_id', category.id)
-    .eq(
-      'brand_id',
-      (
-        await supabase
-          .from('brands')
-          .select('id')
-          .eq('category_id', category.id)
-          .eq('slug', params.marka)
-          .single()
-      ).data?.id ?? 0,
-    )
+  const [{ count }, { data: ogListing }] = await Promise.all([
+    supabase
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'active')
+      .eq('category_id', category.id)
+      .eq('brand_id', brand.id),
+    supabase
+      .from('listings')
+      .select('listing_images(url)')
+      .eq('status', 'active')
+      .eq('category_id', category.id)
+      .eq('brand_id', brand.id)
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single(),
+  ])
+
+  const ogImage =
+    (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
+    'https://motooglasi.rs/og-default.jpg'
 
   const n = count ?? 0
   const title = `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`
@@ -148,6 +154,7 @@ export async function generateMetadata({
       description,
       url: `https://motooglasi.rs/${params.kategorija}/${params.marka}`,
       type: 'website',
+      images: [{ url: ogImage, width: 1200, height: 630 }],
     },
   }
 }

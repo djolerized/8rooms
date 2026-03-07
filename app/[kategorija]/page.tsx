@@ -82,7 +82,7 @@ export async function generateMetadata({
   const supabase = createClient()
   const { data: category } = await supabase
     .from('categories')
-    .select('name')
+    .select('id, name')
     .eq('slug', params.kategorija)
     .single()
 
@@ -90,13 +90,26 @@ export async function generateMetadata({
     return { title: 'Kategorija nije pronađena | motooglasi.rs' }
   }
 
-  const { count } = await supabase
-    .from('listings')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'active')
-    .eq('category_id', (
-      await supabase.from('categories').select('id').eq('slug', params.kategorija).single()
-    ).data?.id ?? 0)
+  const [{ count }, { data: ogListing }] = await Promise.all([
+    supabase
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'active')
+      .eq('category_id', category.id),
+    supabase
+      .from('listings')
+      .select('listing_images(url)')
+      .eq('status', 'active')
+      .eq('category_id', category.id)
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single(),
+  ])
+
+  const ogImage =
+    (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
+    'https://motooglasi.rs/og-default.jpg'
 
   const n = count ?? 0
   const title = `${category.name} na prodaju | motooglasi.rs`
@@ -110,6 +123,7 @@ export async function generateMetadata({
       description,
       url: `https://motooglasi.rs/${params.kategorija}`,
       type: 'website',
+      images: [{ url: ogImage, width: 1200, height: 630 }],
     },
   }
 }

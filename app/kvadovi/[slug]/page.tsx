@@ -109,10 +109,28 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = params
 
+  const supabase = createClient()
+
   if (isQuadType(slug)) {
     const label = QUAD_TYPE_LABELS[slug]
     const title = `${label} kvadovi na prodaju | motooglasi.rs`
     const description = `Pronađi ${label.toLowerCase()} kvadove na motooglasi.rs. Kupuj i prodaj polovne i nove ${label.toLowerCase()} kvadove.`
+
+    const { data: ogListing } = await supabase
+      .from('listings')
+      .select('listing_images(url)')
+      .eq('status', 'active')
+      .eq('category_id', 9)
+      .eq('quad_type', slug)
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single()
+
+    const ogImage =
+      (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
+      'https://motooglasi.rs/og-default.jpg'
+
     return {
       title,
       description,
@@ -121,15 +139,15 @@ export async function generateMetadata({
         description,
         url: `https://motooglasi.rs/kvadovi/${slug}`,
         type: 'website',
+        images: [{ url: ogImage, width: 1200, height: 630 }],
       },
     }
   }
 
   // Marka
-  const supabase = createClient()
   const { data: brand } = await supabase
     .from('brands')
-    .select('name')
+    .select('id, name')
     .eq('category_id', 9)
     .eq('slug', slug)
     .single()
@@ -137,6 +155,21 @@ export async function generateMetadata({
   if (!brand) {
     return { title: 'Stranica nije pronađena | motooglasi.rs' }
   }
+
+  const { data: ogListing } = await supabase
+    .from('listings')
+    .select('listing_images(url)')
+    .eq('status', 'active')
+    .eq('category_id', 9)
+    .eq('brand_id', brand.id)
+    .order('promoted_until', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .single()
+
+  const ogImage =
+    (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
+    'https://motooglasi.rs/og-default.jpg'
 
   const title = `${brand.name} kvadovi na prodaju | motooglasi.rs`
   const description = `Pronađi ${brand.name} kvadove na motooglasi.rs. Kupuj i prodaj polovne i nove ${brand.name} kvadove.`
@@ -149,6 +182,7 @@ export async function generateMetadata({
       description,
       url: `https://motooglasi.rs/kvadovi/${slug}`,
       type: 'website',
+      images: [{ url: ogImage, width: 1200, height: 630 }],
     },
   }
 }
