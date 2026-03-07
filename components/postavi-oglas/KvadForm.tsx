@@ -5,7 +5,7 @@ import { Info } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import { FormField, fieldCls } from './shared'
 
-type Brand = { id: number; name: string }
+type Brand = { id: number; name: string; slug: string }
 
 export type KvadAttributes = Record<string, unknown>
 
@@ -35,7 +35,7 @@ export default function KvadForm({
   useEffect(() => {
     supabase
       .from('brands')
-      .select('id, name')
+      .select('id, name, slug')
       .eq('category_id', 9)
       .eq('is_active', true)
       .order('sort_order')
@@ -46,6 +46,8 @@ export default function KvadForm({
     onChange({ ...value, [key]: val })
   }
 
+  const selectedBrand = brands.find((b) => String(b.id) === brandId)
+  const isOstalo = selectedBrand?.slug === 'ostalo'
   const isElectric = quadType === 'Električni'
   const notRegistered = value.not_registered === true
 
@@ -59,7 +61,12 @@ export default function KvadForm({
           onChange={(e) => {
             const selected = brands.find((b) => String(b.id) === e.target.value)
             onBrandChange(e.target.value)
-            onChange({ ...value, brand: selected?.name ?? '', model: '' })
+            onChange({
+              ...value,
+              brand: selected?.name ?? '',
+              model: '',
+              ...(selected?.slug !== 'ostalo' ? { brand_custom: '' } : {}),
+            })
           }}
           className={fieldCls(!!errors.brand)}
         >
@@ -69,6 +76,19 @@ export default function KvadForm({
           ))}
         </select>
       </FormField>
+
+      {/* Ostalo — slobodan unos marke */}
+      {isOstalo && (
+        <FormField label="Unesite proizvođača" required error={errors.brand_custom}>
+          <input
+            type="text"
+            placeholder="npr. Dinli, Bashan..."
+            value={String(value.brand_custom ?? '')}
+            onChange={(e) => set('brand_custom', e.target.value)}
+            className={fieldCls(!!errors.brand_custom)}
+          />
+        </FormField>
+      )}
 
       {/* Model */}
       <FormField label="Model" error={errors.model}>
@@ -92,6 +112,21 @@ export default function KvadForm({
           onChange={(e) => set('year', e.target.value ? Number(e.target.value) : '')}
           className={fieldCls(!!errors.year)}
         />
+      </FormField>
+
+      {/* Kilometraža */}
+      <FormField label="Kilometraža" error={errors.mileage}>
+        <div className="relative">
+          <input
+            type="number"
+            min={0}
+            placeholder="npr. 5000"
+            value={String(value.mileage ?? '')}
+            onChange={(e) => set('mileage', e.target.value ? Number(e.target.value) : '')}
+            className={fieldCls(!!errors.mileage)}
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-400 pointer-events-none">km</span>
+        </div>
       </FormField>
 
       {/* Tip kvada */}

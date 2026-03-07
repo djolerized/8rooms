@@ -43,6 +43,7 @@ type ListingFull = {
   status: string
   views_count: number
   attributes: Record<string, unknown>
+  quad_type: string | null
   ev_subcategory: string | null
   promoted_until: string | null
   promotion_type: string | null
@@ -193,6 +194,30 @@ function getAttributeRows(
       add('Ciklusi punjenja', attrs.charge_cycles)
       break
 
+    case 'kvadovi': {
+      const isElektricni = attrs._quad_type === 'elektricni'
+      add('Tip kvadova', attrs._quad_type)
+      add('Marka', attrs.brand)
+      add('Model', attrs.model)
+      add('Godište', attrs.year)
+      add('Kubikaža', attrs.engine_cc != null ? `${attrs.engine_cc} cc` : null)
+      add('Snaga', attrs.power_kw != null ? `${attrs.power_kw} kW` : null)
+      add('Pogon', attrs.drive)
+      add('Boja', attrs.color)
+      if (attrs.not_registered) {
+        add('Registracija', 'Nije registrovan')
+      } else {
+        add('Registracija do', attrs.registration_until)
+      }
+      if (isElektricni) {
+        add('Kapacitet baterije', attrs.battery_kwh != null ? `${attrs.battery_kwh} kWh` : null)
+        add('Domet', attrs.range_km != null ? `${attrs.range_km} km` : null)
+        add('Vreme punjenja', attrs.charging_time)
+        add('Tip punjača', attrs.charger_type)
+      }
+      break
+    }
+
     case 'kacige':
       add('Marka', attrs.brand)
       add('Model', attrs.model)
@@ -302,7 +327,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     .from('listings')
     .select(`
       id, title, slug, description, price, price_currency, price_on_request,
-      condition, status, views_count, attributes, ev_subcategory,
+      condition, status, views_count, attributes, quad_type, ev_subcategory,
       promoted_until, promotion_type, created_at, user_id,
       category:categories(id, name, slug),
       brand:brands(name, slug),
@@ -389,7 +414,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
 
   const attrRows = getAttributeRows(
     listing.category.slug,
-    listing.attributes ?? {}
+    { ...(listing.attributes ?? {}), _quad_type: listing.quad_type }
   )
 
   const conditionSchema = CONDITION_SCHEMA[listing.condition ?? 'polovno']
