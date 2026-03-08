@@ -47,6 +47,14 @@ export const metadata: Metadata = {
     locale: 'sr_RS',
     type: 'website',
   },
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
 }
 
 export default async function RootLayout({
