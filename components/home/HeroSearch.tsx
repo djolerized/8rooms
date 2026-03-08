@@ -384,6 +384,8 @@ export default function HeroSearch({ categories, cities, initialCount, categoryC
     setSearchQuery('')
     setFilters(INITIAL_FILTERS)
     setShowMoreFilters(false)
+    window.history.pushState(null, '', '/')
+    onCategoryChange?.(null)
   }
 
   const hasFilters =
