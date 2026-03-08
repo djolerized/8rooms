@@ -601,8 +601,10 @@ export default function PostaviOglasPage() {
 
         for (let i = 0; i < images.length; i++) {
           const img  = images[i]
-          const ext  = img.file.name.split('.').pop() || 'jpg'
-          const path = `${user.id}/${listing.id}_${i}_${Date.now()}.${ext}`
+          const ext  = (img.file.name.split('.').pop()?.toLowerCase()) || 'jpg'
+          const paddedIndex = String(i + 1).padStart(2, '0')
+          const newFileName = `${slug}-${paddedIndex}.${ext}`
+          const path = `${user.id}/${slug}/${newFileName}`
 
           const { error: uploadError } = await supabase.storage
             .from('listing-images')
