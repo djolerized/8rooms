@@ -40,6 +40,7 @@ import { notifyAdminNewListing } from '@/app/actions/email'
 
 const CATEGORIES = [
   { id: 1, name: 'Motocikli',          slug: 'motocikli',         Icon: Bike },
+  { id: 9, name: 'Kvadovi',            slug: 'kvadovi',           Icon: Truck },
   { id: 2, name: 'Električna vozila',  slug: 'elektricna-vozila', Icon: Zap },
   { id: 3, name: 'Kacige',             slug: 'kacige',            Icon: HardHat },
   { id: 4, name: 'Odeća',              slug: 'odeca',             Icon: Shirt },
@@ -47,7 +48,6 @@ const CATEGORIES = [
   { id: 6, name: 'Gume',               slug: 'gume',              Icon: CircleDot },
   { id: 7, name: 'Delovi',             slug: 'delovi',            Icon: Wrench },
   { id: 8, name: 'Oprema',             slug: 'oprema',            Icon: Package },
-  { id: 9, name: 'Kvadovi',            slug: 'kvadovi',           Icon: Truck },
 ] as const
 
 const EUR_ONLY = new Set(['motocikli', 'elektricna-vozila', 'kvadovi'])
@@ -686,7 +686,7 @@ export default function PostaviOglasPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               {CATEGORIES.map((cat) => {
                 const { Icon } = cat
                 return (
