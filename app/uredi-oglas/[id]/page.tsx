@@ -114,33 +114,33 @@ function generateTitle(params: {
   switch (categorySlug) {
     case 'motocikli':
     case 'elektricna-vozila':
-      titleParts = [brand, model, year, cityName].filter(Boolean)
+      titleParts = [brand, model, year].filter(Boolean)
       break
     case 'kacige':
-      titleParts = [brand, String(a.helmet_type || ''), cityName].filter(Boolean)
+      titleParts = [brand, String(a.helmet_type || '')].filter(Boolean)
       break
     case 'odeca':
-      titleParts = [brand, String(a.clothing_type || ''), String(a.gender || ''), cityName].filter(Boolean)
+      titleParts = [brand, String(a.clothing_type || ''), String(a.gender || '')].filter(Boolean)
       break
     case 'obuca':
-      titleParts = [brand, String(a.boot_type || ''), cityName].filter(Boolean)
+      titleParts = [brand, String(a.boot_type || '')].filter(Boolean)
       break
     case 'gume': {
       const w   = String(a.width        || '')
       const ar  = String(a.aspect_ratio || '')
       const rim = String(a.rim_size     || '')
       const dim = w && ar && rim ? `${w}/${ar} R${rim}` : ''
-      titleParts = [dim, cityName].filter(Boolean)
+      titleParts = [dim].filter(Boolean)
       break
     }
     case 'delovi':
-      titleParts = [String(a.compatible_brand || ''), formTitle, cityName].filter(Boolean)
+      titleParts = [String(a.compatible_brand || ''), formTitle].filter(Boolean)
       break
     case 'oprema':
-      titleParts = [String(a.equipment_type || ''), formTitle, cityName].filter(Boolean)
+      titleParts = [String(a.equipment_type || ''), formTitle].filter(Boolean)
       break
     default:
-      titleParts = [formTitle, cityName].filter(Boolean)
+      titleParts = [formTitle].filter(Boolean)
   }
 
   return titleParts.join(' ')

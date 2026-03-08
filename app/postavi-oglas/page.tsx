@@ -137,27 +137,27 @@ function generateSlugAndTitle(params: {
   switch (categorySlug) {
     case 'motocikli':
     case 'elektricna-vozila': {
-      titleParts = [brand, model, year, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [brand, model, year].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     case 'kacige': {
       const tip  = String(a.helmet_type || '')
-      titleParts = [brand, tip, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [brand, tip].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     case 'odeca': {
       const tip  = String(a.clothing_type || '')
       const pol  = String(a.gender        || '')
-      titleParts = [brand, tip, pol, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [brand, tip, pol].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     case 'obuca': {
       const tip  = String(a.boot_type || '')
-      titleParts = [brand, tip, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [brand, tip].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     case 'gume': {
@@ -167,33 +167,33 @@ function generateSlugAndTitle(params: {
       const pos = String(a.position     || '')
       const dimTitle = w && ar && rim ? `${w}/${ar} R${rim}` : ''
       const dimSlug  = w && ar && rim ? `${w}-${ar}-r${rim}` : ''
-      titleParts = [brand, dimTitle, pos, cityName].filter(Boolean)
+      titleParts = [brand, dimTitle, pos].filter(Boolean)
       slugParts  = [s(brand), dimSlug, s(cityName)].filter(Boolean)
       break
     }
     case 'delovi': {
       const compatBrand = String(a.compatible_brand || '')
-      titleParts = [compatBrand, formTitle, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [compatBrand, formTitle].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     case 'oprema': {
       const tip  = String(a.equipment_type || '')
-      titleParts = [tip, formTitle, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [tip, formTitle].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     case 'kvadovi': {
       const brand = String(a.brand || '')
       const model = String(a.model || '')
       const year  = String(a.year  || '')
-      titleParts = [brand, model, year, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [brand, model, year].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
     default:
-      titleParts = [formTitle, cityName].filter(Boolean)
-      slugParts  = titleParts.map(s)
+      titleParts = [formTitle].filter(Boolean)
+      slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
   }
 
   return {
