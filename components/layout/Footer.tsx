@@ -31,7 +31,7 @@ export default function Footer() {
           <div className="flex flex-col gap-4">
             <Link href="/" className="inline-block">
               <Image
-                src="/moto-oglasi.svg"
+                src="/moto-oglasi-dark.svg"
                 alt="motooglasi.rs"
                 width={160}
                 height={36}
