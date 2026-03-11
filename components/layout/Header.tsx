@@ -251,12 +251,6 @@ export default function Header() {
                 >
                   Prijavi se
                 </Link>
-                <Link
-                  href="/registracija"
-                  className="px-4 py-2 text-[14px] font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
-                >
-                  Registruj se
-                </Link>
               </div>
             )}
 
