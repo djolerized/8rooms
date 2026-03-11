@@ -100,11 +100,10 @@ type DisplayImage = ExistingImage | NewImage
 function generateTitle(params: {
   categorySlug:  string
   attributes:    Record<string, unknown>
-  cityName:      string
   formTitle:     string
   evSubcategory: string
 }): string {
-  const { categorySlug, attributes: a, cityName, formTitle } = params
+  const { categorySlug, attributes: a, formTitle } = params
   const brand = String(a.brand || '')
   const model = String(a.model || '')
   const year  = String(a.year  || '')
@@ -507,11 +506,9 @@ export default function UrediOglasPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) { router.push('/prijava'); return }
 
-      const cityName = cities.find((c) => String(c.id) === form.cityId)?.name ?? ''
       const newTitle = generateTitle({
         categorySlug:  selectedCategory!.slug,
         attributes,
-        cityName,
         formTitle:     form.title,
         evSubcategory,
       })
