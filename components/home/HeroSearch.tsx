@@ -336,7 +336,6 @@ export default function HeroSearch({ categories, cities, initialCount, categoryC
     setMaxPrice(null)
     setShowMoreFilters(false)
 
-    window.history.pushState(null, '', next ? `/${next.slug}` : '/')
     onCategoryChange?.(next)
   }
 
