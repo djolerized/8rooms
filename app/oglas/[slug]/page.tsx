@@ -49,6 +49,9 @@ type ListingFull = {
   promotion_type: string | null
   created_at: string
   user_id: string
+  category_id: number
+  brand_id: number | null
+  city_id: number | null
   category: { id: number; name: string; slug: string }
   brand: { name: string; slug: string } | null
   city: { name: string } | null
@@ -265,6 +268,8 @@ function getAttributeRows(
 
 // ─── generateMetadata ─────────────────────────────────────────────────────────
 
+const INACTIVE_STATUSES = new Set(['expired', 'sold', 'inactive'])
+
 export async function generateMetadata({
   params,
 }: {
@@ -274,7 +279,7 @@ export async function generateMetadata({
   const { data } = await supabase
     .from('listings')
     .select(
-      'title, description, price, price_currency, price_on_request, listing_images(url, is_primary)'
+      'title, description, price, price_currency, price_on_request, status, listing_images(url, is_primary)'
     )
     .eq('slug', params.slug)
     .single()
@@ -287,8 +292,11 @@ export async function generateMetadata({
     price: number | null
     price_currency: 'EUR' | 'RSD'
     price_on_request: boolean
+    status: string
     listing_images: { url: string; is_primary: boolean }[]
   }
+
+  const isInactive = INACTIVE_STATUSES.has(listing.status)
 
   const priceStr = listing.price_on_request
     ? 'Po dogovoru'
@@ -304,6 +312,7 @@ export async function generateMetadata({
   return {
     title: `${listing.title} — ${priceStr} | motooglasi.rs`,
     description,
+    ...(isInactive ? { robots: { index: false, follow: false } } : {}),
     openGraph: {
       title: `${listing.title} — ${priceStr}`,
       description,
@@ -329,6 +338,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
       id, title, slug, description, price, price_currency, price_on_request,
       condition, status, views_count, attributes, quad_type, ev_subcategory,
       promoted_until, promotion_type, created_at, user_id,
+      category_id, brand_id, city_id,
       category:categories(id, name, slug),
       brand:brands(name, slug),
       city:cities(name),
@@ -338,9 +348,10 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     .eq('slug', params.slug)
     .single()
 
-  if (!raw || (raw as unknown as ListingFull).status !== 'active') redirect('/')
+  if (!raw) redirect('/')
 
   const listing = raw as unknown as ListingFull
+  const isExpiredOrGone = INACTIVE_STATUSES.has(listing.status)
 
   const images = [...(listing.listing_images ?? [])].sort((a, b) => {
     if (a.is_primary && !b.is_primary) return -1
@@ -349,7 +360,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   })
 
   let company: CompanyProfile | null = null
-  if (listing.profile?.is_company) {
+  if (!isExpiredOrGone && listing.profile?.is_company) {
     const { data: cp } = await supabase
       .from('company_profiles')
       .select('company_name, slug, logo_url, phone_1, phone_2, working_hours, website, is_verified')
@@ -358,7 +369,10 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     company = cp as CompanyProfile | null
   }
 
-  const { data: similarRaw } = await supabase
+  // ─── Similar listings query ──────────────────────────────────────────────────
+  const similarLimit = isExpiredOrGone ? 8 : 4
+
+  let similarQuery = supabase
     .from('listings')
     .select(`
       id, title, slug, price, price_currency, price_on_request,
@@ -370,29 +384,65 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     .eq('status', 'active')
     .eq('category_id', listing.category.id)
     .neq('id', listing.id)
-    .order('created_at', { ascending: false })
-    .limit(4)
 
-  const similar: ListingCardListing[] = ((similarRaw ?? []) as unknown as RawCard[]).map(
-    (r) => {
-      const img = r.listing_images?.find((i) => i.is_primary) ?? r.listing_images?.[0] ?? null
-      return {
-        id: r.id,
-        title: r.title,
-        slug: r.slug,
-        price: r.price,
-        price_currency: r.price_currency,
-        price_on_request: r.price_on_request,
-        condition: r.condition ?? 'polovno',
-        promoted_until: r.promoted_until,
-        promotion_type: r.promotion_type,
-        created_at: r.created_at,
-        category: r.category ?? { name: '', slug: '' },
-        city: r.city ?? { name: '' },
-        primary_image: img ? { url: img.url } : null,
-      }
+  if (isExpiredOrGone) {
+    // Smarter query for expired: same brand, same city
+    if (listing.brand_id) {
+      similarQuery = similarQuery.eq('brand_id', listing.brand_id)
     }
-  )
+    if (listing.city_id) {
+      similarQuery = similarQuery.eq('city_id', listing.city_id)
+    }
+  }
+
+  const { data: similarRaw } = await similarQuery
+    .order('created_at', { ascending: false })
+    .limit(similarLimit)
+
+  const mapToCard = (r: RawCard): ListingCardListing => {
+    const img = r.listing_images?.find((i) => i.is_primary) ?? r.listing_images?.[0] ?? null
+    return {
+      id: r.id,
+      title: r.title,
+      slug: r.slug,
+      price: r.price,
+      price_currency: r.price_currency,
+      price_on_request: r.price_on_request,
+      condition: r.condition ?? 'polovno',
+      promoted_until: r.promoted_until,
+      promotion_type: r.promotion_type,
+      created_at: r.created_at,
+      category: r.category ?? { name: '', slug: '' },
+      city: r.city ?? { name: '' },
+      primary_image: img ? { url: img.url } : null,
+    }
+  }
+
+  let similar: ListingCardListing[] = ((similarRaw ?? []) as unknown as RawCard[]).map(mapToCard)
+
+  // If too few results for expired listing, fetch more without brand/city filter
+  if (isExpiredOrGone && similar.length < 4) {
+    const existingIds = [listing.id, ...similar.map((s) => s.id)]
+    const { data: moreRaw } = await supabase
+      .from('listings')
+      .select(`
+        id, title, slug, price, price_currency, price_on_request,
+        condition, promoted_until, promotion_type, created_at,
+        category:categories(name, slug),
+        city:cities(name),
+        listing_images(url, is_primary)
+      `)
+      .eq('status', 'active')
+      .eq('category_id', listing.category.id)
+      .not('id', 'in', `(${existingIds.join(',')})`)
+      .order('created_at', { ascending: false })
+      .limit(similarLimit - similar.length)
+
+    similar = [
+      ...similar,
+      ...((moreRaw ?? []) as unknown as RawCard[]).map(mapToCard),
+    ]
+  }
 
   const isOwner = user?.id === listing.user_id
 
@@ -443,6 +493,57 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   const categoryHref = `/${listing.category.slug}`
   const brandHref =
     listing.brand ? `/${listing.category.slug}/${listing.brand.slug}` : null
+
+  // ─── Expired / sold / inactive → banner + similar listings ─────────────────
+  if (isExpiredOrGone) {
+    return (
+      <main className="max-w-[1280px] mx-auto px-6 py-8">
+        {/* Notification banner */}
+        <div className="bg-[#FFF8F0] border border-[#F5D0A9] rounded-xl px-6 py-5 mb-8">
+          <p className="text-[#8B6914] text-base font-medium text-center">
+            Ovaj oglas je istekao ili je uklonjen.
+          </p>
+        </div>
+
+        {/* Similar listings */}
+        {similar.length > 0 && (
+          <section>
+            <h2 className="text-xl font-semibold text-[#1A1A1A] mb-6">
+              Možda te interesuje
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+              {similar.map((s) => (
+                <ListingCard key={s.id} listing={s} />
+              ))}
+            </div>
+
+            <div className="text-center mt-8">
+              <Link
+                href={categoryHref}
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#E86517] hover:underline"
+              >
+                Pregledaj sve oglase u kategoriji {listing.category.name}
+                <ChevronRight size={16} />
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {similar.length === 0 && (
+          <div className="text-center py-12">
+            <p className="text-[#717171] mb-4">Trenutno nema sličnih oglasa.</p>
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#E86517] hover:underline"
+            >
+              Vrati se na početnu stranicu
+              <ChevronRight size={16} />
+            </Link>
+          </div>
+        )}
+      </main>
+    )
+  }
 
   // ─── Message button helper ──────────────────────────────────────────────────
   const msgBtnClass =
