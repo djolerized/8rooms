@@ -298,7 +298,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
       } finally {
         setCountLoading(false)
       }
-    }, 400)
+    }, 300)
 
     return () => clearTimeout(debounceRef.current)
   }, [selectedCategory, selectedBrand, selectedModel, selectedCity, maxPrice, searchQuery, filters])

@@ -37,21 +37,16 @@ export default function HomeClient({
   initialNonPromotedCount,
   heroH1,
 }: HomeClientProps) {
-  const [filterSlug, setFilterSlug] = useState<string | null>(null)
-  const [allListings, setAllListings] = useState(listings)
+  const [displayListings, setDisplayListings] = useState(listings)
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [hasMore, setHasMore] = useState(initialNonPromotedCount === 8)
-
-  const filteredListings = filterSlug
-    ? allListings.filter((l) => l.category.slug === filterSlug)
-    : allListings
 
   async function handleLoadMore() {
     setLoading(true)
     try {
       const more = await loadMoreListings(page)
-      setAllListings((prev) => [...prev, ...more])
+      setDisplayListings((prev) => [...prev, ...more])
       setPage((prev) => prev + 1)
       if (more.length < 8) setHasMore(false)
     } finally {
@@ -65,16 +60,16 @@ export default function HomeClient({
         categories={categories}
         cities={cities}
         initialCount={initialCount}
-        onCategoryChange={(cat) => setFilterSlug(cat?.slug ?? null)}
+        onCategoryChange={() => {}}
         heroH1={heroH1}
       />
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12">
-        {filteredListings.length === 0 ? (
+        {displayListings.length === 0 && !loading ? (
           <p className="text-gray-500 text-sm">Nema oglasa za prikaz.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredListings.map((listing, i) => (
+            {displayListings.map((listing, i) => (
               <ListingCard key={listing.id} listing={listing} priority={i < 4} />
             ))}
             {loading &&
