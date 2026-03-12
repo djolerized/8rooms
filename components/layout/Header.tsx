@@ -4,19 +4,22 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Menu, X, ChevronDown, MessageCircle, Plus, Bell } from 'lucide-react'
+import {
+  Menu, X, ChevronDown, MessageCircle, Plus, Bell,
+  Bike, Car, Zap, HardHat, Shirt, Footprints, CircleDot, Wrench, Backpack, MapPin
+} from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
-const NAV_LINKS = [
-  { label: 'Motocikli', href: '/motocikli' },
-  { label: 'Kvadovi', href: '/kvadovi' },
-  { label: 'El. Vozila', href: '/elektricna-vozila' },
-  { label: 'Kacige', href: '/kacige' },
-  { label: 'Odeća', href: '/odeca' },
-  { label: 'Obuća', href: '/obuca' },
-  { label: 'Gume', href: '/gume' },
-  { label: 'Delovi', href: '/delovi' },
-  { label: 'Oprema', href: '/oprema' },
+const CATEGORIES = [
+  { label: 'Motocikli', href: '/motocikli', icon: Bike },
+  { label: 'Kvadovi', href: '/kvadovi', icon: Car },
+  { label: 'Električna vozila', href: '/elektricna-vozila', icon: Zap },
+  { label: 'Kacige', href: '/kacige', icon: HardHat },
+  { label: 'Odeća', href: '/odeca', icon: Shirt },
+  { label: 'Obuća', href: '/obuca', icon: Footprints },
+  { label: 'Gume', href: '/gume', icon: CircleDot },
+  { label: 'Delovi', href: '/delovi', icon: Wrench },
+  { label: 'Oprema', href: '/oprema', icon: Backpack },
 ]
 
 export default function Header() {
@@ -25,6 +28,8 @@ export default function Header() {
   const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [catOpen, setCatOpen] = useState(false)
+  const [mobileCatOpen, setMobileCatOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [scrolled, setScrolled] = useState(false)
   const [notifCount, setNotifCount] = useState(0)
@@ -32,6 +37,7 @@ export default function Header() {
   const [notifications, setNotifications] = useState<{id:number;type:string;title:string;message:string|null;link:string|null;is_read:boolean;created_at:string}[]>([])
   const dropdownRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
+  const catRef = useRef<HTMLDivElement>(null)
 
   // Backdrop-blur samo kad je korisnik skrolovao
   useEffect(() => {
@@ -157,6 +163,9 @@ export default function Header() {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
         setNotifOpen(false)
       }
+      if (catRef.current && !catRef.current.contains(e.target as Node)) {
+        setCatOpen(false)
+      }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
@@ -165,6 +174,7 @@ export default function Header() {
   // Zatvori mobilni meni pri promeni rute
   useEffect(() => {
     setMobileOpen(false)
+    setCatOpen(false)
   }, [pathname])
 
   const handleSignOut = async () => {
@@ -175,6 +185,8 @@ export default function Header() {
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + '/')
+
+  const isCategoryActive = CATEGORIES.some(({ href }) => isActive(href))
 
   const userInitial = session?.user?.email?.[0]?.toUpperCase() ?? '?'
 
@@ -199,21 +211,63 @@ export default function Header() {
           </Link>
 
           {/* Desktop navigacija */}
-          <nav className="hidden lg:flex items-center gap-0.5">
-            {NAV_LINKS.map(({ label, href }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`px-3 py-2 text-[14px] font-medium rounded transition-colors ${
-                  isActive(href)
+          <nav className="hidden lg:flex items-center gap-1 ml-8">
+            {/* Kategorije oglasa dropdown */}
+            <div className="relative" ref={catRef}>
+              <button
+                onClick={() => setCatOpen((o) => !o)}
+                className={`flex items-center gap-1 px-3 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+                  catOpen || isCategoryActive
                     ? 'text-[#E86517]'
                     : 'text-[#1A1A1A] hover:text-[#E86517]'
                 }`}
               >
-                {label}
-              </Link>
-            ))}
+                Kategorije oglasa
+                <ChevronDown
+                  size={15}
+                  className={`transition-transform duration-150 ${catOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+
+              {catOpen && (
+                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-[540px] bg-white rounded-xl shadow-lg border border-[#EBEBEB] p-5 z-50">
+                  <div className="grid grid-cols-3 gap-1">
+                    {CATEGORIES.map(({ label, href, icon: Icon }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setCatOpen(false)}
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
+                          isActive(href)
+                            ? 'text-[#E86517] bg-[#FEF3EC]'
+                            : 'text-[#1A1A1A] hover:bg-[#F7F7F7] hover:text-[#E86517]'
+                        }`}
+                      >
+                        <Icon size={18} strokeWidth={1.8} />
+                        <span className="text-[14px] font-medium">{label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Adresar link */}
+            <Link
+              href="/adresar"
+              className={`flex items-center gap-1.5 px-3 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+                isActive('/adresar')
+                  ? 'text-[#E86517]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517]'
+              }`}
+            >
+              <MapPin size={16} strokeWidth={1.8} />
+              Adresar
+            </Link>
           </nav>
+
+          {/* Spacer */}
+          <div className="flex-1" />
 
           {/* Desna strana */}
           <div className="flex items-center gap-2">
@@ -378,19 +432,52 @@ export default function Header() {
       {mobileOpen && (
         <div className="lg:hidden border-t border-[#EBEBEB] bg-white">
           <nav className="px-4 py-3 flex flex-col gap-0.5">
-            {NAV_LINKS.map(({ label, href }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`px-3 py-2.5 text-[14px] font-medium rounded-lg transition-colors ${
-                  isActive(href)
-                    ? 'text-[#E86517] bg-[#F7F7F7]'
-                    : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
-                }`}
-              >
-                {label}
-              </Link>
-            ))}
+            {/* Kategorije oglasa — collapsible */}
+            <button
+              onClick={() => setMobileCatOpen((o) => !o)}
+              className={`flex items-center justify-between px-3 py-2.5 text-[14px] font-medium rounded-lg transition-colors ${
+                isCategoryActive
+                  ? 'text-[#E86517] bg-[#F7F7F7]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
+              }`}
+            >
+              Kategorije oglasa
+              <ChevronDown
+                size={15}
+                className={`transition-transform duration-150 ${mobileCatOpen ? 'rotate-180' : ''}`}
+              />
+            </button>
+            {mobileCatOpen && (
+              <div className="ml-2 flex flex-col gap-0.5">
+                {CATEGORIES.map(({ label, href, icon: Icon }) => (
+                  <Link
+                    key={href}
+                    href={href}
+                    className={`flex items-center gap-2.5 px-3 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+                      isActive(href)
+                        ? 'text-[#E86517] bg-[#FEF3EC]'
+                        : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
+                    }`}
+                  >
+                    <Icon size={16} strokeWidth={1.8} />
+                    {label}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {/* Adresar link */}
+            <Link
+              href="/adresar"
+              className={`flex items-center gap-2.5 px-3 py-2.5 text-[14px] font-medium rounded-lg transition-colors ${
+                isActive('/adresar')
+                  ? 'text-[#E86517] bg-[#F7F7F7]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
+              }`}
+            >
+              <MapPin size={16} strokeWidth={1.8} />
+              Adresar
+            </Link>
           </nav>
 
           <div className="px-4 pt-2 pb-4 flex flex-col gap-2 border-t border-[#EBEBEB]">

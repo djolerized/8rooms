@@ -112,7 +112,7 @@ export default function Footer() {
       <div className="border-t border-[#2D2D2D]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <p className="text-[14px] text-[#717171] text-center">
-            © 2025 motooglasi.rs — Sva prava zadržana
+            © {new Date().getFullYear()} motooglasi.rs — Sva prava zadržana
           </p>
         </div>
       </div>
