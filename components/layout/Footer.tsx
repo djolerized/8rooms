@@ -1,5 +1,15 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { FaYoutube, FaFacebook, FaInstagram, FaTiktok, FaXTwitter, FaLinkedin } from 'react-icons/fa6'
+
+const SOCIAL_LINKS = [
+  { label: 'YouTube', href: 'https://www.youtube.com/@motooglasi', icon: FaYoutube },
+  { label: 'Facebook', href: 'https://www.facebook.com/motooglasi/', icon: FaFacebook },
+  { label: 'Instagram', href: 'https://www.instagram.com/motooglasi.rs', icon: FaInstagram },
+  { label: 'TikTok', href: 'https://www.tiktok.com/@motooglasi.rs', icon: FaTiktok },
+  { label: 'X', href: 'https://x.com/motooglasirs', icon: FaXTwitter },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/motooglasi/', icon: FaLinkedin },
+]
 
 const CATEGORY_LINKS = [
   { label: 'Motocikli', href: '/motocikli' },
@@ -41,6 +51,20 @@ export default function Footer() {
               Najveći srpski oglasnik za motocikliste. Kupi ili prodaj motocikl,
               opremu i delove — brzo i jednostavno.
             </p>
+            <div className="flex items-center gap-4">
+              {SOCIAL_LINKS.map(({ label, href, icon: Icon }) => (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className="text-gray-400 hover:text-white transition-colors"
+                >
+                  <Icon size={20} />
+                </a>
+              ))}
+            </div>
           </div>
 
           {/* Kategorije */}
