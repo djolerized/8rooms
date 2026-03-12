@@ -177,11 +177,6 @@ export default function Header() {
     pathname === href || pathname.startsWith(href + '/')
 
   const userInitial = session?.user?.email?.[0]?.toUpperCase() ?? '?'
-  const userDisplayName =
-    session?.user?.user_metadata?.full_name ??
-    session?.user?.user_metadata?.name ??
-    session?.user?.email?.split('@')[0] ??
-    ''
 
   return (
     <header
@@ -309,11 +304,6 @@ export default function Header() {
                     <span className="w-8 h-8 rounded-full bg-[#E86517] flex items-center justify-center text-sm font-bold text-white select-none">
                       {userInitial}
                     </span>
-                    {userDisplayName && (
-                      <span className="hidden md:block text-[14px] font-medium text-[#1A1A1A] max-w-[120px] truncate">
-                        {userDisplayName}
-                      </span>
-                    )}
                     <ChevronDown
                       size={15}
                       className={`text-[#717171] transition-transform duration-150 ${
