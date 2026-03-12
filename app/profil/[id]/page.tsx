@@ -143,6 +143,7 @@ export default async function ProfilPage({
     )
     .eq('user_id', profile.id)
     .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
     .order('created_at', { ascending: false })
 
   const listings: ListingCardListing[] = (listingsRaw ?? []).map(toCard)

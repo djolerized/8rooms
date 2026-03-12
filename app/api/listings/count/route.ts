@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     .from('listings')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
 
   const categoryId = searchParams.get('category_id')
   if (categoryId) query = query.eq('category_id', Number(categoryId))

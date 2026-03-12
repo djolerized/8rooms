@@ -75,6 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .from('listings')
     .select('slug, updated_at')
     .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
     .order('updated_at', { ascending: false })
 
   const listingEntries: MetadataRoute.Sitemap = (listings ?? []).map((l) => ({

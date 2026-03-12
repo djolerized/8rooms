@@ -72,11 +72,13 @@ export async function generateMetadata(): Promise<Metadata> {
       .from('listings')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .eq('category_id', catId),
     supabase
       .from('listings')
       .select('listing_images(url)')
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .eq('category_id', catId)
       .order('promoted_until', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
@@ -130,6 +132,7 @@ export default async function KvadoviPage() {
       .from('listings')
       .select(LISTING_SELECT, { count: 'exact' })
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .eq('category_id', category.id)
       .order('promoted_until', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })

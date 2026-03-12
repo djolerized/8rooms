@@ -118,6 +118,7 @@ export async function GET(request: NextRequest) {
       .from('listings')
       .select(LISTING_SELECT, { count: 'exact' })
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .or(
         `and(category_id.eq.${category.id},quad_type.eq.elektricni),and(category_id.eq.${evCatId},ev_subcategory.eq.elektricni-kvad)`
       )
@@ -135,6 +136,7 @@ export async function GET(request: NextRequest) {
         .from('listings')
         .select(LISTING_SELECT, { count: 'exact' })
         .eq('status', 'active')
+        .or('expires_at.is.null,expires_at.gt.now()')
         .or(
           `and(category_id.eq.${category.id},ev_subcategory.eq.elektricni-kvad),and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
         )
@@ -144,6 +146,7 @@ export async function GET(request: NextRequest) {
         .from('listings')
         .select(LISTING_SELECT, { count: 'exact' })
         .eq('status', 'active')
+        .or('expires_at.is.null,expires_at.gt.now()')
         .eq('category_id', category.id)
     } else {
       // No subcategory filter: show all EV + electric quads
@@ -151,6 +154,7 @@ export async function GET(request: NextRequest) {
         .from('listings')
         .select(LISTING_SELECT, { count: 'exact' })
         .eq('status', 'active')
+        .or('expires_at.is.null,expires_at.gt.now()')
         .or(
           `category_id.eq.${category.id},and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
         )
@@ -160,6 +164,7 @@ export async function GET(request: NextRequest) {
       .from('listings')
       .select(LISTING_SELECT, { count: 'exact' })
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .eq('category_id', category.id)
   }
 

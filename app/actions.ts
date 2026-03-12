@@ -61,6 +61,7 @@ export async function loadMoreListings(page: number): Promise<ListingCardListing
     .from('listings')
     .select(LISTING_SELECT)
     .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
     .or(`promoted_until.is.null,promoted_until.lte.${now}`)
     .order('created_at', { ascending: false })
     .range(from, to)

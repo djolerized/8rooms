@@ -124,12 +124,14 @@ export async function generateMetadata({
       .from('listings')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .eq('category_id', category.id)
       .eq('brand_id', brand.id),
     supabase
       .from('listings')
       .select('listing_images(url)')
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .eq('category_id', category.id)
       .eq('brand_id', brand.id)
       .order('promoted_until', { ascending: false, nullsFirst: false })
@@ -207,6 +209,7 @@ export default async function MarkaPage({ params }: { params: Params }) {
     .from('listings')
     .select(LISTING_SELECT, { count: 'exact' })
     .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
     .eq('category_id', category.id)
     .eq('brand_id', brand.id)
     .order('promoted_until', { ascending: false, nullsFirst: false })

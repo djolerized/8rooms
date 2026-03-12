@@ -89,18 +89,21 @@ export default async function HomePage() {
     supabase
       .from('listings')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'active'),
+      .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()'),
 
     supabase
       .from('listings')
       .select(LISTING_SELECT)
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .gt('promoted_until', now),
 
     supabase
       .from('listings')
       .select(LISTING_SELECT)
       .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
       .or(`promoted_until.is.null,promoted_until.lte.${now}`)
       .order('created_at', { ascending: false })
       .limit(8),
