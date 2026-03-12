@@ -70,6 +70,7 @@ export async function GET(request: NextRequest) {
   // Specifični filteri po kategoriji
   const motorcycleType = searchParams.get('motorcycle_type')
   const yearMin = searchParams.get('year_min')
+  const yearMax = searchParams.get('year_max')
   const evSubcategory = searchParams.get('ev_subcategory')
   const helmetType = searchParams.get('helmet_type')
   const helmetSize = searchParams.get('helmet_size')
@@ -193,6 +194,7 @@ export async function GET(request: NextRequest) {
   // JSONB filteri (text poređenje)
   if (motorcycleType) query = query.eq('attributes->>motorcycle_type', motorcycleType)
   if (yearMin) query = query.filter('attributes->>year', 'gte', yearMin)
+  if (yearMax) query = query.filter('attributes->>year', 'lte', yearMax)
   if (helmetType) query = query.eq('attributes->>helmet_type', helmetType)
   if (helmetSize) query = query.eq('attributes->>size', helmetSize)
   if (clothingType) query = query.eq('attributes->>clothing_type', clothingType)

@@ -132,7 +132,13 @@ export async function generateMetadata({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function KategorijaPage({ params }: { params: Params }) {
+export default async function KategorijaPage({
+  params,
+  searchParams,
+}: {
+  params: Params
+  searchParams: { year_from?: string; year_to?: string; city?: string }
+}) {
   const supabase = createClient()
 
   // Provjeri da li kategorija postoji
@@ -234,6 +240,12 @@ export default async function KategorijaPage({ params }: { params: Params }) {
   const initialListings = rawListings.map(toListingCard)
   const initialTotal = listingsRes.count ?? 0
 
+  // Build initial filters from URL search params
+  const urlFilters: Record<string, string> = {}
+  if (searchParams.year_from) urlFilters.year_min = searchParams.year_from
+  if (searchParams.year_to) urlFilters.year_max = searchParams.year_to
+  if (searchParams.city) urlFilters.city_id = searchParams.city
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -264,6 +276,7 @@ export default async function KategorijaPage({ params }: { params: Params }) {
         cities={cities}
         initialListings={initialListings}
         initialTotal={initialTotal}
+        {...(Object.keys(urlFilters).length > 0 ? { initialFilters: urlFilters } : {})}
       />
     </>
   )

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
-import { Menu, X, ChevronDown, MessageCircle, Plus } from 'lucide-react'
+import { Menu, X, ChevronDown, MessageCircle, Plus, Bell } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 const NAV_LINKS = [
@@ -27,7 +27,11 @@ export default function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
   const [scrolled, setScrolled] = useState(false)
+  const [notifCount, setNotifCount] = useState(0)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifications, setNotifications] = useState<{id:number;type:string;title:string;message:string|null;link:string|null;is_read:boolean;created_at:string}[]>([])
   const dropdownRef = useRef<HTMLDivElement>(null)
+  const notifRef = useRef<HTMLDivElement>(null)
 
   // Backdrop-blur samo kad je korisnik skrolovao
   useEffect(() => {
@@ -81,11 +85,77 @@ export default function Header() {
     }
   }, [session?.user?.id, supabase])
 
+  // Badge — broj nepročitanih obaveštenja + realtime
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) {
+      setNotifCount(0)
+      setNotifications([])
+      return
+    }
+
+    let cancelled = false
+
+    async function fetchNotifCount() {
+      const { count } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId)
+        .eq('is_read', false)
+      if (!cancelled) setNotifCount(count ?? 0)
+    }
+
+    fetchNotifCount()
+
+    const channel = supabase
+      .channel('header-notif')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, fetchNotifCount)
+      .subscribe()
+
+    return () => {
+      cancelled = true
+      supabase.removeChannel(channel)
+    }
+  }, [session?.user?.id, supabase])
+
+  // Otvori notification dropdown — učitaj poslednjih 5
+  const openNotifDropdown = async () => {
+    const wasOpen = notifOpen
+    setNotifOpen((o) => !o)
+    if (wasOpen) return
+
+    const userId = session?.user?.id
+    if (!userId) return
+
+    const { data } = await supabase
+      .from('notifications')
+      .select('id, type, title, message, link, is_read, created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(5)
+
+    if (data) {
+      setNotifications(data)
+      // Označi prikazana kao pročitana
+      const unreadIds = data.filter((n) => !n.is_read).map((n) => n.id)
+      if (unreadIds.length) {
+        await supabase
+          .from('notifications')
+          .update({ is_read: true })
+          .in('id', unreadIds)
+        setNotifCount((prev) => Math.max(0, prev - unreadIds.length))
+      }
+    }
+  }
+
   // Zatvori dropdown klikom van njega
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setDropdownOpen(false)
+      }
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -178,6 +248,54 @@ export default function Header() {
                     </span>
                   )}
                 </Link>
+
+                {/* Notification bell */}
+                <div className="relative" ref={notifRef}>
+                  <button
+                    onClick={openNotifDropdown}
+                    className="relative p-1.5 rounded-lg text-[#717171] hover:text-[#E86517] transition-colors"
+                    aria-label="Obaveštenja"
+                  >
+                    <Bell size={20} />
+                    {notifCount > 0 && (
+                      <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 flex items-center justify-center rounded-full bg-red-500 text-white text-[9px] font-bold px-0.5 leading-none">
+                        {notifCount > 99 ? '99+' : notifCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {notifOpen && (
+                    <div className="absolute right-0 mt-2 w-80 bg-white rounded-lg py-1 text-[#1A1A1A] z-50 border border-[#EBEBEB] shadow-lg">
+                      <div className="px-4 py-2 border-b border-[#EBEBEB]">
+                        <h3 className="text-sm font-semibold">Obaveštenja</h3>
+                      </div>
+                      {notifications.length === 0 ? (
+                        <p className="px-4 py-6 text-sm text-gray-400 text-center">Nemate obaveštenja</p>
+                      ) : (
+                        <div className="max-h-72 overflow-y-auto">
+                          {notifications.map((n) => (
+                            <div key={n.id} className="px-4 py-3 hover:bg-[#F7F7F7] transition-colors border-b border-[#EBEBEB] last:border-b-0">
+                              <p className="text-sm font-medium text-[#1A1A1A] line-clamp-1">{n.title}</p>
+                              {n.message && <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{n.message}</p>}
+                              <p className="text-[10px] text-gray-400 mt-1">
+                                {new Date(n.created_at).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      <div className="border-t border-[#EBEBEB]">
+                        <Link
+                          href="/moj-nalog?tab=obavestenja"
+                          onClick={() => setNotifOpen(false)}
+                          className="block px-4 py-2.5 text-xs font-medium text-[#E86517] hover:bg-[#F7F7F7] text-center transition-colors"
+                        >
+                          Vidi sva obaveštenja
+                        </Link>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 {/* Avatar dropdown */}
                 <div className="relative" ref={dropdownRef}>

@@ -11,6 +11,7 @@ export type FilterState = {
   city_id: string
   motorcycle_type: string
   year_min: string
+  year_max: string
   ev_subcategory: string
   helmet_type: string
   helmet_size: string
@@ -32,6 +33,7 @@ export const INITIAL_FILTERS: FilterState = {
   city_id: '',
   motorcycle_type: '',
   year_min: '',
+  year_max: '',
   ev_subcategory: '',
   helmet_type: '',
   helmet_size: '',
@@ -213,6 +215,13 @@ export default function CategoryFilters({
               label="Godište od"
               value={filters.year_min}
               onChange={(v) => onFilterChange('year_min', v)}
+              options={YEARS.map((y) => ({ value: String(y), label: String(y) }))}
+              placeholder="Sve"
+            />
+            <FilterSelect
+              label="Godište do"
+              value={filters.year_max}
+              onChange={(v) => onFilterChange('year_max', v)}
               options={YEARS.map((y) => ({ value: String(y), label: String(y) }))}
               placeholder="Sve"
             />

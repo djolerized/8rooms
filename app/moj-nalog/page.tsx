@@ -3,12 +3,12 @@
 import { useState, useEffect, useTransition, useRef, FormEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   ListFilter, Pencil, Trash2, Zap, Loader2,
   Eye, EyeOff, Calendar, Tag, ImageIcon, User, Building2,
-  Wallet, Settings, LayoutDashboard, Camera, Upload, CheckCircle,
-  Pause, Play, Heart,
+  Wallet, Bell, LayoutDashboard, Camera, Upload, CheckCircle,
+  Pause, Play, Heart, ChevronDown as ChevronDownIcon, X as XIcon, ExternalLink,
 } from 'lucide-react'
 import ListingCard, { type ListingCardListing } from '@/components/listings/ListingCard'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
@@ -36,7 +36,17 @@ type UserListing = {
   listing_images: { url: string; is_primary: boolean }[]
 }
 
-type TabKey = 'oglasi' | 'omiljeni' | 'profil' | 'firma' | 'wallet' | 'podesavanja'
+type TabKey = 'oglasi' | 'omiljeni' | 'profil' | 'firma' | 'wallet' | 'obavestenja'
+
+type Notification = {
+  id: number
+  type: string
+  title: string
+  message: string | null
+  link: string | null
+  is_read: boolean
+  created_at: string
+}
 type StatusFilter = 'svi' | 'aktivni' | 'pauzirani' | 'prodati' | 'istekli'
 type City = { id: number; name: string; is_popular: boolean }
 type ProfForm = { displayName: string; phone: string; cityId: string; address: string }
@@ -81,7 +91,7 @@ const TABS: { key: TabKey; label: string; Icon: React.ElementType }[] = [
   { key: 'profil',      label: 'Profil',           Icon: User },
   { key: 'firma',       label: 'Firma',            Icon: Building2 },
   { key: 'wallet',      label: 'Wallet',           Icon: Wallet },
-  { key: 'podesavanja', label: 'Podešavanja',      Icon: Settings },
+  { key: 'obavestenja', label: 'Obaveštenja',       Icon: Bell },
 ]
 
 const TX_TYPE_LABELS: Record<string, string> = {
@@ -158,9 +168,16 @@ function validateImageFile(file: File): string | null {
 export default function MojNalogPage() {
   const { supabase } = useSupabase()
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   // ── Listings tab ──────────────────────────────────────────────────────────────
-  const [activeTab, setActiveTab] = useState<TabKey>('oglasi')
+  const [activeTab, setActiveTab] = useState<TabKey>(() => {
+    const tab = searchParams.get('tab')
+    if (tab && ['oglasi', 'omiljeni', 'profil', 'firma', 'wallet', 'obavestenja'].includes(tab)) {
+      return tab as TabKey
+    }
+    return 'oglasi'
+  })
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('svi')
   const [listings, setListings] = useState<UserListing[]>([])
   const [listingLimit, setListingLimit] = useState<number | null>(null)
@@ -227,6 +244,12 @@ export default function MojNalogPage() {
   const [favorites, setFavorites] = useState<ListingCardListing[]>([])
   const [favoritesLoaded, setFavoritesLoaded] = useState(false)
   const [favoritesFetching, setFavoritesFetching] = useState(false)
+
+  // ── Obaveštenja tab ────────────────────────────────────────────────────────
+  const [notifList, setNotifList] = useState<Notification[]>([])
+  const [notifLoaded, setNotifLoaded] = useState(false)
+  const [notifFetching, setNotifFetching] = useState(false)
+  const [expandedNotif, setExpandedNotif] = useState<number | null>(null)
 
   // ── Init: auth + listings + profil + gradovi ──────────────────────────────────
   useEffect(() => {
@@ -427,6 +450,30 @@ export default function MojNalogPage() {
     fetchFavorites()
   }, [activeTab, favoritesLoaded, supabase])
 
+  // ── Lazy-load: obaveštenja ──────────────────────────────────────────────────
+  useEffect(() => {
+    if (activeTab !== 'obavestenja' || notifLoaded) return
+
+    setNotifFetching(true)
+
+    async function fetchNotifications() {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) { setNotifFetching(false); return }
+
+      const { data } = await supabase
+        .from('notifications')
+        .select('id, type, title, message, link, is_read, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+
+      setNotifList(data ?? [])
+      setNotifFetching(false)
+      setNotifLoaded(true)
+    }
+
+    fetchNotifications()
+  }, [activeTab, notifLoaded, supabase])
+
   // ── Izvedene vrednosti ────────────────────────────────────────────────────────
   const filtered = listings.filter((l) => matchesFilter(l, statusFilter))
   const popularCities = cities.filter((c) => c.is_popular)
@@ -596,6 +643,26 @@ export default function MojNalogPage() {
     } finally {
       setPwSaving(false)
     }
+  }
+
+  // ── Obaveštenja handleri ─────────────────────────────────────────────────────
+  async function markAllNotifRead() {
+    if (!currentUser) return
+    const unreadIds = notifList.filter((n) => !n.is_read).map((n) => n.id)
+    if (!unreadIds.length) return
+
+    await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .in('id', unreadIds)
+
+    setNotifList((prev) => prev.map((n) => ({ ...n, is_read: true })))
+  }
+
+  async function deleteNotification(id: number) {
+    await supabase.from('notifications').delete().eq('id', id)
+    setNotifList((prev) => prev.filter((n) => n.id !== id))
+    if (expandedNotif === id) setExpandedNotif(null)
   }
 
   // ── Firma handleri ────────────────────────────────────────────────────────────
@@ -1890,22 +1957,111 @@ export default function MojNalogPage() {
         </div>
       )}
 
-      {/* ════ Tab: Podešavanja — placeholder ════ */}
-      {activeTab === 'podesavanja' && (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          {(() => {
-            const tab = TABS.find((t) => t.key === activeTab)!
-            const { Icon } = tab
-            return (
-              <>
-                <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
-                  <Icon size={28} className="text-gray-400" />
+      {/* ════ Tab: Obaveštenja ════ */}
+      {activeTab === 'obavestenja' && (
+        <div>
+          {notifFetching ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="animate-spin text-primary" size={28} />
+            </div>
+          ) : notifList.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-24 text-center">
+              <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+                <Bell size={28} className="text-gray-400" />
+              </div>
+              <h2 className="text-lg font-semibold text-dark mb-2">Obaveštenja</h2>
+              <p className="text-gray-500 text-sm">Nemate obaveštenja</p>
+            </div>
+          ) : (
+            <>
+              {/* Dugme označi sve kao pročitano */}
+              {notifList.some((n) => !n.is_read) && (
+                <div className="flex justify-end mb-4">
+                  <button
+                    onClick={markAllNotifRead}
+                    className="text-sm font-medium text-[#E86517] hover:text-[#C4530E] transition-colors"
+                  >
+                    Označi sve kao pročitano
+                  </button>
                 </div>
-                <h2 className="text-lg font-semibold text-dark mb-2">{tab.label}</h2>
-                <p className="text-gray-500 text-sm">Uskoro dostupno</p>
-              </>
-            )
-          })()}
+              )}
+
+              <div className="flex flex-col gap-2">
+                {notifList.map((n) => {
+                  const isExpanded = expandedNotif === n.id
+                  return (
+                    <div
+                      key={n.id}
+                      className="border border-[#EBEBEB] rounded-lg bg-white overflow-hidden"
+                    >
+                      {/* Kolaps header */}
+                      <button
+                        onClick={() => setExpandedNotif(isExpanded ? null : n.id)}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[#F7F7F7] transition-colors"
+                      >
+                        {/* Nepročitano indikator */}
+                        <div className="flex-shrink-0 w-2.5 h-2.5 rounded-full" style={{ backgroundColor: n.is_read ? 'transparent' : '#3B82F6' }} />
+
+                        {/* Ikona tipa */}
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+                          <Bell size={14} className="text-gray-500" />
+                        </div>
+
+                        {/* Naslov + datum */}
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm truncate ${n.is_read ? 'text-gray-600' : 'font-semibold text-[#1A1A1A]'}`}>
+                            {n.title}
+                          </p>
+                          <p className="text-[11px] text-gray-400 mt-0.5">
+                            {new Date(n.created_at).toLocaleDateString('sr-Latn-RS', {
+                              day: 'numeric', month: 'long', year: 'numeric',
+                              hour: '2-digit', minute: '2-digit',
+                            })}
+                          </p>
+                        </div>
+
+                        {/* Delete + chevron */}
+                        <div className="flex items-center gap-1">
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => { e.stopPropagation(); deleteNotification(n.id) }}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); deleteNotification(n.id) } }}
+                            className="p-1 rounded hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors"
+                            aria-label="Obriši obaveštenje"
+                          >
+                            <XIcon size={14} />
+                          </span>
+                          <ChevronDownIcon
+                            size={16}
+                            className={`text-gray-400 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}`}
+                          />
+                        </div>
+                      </button>
+
+                      {/* Expanded content */}
+                      {isExpanded && (
+                        <div className="px-4 pb-4 pt-1 border-t border-[#EBEBEB]">
+                          {n.message && (
+                            <p className="text-sm text-gray-600 whitespace-pre-line">{n.message}</p>
+                          )}
+                          {n.link && (
+                            <Link
+                              href={n.link}
+                              className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 text-sm font-medium rounded-lg bg-[#E86517] hover:bg-[#C4530E] text-white transition-colors"
+                            >
+                              <ExternalLink size={14} />
+                              Pogledaj
+                            </Link>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </div>
       )}
     </main>

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { slugify } from '@/lib/utils/slugify'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
+import { notifyFavoritesListingRemoved } from '@/lib/notifications'
 
 // ─── Promeni status oglasa ─────────────────────────────────────────────────────
 
@@ -20,6 +21,11 @@ export async function updateListingStatus(
 
   const allowed = ['active', 'inactive', 'sold']
   if (!allowed.includes(newStatus)) return { error: 'Nevažeći status.' }
+
+  // Obavesti lajkovane korisnike pre promene statusa na 'sold'
+  if (newStatus === 'sold') {
+    await notifyFavoritesListingRemoved(supabase, listingId, user.id)
+  }
 
   const { error } = await supabase
     .from('listings')
@@ -56,6 +62,9 @@ export async function deleteUserListing(
     .single()
 
   if (!listing) return { error: 'Greška pri brisanju oglasa.' }
+
+  // Obavesti korisnike koji su lajkovali oglas pre brisanja
+  await notifyFavoritesListingRemoved(supabase, listingId, user.id)
 
   // Obriši slike iz Storage pre brisanja oglasa
   await deleteListingImages(listingId)

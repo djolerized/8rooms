@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 import { notifyAdminNewReport } from '@/app/actions/email'
+import { notifyFavoritesListingRemoved } from '@/lib/notifications'
 
 // ─── Revalidacija putanja nakon izmene oglasa ─────────────────────────────────
 
@@ -31,6 +32,9 @@ export async function markAsSold(listingId: number): Promise<{ error?: string }>
   } = await supabase.auth.getUser()
 
   if (!user) return { error: 'Niste prijavljeni.' }
+
+  // Obavesti lajkovane korisnike pre oznake kao prodato
+  await notifyFavoritesListingRemoved(supabase, listingId, user.id)
 
   const { error } = await supabase
     .from('listings')
@@ -70,6 +74,9 @@ export async function deleteListing(listingId: number): Promise<{ error?: string
       .single()
     if (!listing) return { error: 'Greška pri brisanju oglasa.' }
   }
+
+  // Obavesti korisnike koji su lajkovali oglas pre brisanja
+  await notifyFavoritesListingRemoved(supabase, listingId, user.id)
 
   // Obriši slike iz Storage pre brisanja oglasa (CASCADE briše listing_images redove)
   await deleteListingImages(listingId)

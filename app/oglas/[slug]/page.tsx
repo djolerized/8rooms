@@ -41,6 +41,7 @@ type ListingFull = {
   price_on_request: boolean
   condition: 'novo' | 'polovno_garancija' | 'polovno' | null
   status: string
+  expires_at: string | null
   views_count: number
   attributes: Record<string, unknown>
   quad_type: string | null
@@ -279,7 +280,7 @@ export async function generateMetadata({
   const { data } = await supabase
     .from('listings')
     .select(
-      'title, description, price, price_currency, price_on_request, status, listing_images(url, is_primary)'
+      'title, description, price, price_currency, price_on_request, status, expires_at, listing_images(url, is_primary)'
     )
     .eq('slug', params.slug)
     .single()
@@ -293,10 +294,13 @@ export async function generateMetadata({
     price_currency: 'EUR' | 'RSD'
     price_on_request: boolean
     status: string
+    expires_at: string | null
     listing_images: { url: string; is_primary: boolean }[]
   }
 
-  const isInactive = INACTIVE_STATUSES.has(listing.status)
+  const isInactive =
+    INACTIVE_STATUSES.has(listing.status) ||
+    (listing.expires_at && new Date(listing.expires_at) < new Date())
 
   const priceStr = listing.price_on_request
     ? 'Po dogovoru'
@@ -336,7 +340,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     .from('listings')
     .select(`
       id, title, slug, description, price, price_currency, price_on_request,
-      condition, status, views_count, attributes, quad_type, ev_subcategory,
+      condition, status, expires_at, views_count, attributes, quad_type, ev_subcategory,
       promoted_until, promotion_type, created_at, user_id,
       category_id, brand_id, city_id,
       category:categories(id, name, slug),
@@ -351,7 +355,9 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   if (!raw) redirect('/')
 
   const listing = raw as unknown as ListingFull
-  const isExpiredOrGone = INACTIVE_STATUSES.has(listing.status)
+  const isExpiredOrGone =
+    INACTIVE_STATUSES.has(listing.status) ||
+    (listing.expires_at && new Date(listing.expires_at) < new Date())
 
   const images = [...(listing.listing_images ?? [])].sort((a, b) => {
     if (a.is_primary && !b.is_primary) return -1
@@ -496,6 +502,22 @@ export default async function OglasPage({ params }: { params: { slug: string } }
 
   // ─── Expired / sold / inactive → banner + similar listings ─────────────────
   if (isExpiredOrGone) {
+    // Construct archive URL with filters
+    const year = listing.attributes?.year ? Number(listing.attributes.year) : null
+    const archiveBase = listing.brand
+      ? `/${listing.category.slug}/${listing.brand.slug}`
+      : `/${listing.category.slug}`
+    const archiveParams = new URLSearchParams()
+    if (year) {
+      archiveParams.set('year_from', String(year - 2))
+      archiveParams.set('year_to', String(year + 2))
+    }
+    if (listing.city_id) {
+      archiveParams.set('city', String(listing.city_id))
+    }
+    const archiveQuery = archiveParams.toString()
+    const archiveHref = archiveQuery ? `${archiveBase}?${archiveQuery}` : archiveBase
+
     return (
       <main className="max-w-[1280px] mx-auto px-6 py-8">
         {/* Notification banner */}
@@ -505,26 +527,27 @@ export default async function OglasPage({ params }: { params: { slug: string } }
           </p>
         </div>
 
-        {/* Similar listings */}
+        {/* Primary CTA — link to filtered archive */}
+        <div className="text-center mb-10">
+          <Link
+            href={archiveHref}
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[#E86517] text-white rounded-lg text-sm font-semibold hover:bg-[#C4530E] transition-colors"
+          >
+            Pogledaj slične oglase
+            <ChevronRight size={16} />
+          </Link>
+        </div>
+
+        {/* Similar listings preview */}
         {similar.length > 0 && (
           <section>
             <h2 className="text-xl font-semibold text-[#1A1A1A] mb-6">
               Možda te interesuje
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {similar.map((s) => (
+              {similar.slice(0, 4).map((s) => (
                 <ListingCard key={s.id} listing={s} />
               ))}
-            </div>
-
-            <div className="text-center mt-8">
-              <Link
-                href={categoryHref}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#E86517] hover:underline"
-              >
-                Pregledaj sve oglase u kategoriji {listing.category.name}
-                <ChevronRight size={16} />
-              </Link>
             </div>
           </section>
         )}

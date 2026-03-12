@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
+import { notifyFavoritesListingRemoved } from '@/lib/notifications'
 
 // ─── Helper: provjeri je li korisnik admin ────────────────────────────────────
 
@@ -33,6 +34,11 @@ export async function adminUpdateListingStatus(
 ): Promise<{ error?: string }> {
   try {
     const supabase = await requireAdmin()
+
+    // Obavesti lajkovane korisnike ako se menja na sold/deleted
+    if (status === 'sold' || status === 'deleted') {
+      await notifyFavoritesListingRemoved(supabase, listingId)
+    }
 
     const { error } = await supabase
       .from('listings')
@@ -106,6 +112,9 @@ export async function adminDeleteListing(
 ): Promise<{ error?: string }> {
   try {
     const supabase = await requireAdmin()
+
+    // Obavesti korisnike koji su lajkovali oglas pre brisanja
+    await notifyFavoritesListingRemoved(supabase, listingId)
 
     // Obriši slike iz Storage pre brisanja oglasa
     await deleteListingImages(listingId)

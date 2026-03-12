@@ -163,7 +163,13 @@ export async function generateMetadata({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function MarkaPage({ params }: { params: Params }) {
+export default async function MarkaPage({
+  params,
+  searchParams,
+}: {
+  params: Params
+  searchParams: { year_from?: string; year_to?: string; city?: string }
+}) {
   // Kategorije bez URL stranica po marki vraćaju 404
   if (!CATEGORIES_WITH_BRAND_PAGES.includes(params.kategorija)) {
     notFound()
@@ -253,6 +259,13 @@ export default async function MarkaPage({ params }: { params: Params }) {
     })),
   }
 
+  // Build initial filters from URL search params
+  const initialFilters: Record<string, string> = {}
+  if (searchParams.year_from) initialFilters.year_min = searchParams.year_from
+  if (searchParams.year_to) initialFilters.year_max = searchParams.year_to
+  if (searchParams.city) initialFilters.city_id = searchParams.city
+  const hasFilters = Object.keys(initialFilters).length > 0
+
   return (
     <>
       <script
@@ -268,6 +281,7 @@ export default async function MarkaPage({ params }: { params: Params }) {
         cities={citiesRes.data ?? []}
         initialListings={initialListings}
         initialTotal={initialTotal}
+        {...(hasFilters ? { initialFilters } : {})}
       />
     </>
   )

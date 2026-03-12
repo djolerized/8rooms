@@ -26,6 +26,7 @@ interface CategoryPageProps {
   cities: { id: number; name: string }[]
   initialListings: ListingCardListing[]
   initialTotal: number
+  initialFilters?: Partial<FilterState>
   fixedApiParams?: Record<string, string>
 }
 
@@ -63,13 +64,18 @@ function CategoryPageInner({
   cities,
   initialListings,
   initialTotal,
+  initialFilters,
   fixedApiParams,
 }: CategoryPageProps) {
   const router = useRouter()
 
+  const mergedInitial: FilterState = initialFilters
+    ? { ...INITIAL_FILTERS, ...initialFilters }
+    : INITIAL_FILTERS
+
   // Filter state (pendingFilters = UI vrijednosti, appliedFilters = aktivni filteri)
-  const [pendingFilters, setPendingFilters] = useState<FilterState>(INITIAL_FILTERS)
-  const [appliedFilters, setAppliedFilters] = useState<FilterState>(INITIAL_FILTERS)
+  const [pendingFilters, setPendingFilters] = useState<FilterState>(mergedInitial)
+  const [appliedFilters, setAppliedFilters] = useState<FilterState>(mergedInitial)
   const [sort, setSort] = useState('newest')
   const [page, setPage] = useState(1)
 
@@ -82,8 +88,9 @@ function CategoryPageInner({
   // Drawer state (mobilni filteri)
   const [drawerOpen, setDrawerOpen] = useState(false)
 
-  // Preskači inicijalni fetch (koristimo server-rendered podatke)
-  const isFirstRender = useRef(true)
+  // Preskači inicijalni fetch samo ako nema početnih filtera
+  const hasInitialFilters = initialFilters && Object.values(initialFilters).some((v) => v !== '' && v !== undefined)
+  const isFirstRender = useRef(!hasInitialFilters)
 
   const fetchListings = useCallback(
     async (filters: FilterState, currentSort: string, currentPage: number) => {
