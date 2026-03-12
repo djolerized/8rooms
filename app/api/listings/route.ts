@@ -191,6 +191,14 @@ export async function GET(request: NextRequest) {
   // EV podkategorija (direktna kolona) — skip when cross-category already handles it
   if (evSubcategory && !isEvCross) query = query.eq('ev_subcategory', evSubcategory)
 
+  // Kubikaža i kilometraža (JSONB attributes)
+  const ccMin = searchParams.get('cc_min')
+  const ccMax = searchParams.get('cc_max')
+  const maxKm = searchParams.get('max_km')
+  if (ccMin) query = query.filter('attributes->>engine_cc', 'gte', ccMin)
+  if (ccMax) query = query.filter('attributes->>engine_cc', 'lte', ccMax)
+  if (maxKm) query = query.filter('attributes->>mileage', 'lte', maxKm)
+
   // JSONB filteri (text poređenje)
   if (motorcycleType) query = query.eq('attributes->>motorcycle_type', motorcycleType)
   if (yearMin) query = query.filter('attributes->>year', 'gte', yearMin)

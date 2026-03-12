@@ -46,13 +46,13 @@ export async function GET(request: NextRequest) {
   if (yearMax) query = query.filter('attributes->>year', 'lte', yearMax)
 
   const ccMin = searchParams.get('cc_min')
-  if (ccMin) query = query.filter('attributes->>cc', 'gte', ccMin)
+  if (ccMin) query = query.filter('attributes->>engine_cc', 'gte', ccMin)
 
   const ccMax = searchParams.get('cc_max')
-  if (ccMax) query = query.filter('attributes->>cc', 'lte', ccMax)
+  if (ccMax) query = query.filter('attributes->>engine_cc', 'lte', ccMax)
 
   const maxKm = searchParams.get('max_km')
-  if (maxKm) query = query.filter('attributes->>km', 'lte', maxKm)
+  if (maxKm) query = query.filter('attributes->>mileage', 'lte', maxKm)
 
   // JSONB filteri — EV
   const rangeMin = searchParams.get('range_min')
