@@ -186,7 +186,7 @@ export default async function MarkaPage({
       .single(),
     supabase
       .from('cities')
-      .select('id, name')
+      .select('id, name, slug')
       .eq('is_active', true)
       .order('is_popular', { ascending: false })
       .order('name'),
@@ -263,7 +263,7 @@ export default async function MarkaPage({
   const initialFilters: Record<string, string> = {}
   if (searchParams.year_from) initialFilters.year_min = searchParams.year_from
   if (searchParams.year_to) initialFilters.year_max = searchParams.year_to
-  if (searchParams.city) initialFilters.city_id = searchParams.city
+  if (searchParams.city) initialFilters.city = searchParams.city
   const hasFilters = Object.keys(initialFilters).length > 0
 
   return (

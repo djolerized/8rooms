@@ -209,7 +209,7 @@ export default async function KategorijaPage({
     brandsPromise,
     supabase
       .from('cities')
-      .select('id, name')
+      .select('id, name, slug')
       .eq('is_active', true)
       .order('is_popular', { ascending: false })
       .order('name'),
@@ -244,7 +244,7 @@ export default async function KategorijaPage({
   const urlFilters: Record<string, string> = {}
   if (searchParams.year_from) urlFilters.year_min = searchParams.year_from
   if (searchParams.year_to) urlFilters.year_max = searchParams.year_to
-  if (searchParams.city) urlFilters.city_id = searchParams.city
+  if (searchParams.city) urlFilters.city = searchParams.city
 
   const jsonLd = {
     '@context': 'https://schema.org',

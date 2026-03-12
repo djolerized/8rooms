@@ -18,8 +18,11 @@ export async function GET(request: NextRequest) {
   const brandId = searchParams.get('brand_id')
   if (brandId) query = query.eq('brand_id', Number(brandId))
 
-  const cityId = searchParams.get('city_id')
-  if (cityId) query = query.eq('city_id', Number(cityId))
+  const citySlug = searchParams.get('city')
+  if (citySlug) {
+    const { data: cityRow } = await supabase.from('cities').select('id').eq('slug', citySlug).single()
+    if (cityRow) query = query.eq('city_id', cityRow.id)
+  }
 
   const maxPrice = searchParams.get('max_price')
   if (maxPrice) query = query.lte('price', Number(maxPrice))

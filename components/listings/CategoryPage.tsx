@@ -23,7 +23,7 @@ interface CategoryPageProps {
   brandName: string | null
   brandSlug: string | null
   brands: { id: number; name: string; slug: string }[]
-  cities: { id: number; name: string }[]
+  cities: { id: number; name: string; slug: string }[]
   initialListings: ListingCardListing[]
   initialTotal: number
   initialFilters?: Partial<FilterState>

@@ -55,7 +55,7 @@ type ListingFull = {
   city_id: number | null
   category: { id: number; name: string; slug: string }
   brand: { name: string; slug: string } | null
-  city: { name: string } | null
+  city: { name: string; slug: string } | null
   profile: {
     id: string
     display_name: string
@@ -89,7 +89,7 @@ type RawCard = {
   promotion_type: string | null
   created_at: string
   category: { name: string; slug: string } | null
-  city: { name: string } | null
+  city: { name: string; slug: string } | null
   listing_images: { url: string; is_primary: boolean }[]
 }
 
@@ -345,7 +345,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
       category_id, brand_id, city_id,
       category:categories(id, name, slug),
       brand:brands(name, slug),
-      city:cities(name),
+      city:cities(name, slug),
       profile:profiles(id, display_name, avatar_url, is_company, phone),
       listing_images(url, order, is_primary)
     `)
@@ -512,8 +512,8 @@ export default async function OglasPage({ params }: { params: { slug: string } }
       archiveParams.set('year_from', String(year - 2))
       archiveParams.set('year_to', String(year + 2))
     }
-    if (listing.city_id) {
-      archiveParams.set('city', String(listing.city_id))
+    if (listing.city?.slug) {
+      archiveParams.set('city', listing.city.slug)
     }
     const archiveQuery = archiveParams.toString()
     const archiveHref = archiveQuery ? `${archiveBase}?${archiveQuery}` : archiveBase

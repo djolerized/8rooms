@@ -124,7 +124,7 @@ export default async function KvadoviPage() {
     supabase.rpc('get_active_brands', { p_category_id: category.id }),
     supabase
       .from('cities')
-      .select('id, name')
+      .select('id, name, slug')
       .eq('is_active', true)
       .order('is_popular', { ascending: false })
       .order('name'),

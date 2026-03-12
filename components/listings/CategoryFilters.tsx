@@ -8,7 +8,7 @@ export type FilterState = {
   condition: string
   price_min: string
   price_max: string
-  city_id: string
+  city: string
   motorcycle_type: string
   year_min: string
   year_max: string
@@ -30,7 +30,7 @@ export const INITIAL_FILTERS: FilterState = {
   condition: '',
   price_min: '',
   price_max: '',
-  city_id: '',
+  city: '',
   motorcycle_type: '',
   year_min: '',
   year_max: '',
@@ -146,7 +146,7 @@ interface CategoryFiltersProps {
   // Za Delovi: marke motocikala (za compatible_brand)
   // Za Oprema: prazno
   brands: { id: number; name: string; slug: string }[]
-  cities: { id: number; name: string }[]
+  cities: { id: number; name: string; slug: string }[]
   filters: FilterState
   selectedBrandSlug: string | null
   onFilterChange: (key: keyof FilterState, value: string) => void
@@ -358,9 +358,9 @@ export default function CategoryFilters({
 
         <FilterSelect
           label="Grad"
-          value={filters.city_id}
-          onChange={(v) => onFilterChange('city_id', v)}
-          options={cities.map((c) => ({ value: String(c.id), label: c.name }))}
+          value={filters.city}
+          onChange={(v) => onFilterChange('city', v)}
+          options={cities.map((c) => ({ value: c.slug, label: c.name }))}
         />
 
         {/* ── Dugmad ── */}

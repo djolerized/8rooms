@@ -58,6 +58,7 @@ interface Category {
 interface City {
   id: number
   name: string
+  slug: string
 }
 
 interface Brand {
@@ -279,7 +280,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
         const params = new URLSearchParams()
         if (selectedCategory) params.set('category_id', String(selectedCategory.id))
         if (selectedBrand) params.set('brand_id', String(selectedBrand.id))
-        if (selectedCity) params.set('city_id', String(selectedCity.id))
+        if (selectedCity) params.set('city', selectedCity.slug)
         if (maxPrice) params.set('max_price', String(maxPrice))
         if (searchQuery.trim()) params.set('q', searchQuery.trim())
         if (selectedModel) params.set('model', selectedModel.name)
@@ -325,7 +326,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     const params = new URLSearchParams()
 
     // Add common filters
-    if (selectedCity) params.set('city_id', String(selectedCity.id))
+    if (selectedCity) params.set('city', selectedCity.slug)
     if (maxPrice) params.set('max_price', String(maxPrice))
     if (searchQuery.trim()) params.set('q', searchQuery.trim())
     if (selectedModel) params.set('model', selectedModel.name)
@@ -483,15 +484,15 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
+                  value={selectedCity?.slug ?? ''}
                   onChange={(v) => {
-                    const city = cities.find((c) => c.id === Number(v)) ?? null
+                    const city = cities.find((c) => c.slug === v) ?? null
                     setSelectedCity(city)
                   }}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -541,12 +542,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -591,12 +592,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -641,12 +642,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -691,12 +692,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -741,12 +742,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -791,12 +792,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -841,12 +842,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -891,12 +892,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>
@@ -940,12 +941,12 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
                 <SelectField
                   label="Grad"
-                  value={selectedCity?.id ?? ''}
-                  onChange={(v) => setSelectedCity(cities.find((c) => c.id === Number(v)) ?? null)}
+                  value={selectedCity?.slug ?? ''}
+                  onChange={(v) => setSelectedCity(cities.find((c) => c.slug === v) ?? null)}
                 >
                   <option value="">Svi gradovi</option>
                   {cities.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
+                    <option key={c.slug} value={c.slug}>{c.name}</option>
                   ))}
                 </SelectField>
               </>

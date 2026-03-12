@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
   const condition = searchParams.get('condition')
   const priceMin = searchParams.get('price_min')
   const priceMax = searchParams.get('price_max')
-  const cityId = searchParams.get('city_id')
+  const citySlug = searchParams.get('city')
 
   // Specifični filteri po kategoriji
   const motorcycleType = searchParams.get('motorcycle_type')
@@ -187,7 +187,10 @@ export async function GET(request: NextRequest) {
   if (condition) query = query.eq('condition', condition)
   if (priceMin) query = query.gte('price', parseFloat(priceMin))
   if (priceMax) query = query.lte('price', parseFloat(priceMax))
-  if (cityId) query = query.eq('city_id', parseInt(cityId, 10))
+  if (citySlug) {
+    const { data: cityRow } = await supabase.from('cities').select('id').eq('slug', citySlug).single()
+    if (cityRow) query = query.eq('city_id', cityRow.id)
+  }
 
   // EV podkategorija (direktna kolona) — skip when cross-category already handles it
   if (evSubcategory && !isEvCross) query = query.eq('ev_subcategory', evSubcategory)

@@ -205,7 +205,7 @@ export default async function KvadoviSlugPage({ params }: { params: Params }) {
   // Gradovi (potrebni za oba slučaja)
   const citiesPromise = supabase
     .from('cities')
-    .select('id, name')
+    .select('id, name, slug')
     .eq('is_active', true)
     .order('is_popular', { ascending: false })
     .order('name')
