@@ -24,6 +24,24 @@ const SETTING_META: Record<string, { label: string; description: string; type?: 
     type: 'text',
     placeholder: 'GTM-XXXXXXX',
   },
+  hero_h1_line1: {
+    label: 'Hero H1 — Linija 1',
+    description: 'Prvi deo glavnog naslova na naslovnoj stranici (pre narandžaste reči).',
+    type: 'text',
+    placeholder: 'Kupi ili prodaj',
+  },
+  hero_h1_highlight: {
+    label: 'Hero H1 — Narandžasta reč',
+    description: 'Reč ili fraza koja se ističe narandžastom bojom u naslovu.',
+    type: 'text',
+    placeholder: 'savršen motocikl',
+  },
+  hero_h1_line2: {
+    label: 'Hero H1 — Linija 2',
+    description: 'Drugi deo naslova (posle narandžaste reči).',
+    type: 'text',
+    placeholder: 'u Srbiji',
+  },
 }
 
 const KEYS = Object.keys(SETTING_META)

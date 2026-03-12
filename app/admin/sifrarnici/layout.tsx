@@ -9,7 +9,6 @@ const tabs = [
   { href: '/admin/sifrarnici/proizvodjaci', label: 'Proizvođači' },
   { href: '/admin/sifrarnici/modeli', label: 'Modeli' },
   { href: '/admin/sifrarnici/promocije', label: 'Paketi promocija' },
-  { href: '/admin/sifrarnici/sadrzaj-kategorija', label: 'Sadržaj kategorija' },
 ]
 
 export default function SifarniciLayout({ children }: { children: React.ReactNode }) {

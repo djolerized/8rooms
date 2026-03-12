@@ -19,22 +19,13 @@ interface City {
   name: string
 }
 
-interface CategoryContent {
-  category_id: number
-  h1_line1: string
-  h1_highlight: string
-  h1_line2: string | null
-  tagline: string | null
-  categories: { slug: string } | null
-}
-
 interface HomeClientProps {
   categories: Category[]
   cities: City[]
   initialCount: number
   listings: ListingCardListing[]
   initialNonPromotedCount: number
-  categoryContent: CategoryContent[]
+  heroH1?: { line1: string; highlight: string; line2: string }
 }
 
 export default function HomeClient({
@@ -43,7 +34,7 @@ export default function HomeClient({
   initialCount,
   listings,
   initialNonPromotedCount,
-  categoryContent,
+  heroH1,
 }: HomeClientProps) {
   const [filterSlug, setFilterSlug] = useState<string | null>(null)
   const [allListings, setAllListings] = useState(listings)
@@ -73,8 +64,8 @@ export default function HomeClient({
         categories={categories}
         cities={cities}
         initialCount={initialCount}
-        categoryContent={categoryContent}
         onCategoryChange={(cat) => setFilterSlug(cat?.slug ?? null)}
+        heroH1={heroH1}
       />
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12">

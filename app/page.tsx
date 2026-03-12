@@ -76,7 +76,7 @@ export default async function HomePage() {
   const supabase = createClient()
   const now = new Date().toISOString()
 
-  const [categoriesRes, citiesRes, countRes, promotedRes, nonPromotedRes, categoryContentRes] = await Promise.all([
+  const [categoriesRes, citiesRes, countRes, promotedRes, nonPromotedRes, heroH1Res] = await Promise.all([
     supabase.from('categories').select('id, name, slug, icon').order('sort_order'),
 
     supabase
@@ -109,15 +109,14 @@ export default async function HomePage() {
       .limit(8),
 
     supabase
-      .from('category_content')
-      .select('*, categories(slug)'),
+      .from('global_settings')
+      .select('key, value')
+      .in('key', ['hero_h1_line1', 'hero_h1_highlight', 'hero_h1_line2']),
   ])
 
   const categories = categoriesRes.data ?? []
   const cities = citiesRes.data ?? []
   const initialCount = countRes.count ?? 0
-  const categoryContent = categoryContentRes.data ?? []
-
   // Shuffle promoted listings (Fisher-Yates)
   const promotedRaw = (promotedRes.data ?? []) as unknown as RawListing[]
   for (let i = promotedRaw.length - 1; i > 0; i--) {
@@ -128,6 +127,17 @@ export default async function HomePage() {
   const promoted = promotedRaw.map(toListingCard)
   const nonPromoted = ((nonPromotedRes.data ?? []) as unknown as RawListing[]).map(toListingCard)
   const listings = [...promoted, ...nonPromoted]
+
+  // Build hero H1 from global_settings (falls back to defaults in HeroSearch)
+  const heroSettings = heroH1Res.data ?? []
+  const heroMap = Object.fromEntries(heroSettings.map((s) => [s.key, s.value]))
+  const heroH1 = heroMap.hero_h1_line1 || heroMap.hero_h1_highlight || heroMap.hero_h1_line2
+    ? {
+        line1: heroMap.hero_h1_line1 || 'Kupi ili prodaj',
+        highlight: heroMap.hero_h1_highlight || 'savršen motocikl',
+        line2: heroMap.hero_h1_line2 || 'u Srbiji',
+      }
+    : undefined
 
   return (
     <main>
@@ -140,7 +150,7 @@ export default async function HomePage() {
         initialCount={initialCount}
         listings={listings}
         initialNonPromotedCount={nonPromoted.length}
-        categoryContent={categoryContent}
+        heroH1={heroH1}
       />
     </main>
   )
