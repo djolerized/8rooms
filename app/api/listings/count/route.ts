@@ -35,6 +35,10 @@ export async function GET(request: NextRequest) {
   const evSubcategory = searchParams.get('ev_subcategory')
   if (evSubcategory) query = query.eq('ev_subcategory', evSubcategory)
 
+  // Model filter (attributes JSONB — čuva naziv modela, ne ID)
+  const modelName = searchParams.get('model')
+  if (modelName) query = query.eq('attributes->>model', modelName)
+
   // JSONB filteri — motocikli
   const motorcycleType = searchParams.get('motorcycle_type')
   if (motorcycleType) query = query.eq('attributes->>motorcycle_type', motorcycleType)

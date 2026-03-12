@@ -83,6 +83,7 @@ export async function GET(request: NextRequest) {
   const compatibleBrand = searchParams.get('compatible_brand')
   const equipmentType = searchParams.get('equipment_type')
   const quadType = searchParams.get('quad_type')
+  const modelName = searchParams.get('model')
 
   if (!categorySlug) {
     return NextResponse.json({ error: 'Category required' }, { status: 400 })
@@ -198,6 +199,9 @@ export async function GET(request: NextRequest) {
   if (ccMin) query = query.filter('attributes->>engine_cc', 'gte', ccMin)
   if (ccMax) query = query.filter('attributes->>engine_cc', 'lte', ccMax)
   if (maxKm) query = query.filter('attributes->>mileage', 'lte', maxKm)
+
+  // Model filter (attributes JSONB — čuva naziv modela, ne ID)
+  if (modelName) query = query.eq('attributes->>model', modelName)
 
   // JSONB filteri (text poređenje)
   if (motorcycleType) query = query.eq('attributes->>motorcycle_type', motorcycleType)

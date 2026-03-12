@@ -282,6 +282,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
         if (selectedCity) params.set('city_id', String(selectedCity.id))
         if (maxPrice) params.set('max_price', String(maxPrice))
         if (searchQuery.trim()) params.set('q', searchQuery.trim())
+        if (selectedModel) params.set('model', selectedModel.name)
 
         // Pass all active filters
         for (const [key, val] of Object.entries(filters)) {
@@ -299,7 +300,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     }, 400)
 
     return () => clearTimeout(debounceRef.current)
-  }, [selectedCategory, selectedBrand, selectedCity, maxPrice, searchQuery, filters])
+  }, [selectedCategory, selectedBrand, selectedModel, selectedCity, maxPrice, searchQuery, filters])
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
@@ -327,7 +328,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     if (selectedCity) params.set('city_id', String(selectedCity.id))
     if (maxPrice) params.set('max_price', String(maxPrice))
     if (searchQuery.trim()) params.set('q', searchQuery.trim())
-    if (selectedModel) params.set('model', selectedModel.slug)
+    if (selectedModel) params.set('model', selectedModel.name)
 
     // Add category-specific filters
     for (const [key, val] of Object.entries(filters)) {
