@@ -48,7 +48,7 @@ export default function Footer() {
               />
             </Link>
             <p className="text-[14px] text-[#999999] leading-relaxed max-w-xs">
-              Najveći srpski oglasnik za motocikliste. Kupi ili prodaj motocikl,
+              Oglasnik za motocikliste. Kupi ili prodaj motocikl,
               opremu i delove — brzo i jednostavno.
             </p>
             <div className="flex items-center gap-4">
