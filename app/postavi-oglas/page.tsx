@@ -35,6 +35,7 @@ import {
   OpremaForm,
 } from '@/components/postavi-oglas/CategoryForms'
 import { notifyAdminNewListing } from '@/app/actions/email'
+import SuggestedPrice from '@/components/listings/SuggestedPrice'
 
 // ─── Statički podaci ───────────────────────────────────────────────────────────
 
@@ -837,6 +838,14 @@ export default function PostaviOglasPage() {
             </label>
             {errors.price && (
               <p className="text-xs text-[#EF4444] mt-1">{errors.price}</p>
+            )}
+            {eurOnly && !form.priceOnRequest && (
+              <SuggestedPrice
+                categoryId={selectedCategory?.id}
+                brandId={brandId}
+                year={typeof attributes.year === 'number' ? attributes.year : undefined}
+                onApply={(price) => setField('price', String(price))}
+              />
             )}
           </div>
 
