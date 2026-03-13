@@ -61,8 +61,8 @@ const CONDITIONS: { value: Condition; label: string }[] = [
 
 const STEPS = [
   { label: 'Kategorija', desc: 'Tip oglasa' },
-  { label: 'Osnovno', desc: 'Cena i lokacija' },
-  { label: 'Detalji', desc: 'Specifikacije' },
+  { label: 'Detalji', desc: 'Specifikacije i cena' },
+  { label: 'Osnovno', desc: 'Lokacija i opis' },
   { label: 'Slike', desc: 'Fotografije' },
   { label: 'Pregled', desc: 'Potvrda i objava' },
 ]
@@ -374,26 +374,12 @@ export default function PostaviOglasPage() {
 
   // ─── Validacija ───────────────────────────────────────────────────────────────
 
-  function validateStep2() {
-    const e: Record<string, string> = {}
-    const catId = selectedCategory?.id
-    if ((catId === 7 || catId === 8) && !form.title.trim())
-      e.title = 'Unesite naziv'
-    if (!form.priceOnRequest) {
-      if (!form.price.trim())
-        e.price = 'Unesite cenu ili označite "Po dogovoru"'
-      else if (isNaN(Number(form.price)) || Number(form.price) <= 0)
-        e.price = 'Unesite ispravnu cenu'
-    }
-    if (!form.cityId) e.cityId = 'Odaberite grad'
-    return e
-  }
-
-  function validateStep3(): Record<string, string> {
+  function validateStep2(): Record<string, string> {
     const e: Record<string, string> = {}
     const a = attributes
     const catId = selectedCategory?.id
 
+    // Validacija detalja po kategoriji
     if (catId === 1) {
       if (!brandId)                                         e.brand           = 'Odaberite marku'
       if (!a.model)                                         e.model           = 'Unesite model'
@@ -442,6 +428,23 @@ export default function PostaviOglasPage() {
       if (!quadType)                                        e.quad_type = 'Odaberite tip kvada'
     }
 
+    // Validacija cene
+    if (!form.priceOnRequest) {
+      if (!form.price.trim())
+        e.price = 'Unesite cenu ili označite "Po dogovoru"'
+      else if (isNaN(Number(form.price)) || Number(form.price) <= 0)
+        e.price = 'Unesite ispravnu cenu'
+    }
+
+    return e
+  }
+
+  function validateStep3() {
+    const e: Record<string, string> = {}
+    const catId = selectedCategory?.id
+    if ((catId === 7 || catId === 8) && !form.title.trim())
+      e.title = 'Unesite naziv'
+    if (!form.cityId) e.cityId = 'Odaberite grad'
     return e
   }
 
@@ -722,200 +725,19 @@ export default function PostaviOglasPage() {
     )
   }
 
-  // ─── Korak 2: Osnovno ─────────────────────────────────────────────────────────
+  // ─── Korak 2: Detalji vozila + Cena ──────────────────────────────────────────
 
   if (step === 2) {
+    const catId = selectedCategory?.id
     return (
       <WizardShell
-        title="Osnovno"
+        title="Detalji"
         subtitle={selectedCategory ? `Kategorija: ${selectedCategory.name}` : undefined}
         currentStep={2}
         onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
         onBack={() => { setStep(1); setErrors({}) }}
         onClose={() => router.back()}
         onNext={handleNextFromStep2}
-      >
-        <div className="space-y-5 max-w-lg mx-auto">
-
-          {/* Naziv (samo za Delovi i Oprema) */}
-          {(selectedCategory?.id === 7 || selectedCategory?.id === 8) && (
-            <div>
-              <label className={labelCls}>
-                Naziv <span className="text-[#EF4444]">*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="npr. Auspuh, GPS nosač..."
-                value={form.title}
-                onChange={(e) => setField('title', e.target.value)}
-                className={inputCls('title')}
-              />
-              {errors.title && (
-                <p className="text-xs text-[#EF4444] mt-1">{errors.title}</p>
-              )}
-            </div>
-          )}
-
-          {/* Stanje */}
-          <div>
-            <label className={labelCls}>
-              Stanje <span className="text-[#EF4444]">*</span>
-            </label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              {CONDITIONS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setField('condition', value)}
-                  className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                    form.condition === value
-                      ? 'border-2 border-[#E86517] text-[#E86517] bg-white'
-                      : 'border border-[#EBEBEB] text-[#1A1A1A] bg-white hover:border-[#1A1A1A]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Cena */}
-          <div>
-            <label className={labelCls}>
-              Cena <span className="text-[#EF4444]">*</span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="number"
-                min="0"
-                inputMode="decimal"
-                placeholder="0"
-                value={form.price}
-                onChange={(e) => setField('price', e.target.value)}
-                disabled={form.priceOnRequest}
-                className={`${inputCls('price')} flex-1 disabled:bg-[#F7F7F7] disabled:cursor-not-allowed disabled:text-[#AAAAAA]`}
-              />
-              <button
-                type="button"
-                onClick={() => !form.priceOnRequest && setField('currency', 'EUR')}
-                disabled={form.priceOnRequest}
-                className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
-                  form.currency === 'EUR'
-                    ? 'bg-primary border-primary text-white'
-                    : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
-                }`}
-              >
-                EUR
-              </button>
-              {!eurOnly && (
-                <button
-                  type="button"
-                  onClick={() => !form.priceOnRequest && setField('currency', 'RSD')}
-                  disabled={form.priceOnRequest}
-                  className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
-                    form.currency === 'RSD'
-                      ? 'bg-primary border-primary text-white'
-                      : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
-                  }`}
-                >
-                  RSD
-                </button>
-              )}
-            </div>
-            <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">
-              <input
-                type="checkbox"
-                checked={form.priceOnRequest}
-                onChange={(e) => {
-                  setField('priceOnRequest', e.target.checked)
-                  if (e.target.checked) {
-                    setErrors((prev) => { const n = { ...prev }; delete n.price; return n })
-                  }
-                }}
-                className="accent-[#E86517] w-4 h-4"
-              />
-              <span className="text-sm text-[#717171]">Po dogovoru</span>
-            </label>
-            {errors.price && (
-              <p className="text-xs text-[#EF4444] mt-1">{errors.price}</p>
-            )}
-            {eurOnly && !form.priceOnRequest && (
-              <SuggestedPrice
-                categoryId={selectedCategory?.id}
-                brandId={brandId}
-                year={typeof attributes.year === 'number' ? attributes.year : undefined}
-                onApply={(price) => setField('price', String(price))}
-              />
-            )}
-          </div>
-
-          {/* Grad */}
-          <div>
-            <label className={labelCls}>
-              Grad <span className="text-[#EF4444]">*</span>
-            </label>
-            <select
-              value={form.cityId}
-              onChange={(e) => setField('cityId', e.target.value)}
-              className={inputCls('cityId')}
-            >
-              <option value="">Odaberite grad</option>
-              {popularCities.length > 0 && (
-                <optgroup label="Popularni gradovi">
-                  {popularCities.map((c) => (
-                    <option key={c.id} value={String(c.id)}>{c.name}</option>
-                  ))}
-                </optgroup>
-              )}
-              {otherCities.length > 0 && (
-                <optgroup label="Svi gradovi">
-                  {otherCities.map((c) => (
-                    <option key={c.id} value={String(c.id)}>{c.name}</option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-            {errors.cityId && (
-              <p className="text-xs text-[#EF4444] mt-1">{errors.cityId}</p>
-            )}
-          </div>
-
-          {/* Opis */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-[11px] font-semibold text-[#717171] uppercase tracking-wider">
-                Opis <span className="font-normal normal-case">(opciono)</span>
-              </label>
-              <span className="text-xs text-[#717171]">{form.description.length}/2000</span>
-            </div>
-            <textarea
-              value={form.description}
-              onChange={(e) => setField('description', e.target.value)}
-              rows={5}
-              maxLength={2000}
-              placeholder="Opišite vaš oglas — stanje, istorija, dodatna oprema..."
-              className="w-full border border-[#EBEBEB] rounded-lg px-4 py-3 text-sm bg-white focus:outline-none focus:ring-0 focus:border-[#E86517] transition-colors resize-none placeholder:text-[#AAAAAA]"
-            />
-          </div>
-
-        </div>
-      </WizardShell>
-    )
-  }
-
-  // ─── Korak 3: Detalji ─────────────────────────────────────────────────────────
-
-  if (step === 3) {
-    const catId = selectedCategory?.id
-    return (
-      <WizardShell
-        title="Detalji"
-        subtitle={selectedCategory ? `Kategorija: ${selectedCategory.name}` : undefined}
-        currentStep={3}
-        onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
-        onBack={() => { setStep(2); setErrors({}) }}
-        onClose={() => router.back()}
-        onNext={handleNextFromStep3}
       >
         <div className="max-w-lg mx-auto">
 
@@ -1000,6 +822,187 @@ export default function PostaviOglasPage() {
               errors={errors}
             />
           )}
+
+          {/* Cena */}
+          <div className="mt-6 pt-6 border-t border-[#EBEBEB]">
+            <label className={labelCls}>
+              Cena <span className="text-[#EF4444]">*</span>
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                min="0"
+                inputMode="decimal"
+                placeholder="0"
+                value={form.price}
+                onChange={(e) => setField('price', e.target.value)}
+                disabled={form.priceOnRequest}
+                className={`${inputCls('price')} flex-1 disabled:bg-[#F7F7F7] disabled:cursor-not-allowed disabled:text-[#AAAAAA]`}
+              />
+              <button
+                type="button"
+                onClick={() => !form.priceOnRequest && setField('currency', 'EUR')}
+                disabled={form.priceOnRequest}
+                className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  form.currency === 'EUR'
+                    ? 'bg-primary border-primary text-white'
+                    : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                }`}
+              >
+                EUR
+              </button>
+              {!eurOnly && (
+                <button
+                  type="button"
+                  onClick={() => !form.priceOnRequest && setField('currency', 'RSD')}
+                  disabled={form.priceOnRequest}
+                  className={`px-4 py-2 rounded-lg border-2 font-medium transition-colors flex-shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    form.currency === 'RSD'
+                      ? 'bg-primary border-primary text-white'
+                      : 'border-gray-200 text-gray-600 hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  RSD
+                </button>
+              )}
+            </div>
+            <label className="flex items-center gap-2 mt-2 cursor-pointer w-fit">
+              <input
+                type="checkbox"
+                checked={form.priceOnRequest}
+                onChange={(e) => {
+                  setField('priceOnRequest', e.target.checked)
+                  if (e.target.checked) {
+                    setErrors((prev) => { const n = { ...prev }; delete n.price; return n })
+                  }
+                }}
+                className="accent-[#E86517] w-4 h-4"
+              />
+              <span className="text-sm text-[#717171]">Po dogovoru</span>
+            </label>
+            {errors.price && (
+              <p className="text-xs text-[#EF4444] mt-1">{errors.price}</p>
+            )}
+            {!form.priceOnRequest && (
+              <SuggestedPrice
+                categoryId={selectedCategory?.id}
+                brandId={brandId}
+                year={typeof attributes.year === 'number' ? attributes.year : undefined}
+                onApply={(price) => setField('price', String(price))}
+              />
+            )}
+          </div>
+
+        </div>
+      </WizardShell>
+    )
+  }
+
+  // ─── Korak 3: Osnovno (lokacija, stanje, opis) ─────────────────────────────
+
+  if (step === 3) {
+    return (
+      <WizardShell
+        title="Osnovno"
+        subtitle={selectedCategory ? `Kategorija: ${selectedCategory.name}` : undefined}
+        currentStep={3}
+        onStepClick={(s) => { setStep(s as Step); setErrors({}) }}
+        onBack={() => { setStep(2); setErrors({}) }}
+        onClose={() => router.back()}
+        onNext={handleNextFromStep3}
+      >
+        <div className="space-y-5 max-w-lg mx-auto">
+
+          {/* Naziv (samo za Delovi i Oprema) */}
+          {(selectedCategory?.id === 7 || selectedCategory?.id === 8) && (
+            <div>
+              <label className={labelCls}>
+                Naziv <span className="text-[#EF4444]">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="npr. Auspuh, GPS nosač..."
+                value={form.title}
+                onChange={(e) => setField('title', e.target.value)}
+                className={inputCls('title')}
+              />
+              {errors.title && (
+                <p className="text-xs text-[#EF4444] mt-1">{errors.title}</p>
+              )}
+            </div>
+          )}
+
+          {/* Stanje */}
+          <div>
+            <label className={labelCls}>
+              Stanje <span className="text-[#EF4444]">*</span>
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              {CONDITIONS.map(({ value, label }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setField('condition', value)}
+                  className={`flex-1 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                    form.condition === value
+                      ? 'border-2 border-[#E86517] text-[#E86517] bg-white'
+                      : 'border border-[#EBEBEB] text-[#1A1A1A] bg-white hover:border-[#1A1A1A]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Grad */}
+          <div>
+            <label className={labelCls}>
+              Grad <span className="text-[#EF4444]">*</span>
+            </label>
+            <select
+              value={form.cityId}
+              onChange={(e) => setField('cityId', e.target.value)}
+              className={inputCls('cityId')}
+            >
+              <option value="">Odaberite grad</option>
+              {popularCities.length > 0 && (
+                <optgroup label="Popularni gradovi">
+                  {popularCities.map((c) => (
+                    <option key={c.id} value={String(c.id)}>{c.name}</option>
+                  ))}
+                </optgroup>
+              )}
+              {otherCities.length > 0 && (
+                <optgroup label="Svi gradovi">
+                  {otherCities.map((c) => (
+                    <option key={c.id} value={String(c.id)}>{c.name}</option>
+                  ))}
+                </optgroup>
+              )}
+            </select>
+            {errors.cityId && (
+              <p className="text-xs text-[#EF4444] mt-1">{errors.cityId}</p>
+            )}
+          </div>
+
+          {/* Opis */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[11px] font-semibold text-[#717171] uppercase tracking-wider">
+                Opis <span className="font-normal normal-case">(opciono)</span>
+              </label>
+              <span className="text-xs text-[#717171]">{form.description.length}/2000</span>
+            </div>
+            <textarea
+              value={form.description}
+              onChange={(e) => setField('description', e.target.value)}
+              rows={5}
+              maxLength={2000}
+              placeholder="Opišite vaš oglas — stanje, istorija, dodatna oprema..."
+              className="w-full border border-[#EBEBEB] rounded-lg px-4 py-3 text-sm bg-white focus:outline-none focus:ring-0 focus:border-[#E86517] transition-colors resize-none placeholder:text-[#AAAAAA]"
+            />
+          </div>
 
         </div>
       </WizardShell>
