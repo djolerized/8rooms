@@ -673,7 +673,12 @@ export default function PostaviOglasPage() {
             <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-6 mb-6">
               <Info size={24} className="text-[#E86517] mx-auto mb-3" />
               <p className="text-sm text-[#1A1A1A] font-medium">
-                Dostigli ste maksimalan broj aktivnih oglasa ({listingLimit}). Deaktivirajte ili obrišite neki oglas pre postavljanja novog.
+                Dostigli ste limit aktivnih oglasa.<br />
+                Potrebno vam je još oglasnog prostora?{' '}<br />
+                Pišite nam na{' '}
+                <a href="mailto:podrska@motooglasi.rs" className="text-[#E86517] underline hover:text-[#C4530E]">
+                  podrska@motooglasi.rs
+                </a>
               </p>
             </div>
             <button
