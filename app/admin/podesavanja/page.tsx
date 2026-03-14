@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import PodesavanjaForm from './PodesavanjaForm'
+import LegalTextsForm from './LegalTextsForm'
 
 export const metadata = { title: 'Podešavanja | Admin | motooglasi.rs' }
 
@@ -46,6 +47,8 @@ const SETTING_META: Record<string, { label: string; description: string; type?: 
 
 const KEYS = Object.keys(SETTING_META)
 
+const LEGAL_KEYS = ['terms_of_service', 'privacy_policy'] as const
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function AdminPodesavanjaPage() {
@@ -54,7 +57,7 @@ export default async function AdminPodesavanjaPage() {
   const { data } = await supabase
     .from('global_settings')
     .select('key, value')
-    .in('key', KEYS)
+    .in('key', [...KEYS, ...LEGAL_KEYS])
 
   const rows = data ?? []
 
@@ -71,10 +74,18 @@ export default async function AdminPodesavanjaPage() {
     }
   })
 
+  const legalTexts = {
+    terms_of_service: rows.find((r) => r.key === 'terms_of_service')?.value ?? '',
+    privacy_policy: rows.find((r) => r.key === 'privacy_policy')?.value ?? '',
+  }
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-dark mb-6">Podešavanja</h1>
       <PodesavanjaForm settings={settings} />
+
+      <h2 className="text-xl font-bold text-dark mt-12 mb-6">Pravni tekstovi</h2>
+      <LegalTextsForm legalTexts={legalTexts} />
     </div>
   )
 }

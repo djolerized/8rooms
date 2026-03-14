@@ -35,6 +35,8 @@ export async function adminUpdateSetting(
     if (error) return { error: 'Greška pri čuvanju podešavanja.' }
     revalidatePath('/admin/podesavanja')
     revalidatePath('/', 'layout')
+    if (key === 'terms_of_service') revalidatePath('/uslovi-koriscenja')
+    if (key === 'privacy_policy') revalidatePath('/politika-privatnosti')
     return {}
   } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }

@@ -44,7 +44,14 @@ INSERT INTO global_settings (key, value, description) VALUES
    'Sufiks koji se dodaje na kraju <title> taga'),
 
   ('og_image_default',             '/og-default.jpg',
-   'Podrazumevana OG slika za stranice bez slike oglasa')
+   'Podrazumevana OG slika za stranice bez slike oglasa'),
+
+  -- ── Pravni tekstovi ─────────────────────────────────────────
+  ('terms_of_service',              '',
+   'HTML sadržaj stranice Uslovi korišćenja'),
+
+  ('privacy_policy',                '',
+   'HTML sadržaj stranice Politika privatnosti')
 
 ON CONFLICT (key) DO UPDATE
   SET value       = EXCLUDED.value,
