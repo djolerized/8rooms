@@ -3,7 +3,7 @@
 import { useState, FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Mail } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 export default function PrijavaPage() {
@@ -16,6 +16,10 @@ export default function PrijavaPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showResend, setShowResend] = useState(false)
+  const [resendEmail, setResendEmail] = useState('')
+  const [resendLoading, setResendLoading] = useState(false)
+  const [resendMessage, setResendMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   function validate() {
     const e: Record<string, string> = {}
@@ -70,6 +74,35 @@ export default function PrijavaPage() {
       setServerError('Došlo je do greške. Pokušajte ponovo.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleResend(e: FormEvent) {
+    e.preventDefault()
+    setResendMessage(null)
+
+    const trimmed = resendEmail.trim()
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setResendMessage({ type: 'error', text: 'Unesite ispravnu email adresu.' })
+      return
+    }
+
+    setResendLoading(true)
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: trimmed,
+      })
+
+      if (error) {
+        setResendMessage({ type: 'error', text: 'Korisnik ne postoji ili je već verifikovan.' })
+      } else {
+        setResendMessage({ type: 'success', text: `Verifikacioni email je poslat na ${trimmed}` })
+      }
+    } catch {
+      setResendMessage({ type: 'error', text: 'Došlo je do greške. Pokušajte ponovo.' })
+    } finally {
+      setResendLoading(false)
     }
   }
 
@@ -161,6 +194,42 @@ export default function PrijavaPage() {
             Registruj se
           </Link>
         </p>
+
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => { setShowResend((s) => !s); setResendMessage(null) }}
+            className="text-[12px] text-[#717171] hover:text-[#E86517] transition-colors inline-flex items-center gap-1"
+          >
+            <Mail size={13} />
+            Nisam dobio verifikacioni email
+          </button>
+
+          {showResend && (
+            <form onSubmit={handleResend} className="mt-3 p-4 border border-[#EBEBEB] rounded-lg bg-[#FAFAFA]">
+              <input
+                type="email"
+                value={resendEmail}
+                onChange={(e) => { setResendEmail(e.target.value); setResendMessage(null) }}
+                className="w-full border border-[#EBEBEB] rounded-lg px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-[#E86517] placeholder:text-[#AAAAAA] transition-colors"
+                placeholder="Vaša email adresa"
+                autoComplete="email"
+              />
+              <button
+                type="submit"
+                disabled={resendLoading}
+                className="w-full mt-2.5 py-2.5 px-4 text-sm font-semibold bg-[#1A1A1A] hover:bg-[#333] disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
+              >
+                {resendLoading ? 'Slanje...' : 'Pošalji ponovo'}
+              </button>
+              {resendMessage && (
+                <p className={`text-xs mt-2 ${resendMessage.type === 'success' ? 'text-green-600' : 'text-red-500'}`}>
+                  {resendMessage.text}
+                </p>
+              )}
+            </form>
+          )}
+        </div>
       </div>
     </main>
   )
