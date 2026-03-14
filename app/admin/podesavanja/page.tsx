@@ -43,6 +43,12 @@ const SETTING_META: Record<string, { label: string; description: string; type?: 
     type: 'text',
     placeholder: 'u Srbiji',
   },
+  homepage_tagline: {
+    label: 'Tagline naslovne stranice',
+    description: 'Tekst ispod glavnog naslova na naslovnoj stranici.',
+    type: 'text',
+    placeholder: 'Najveći izbor motocikala na jednom mestu',
+  },
 }
 
 const KEYS = Object.keys(SETTING_META)

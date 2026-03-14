@@ -27,6 +27,7 @@ interface HomeClientProps {
   listings: ListingCardListing[]
   initialNonPromotedCount: number
   heroH1?: { line1: string; highlight: string; line2: string }
+  tagline?: string
 }
 
 export default function HomeClient({
@@ -36,6 +37,7 @@ export default function HomeClient({
   listings,
   initialNonPromotedCount,
   heroH1,
+  tagline,
 }: HomeClientProps) {
   const [displayListings, setDisplayListings] = useState(listings)
   const [page, setPage] = useState(1)
@@ -62,6 +64,7 @@ export default function HomeClient({
         initialCount={initialCount}
         onCategoryChange={() => {}}
         heroH1={heroH1}
+        tagline={tagline}
       />
 
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-12">

@@ -111,7 +111,7 @@ export default async function HomePage() {
     supabase
       .from('global_settings')
       .select('key, value')
-      .in('key', ['hero_h1_line1', 'hero_h1_highlight', 'hero_h1_line2']),
+      .in('key', ['hero_h1_line1', 'hero_h1_highlight', 'hero_h1_line2', 'homepage_tagline']),
   ])
 
   const categories = categoriesRes.data ?? []
@@ -139,6 +139,8 @@ export default async function HomePage() {
       }
     : undefined
 
+  const tagline = heroMap.homepage_tagline || 'Najveći izbor motocikala na jednom mestu'
+
   return (
     <main>
       <div className="max-w-[1280px] mx-auto px-6 pt-6">
@@ -151,6 +153,7 @@ export default async function HomePage() {
         listings={listings}
         initialNonPromotedCount={nonPromoted.length}
         heroH1={heroH1}
+        tagline={tagline}
       />
     </main>
   )

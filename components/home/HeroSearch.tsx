@@ -79,6 +79,7 @@ interface HeroSearchProps {
   initialCount: number
   onCategoryChange?: (category: Category | null) => void
   heroH1?: { line1: string; highlight: string; line2: string }
+  tagline?: string
 }
 
 type HeroFilters = {
@@ -203,7 +204,7 @@ function SelectField({
 
 // ─── Main Component ────────────────────────────────────────────────────────────
 
-export default function HeroSearch({ categories, cities, initialCount, onCategoryChange, heroH1 }: HeroSearchProps) {
+export default function HeroSearch({ categories, cities, initialCount, onCategoryChange, heroH1, tagline }: HeroSearchProps) {
   const router = useRouter()
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
@@ -406,7 +407,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
             <span className="text-[#E86517]">{heroH1?.highlight ?? 'savršen motocikl'}</span>{' '}
             {heroH1?.line2 ?? 'u Srbiji'}
           </h1>
-          <p className="text-lg text-[#717171]">Najveći izbor motocikala na jednom mestu</p>
+          <p className="text-lg text-[#717171]">{tagline ?? 'Najveći izbor motocikala na jednom mestu'}</p>
         </div>
 
         {/* Filter box */}

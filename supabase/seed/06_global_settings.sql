@@ -46,6 +46,10 @@ INSERT INTO global_settings (key, value, description) VALUES
   ('og_image_default',             '/og-default.jpg',
    'Podrazumevana OG slika za stranice bez slike oglasa'),
 
+  -- ── Homepage ────────────────────────────────────────────────
+  ('homepage_tagline',              'Najveći izbor motocikala na jednom mestu',
+   'Tagline ispod glavnog naslova na naslovnoj stranici'),
+
   -- ── Pravni tekstovi ─────────────────────────────────────────
   ('terms_of_service',              '',
    'HTML sadržaj stranice Uslovi korišćenja'),
