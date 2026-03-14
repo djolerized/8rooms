@@ -145,12 +145,22 @@ export async function generateMetadata({
     'https://motooglasi.rs/og-default.jpg'
 
   const n = count ?? 0
+  const isEmpty = n === 0
+
+  if (isEmpty) {
+    return {
+      title: `${brand.name} ${category.name.toLowerCase()} | motooglasi.rs`,
+      robots: { index: false, follow: false },
+    }
+  }
+
   const title = `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`
   const description = `${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${brand.name} ${category.name.toLowerCase()}. Pronađi polovne i nove ${brand.name} modele na motooglasi.rs`
 
   return {
     title,
     description,
+    robots: { index: true, follow: true },
     openGraph: {
       title,
       description,
@@ -243,6 +253,26 @@ export default async function MarkaPage({
 
   const initialListings = rawListings.map(toListingCard)
   const initialTotal = count ?? 0
+  const isEmpty = initialTotal === 0
+
+  if (isEmpty) {
+    return (
+      <main className="mx-auto max-w-7xl px-4 py-16 text-center">
+        <h1 className="mb-4 text-2xl font-bold text-dark">
+          Trenutno nema oglasa za {brand.name} u kategoriji {category.name}
+        </h1>
+        <p className="mb-8 text-gray-600">
+          Proverite ponovo kasnije ili pogledajte sve oglase u ovoj kategoriji.
+        </p>
+        <a
+          href={`/${category.slug}`}
+          className="inline-block rounded-lg bg-primary px-6 py-3 font-semibold text-white transition-colors hover:bg-primary-dark"
+        >
+          Pogledaj sve {category.name} →
+        </a>
+      </main>
+    )
+  }
 
   const jsonLd = {
     '@context': 'https://schema.org',

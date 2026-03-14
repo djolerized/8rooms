@@ -55,20 +55,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // Sve kategorija/marka kombinacije
-  const { data: brands } = await supabase
-    .from('brands')
-    .select('slug, category:categories!brands_category_id_fkey(slug)')
-    .order('id')
+  // Samo kategorija/marka kombinacije koje imaju aktivne oglase
+  const { data: activeCombinations } = await supabase
+    .from('listings')
+    .select('category_id, brand_id, category:categories!listings_category_id_fkey(slug), brand:brands!listings_brand_id_fkey(slug)')
+    .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
+    .not('brand_id', 'is', null)
 
-  const brandEntries: MetadataRoute.Sitemap = (brands ?? [])
-    .filter((b) => b.category && !Array.isArray(b.category) && (b.category as unknown as { slug: string }).slug)
-    .map((b) => ({
-      url: `${BASE_URL}/${(b.category as unknown as { slug: string }).slug}/${b.slug}`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    }))
+  const uniqueBrandCombinations = Array.from(
+    new Map(
+      (activeCombinations ?? [])
+        .filter((item) => item.category && item.brand)
+        .map((item) => {
+          const catSlug = (item.category as unknown as { slug: string }).slug
+          const brandSlug = (item.brand as unknown as { slug: string }).slug
+          return [`${catSlug}-${brandSlug}`, { catSlug, brandSlug }] as const
+        })
+    ).values()
+  )
+
+  const brandEntries: MetadataRoute.Sitemap = uniqueBrandCombinations.map(({ catSlug, brandSlug }) => ({
+    url: `${BASE_URL}/${catSlug}/${brandSlug}`,
+    lastModified: new Date(),
+    changeFrequency: 'daily' as const,
+    priority: 0.7,
+  }))
 
   // Svi aktivni oglasi
   const { data: listings } = await supabase
