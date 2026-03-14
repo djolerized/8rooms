@@ -372,6 +372,60 @@ export async function adminChangePassword(
   }
 }
 
+// ─── Dodaj kredit na wallet korisnika ─────────────────────────────────────────
+
+export async function adminAddCredit(
+  userId: string,
+  amount: number,
+  description: string
+): Promise<{ error?: string }> {
+  try {
+    if (amount <= 0) return { error: 'Iznos mora biti veći od 0.' }
+    if (!description.trim()) return { error: 'Opis je obavezan.' }
+
+    const supabase = await requireAdmin()
+
+    // Upsert wallet (kreira ako ne postoji, ažurira ako postoji)
+    const { data: wallet } = await supabase
+      .from('wallets')
+      .select('balance')
+      .eq('user_id', userId)
+      .maybeSingle()
+
+    const currentBalance = parseFloat((wallet?.balance ?? 0).toString())
+    const newBalance = currentBalance + amount
+
+    const { error: walletError } = await supabase
+      .from('wallets')
+      .upsert(
+        { user_id: userId, balance: newBalance, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' }
+      )
+
+    if (walletError) return { error: 'Greška pri ažuriranju balansa.' }
+
+    // Kreiraj transakciju
+    const { error: txError } = await supabase
+      .from('wallet_transactions')
+      .insert({
+        user_id: userId,
+        amount: amount,
+        type: 'deposit',
+        description: description.trim(),
+        status: 'completed',
+      })
+
+    if (txError) return { error: 'Greška pri kreiranju transakcije.' }
+
+    revalidatePath('/admin/korisnici')
+    revalidatePath('/admin/wallet')
+    revalidatePath('/admin/promocije')
+    return {}
+  } catch (e: unknown) {
+    return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
+  }
+}
+
 // ─── Banuj / Odbanuj korisnika ────────────────────────────────────────────────
 
 export async function adminToggleBan(

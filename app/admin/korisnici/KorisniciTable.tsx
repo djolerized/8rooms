@@ -24,6 +24,7 @@ import {
   KeyRound,
   Upload,
   Trash2,
+  Wallet,
 } from 'lucide-react'
 import clsx from 'clsx'
 import type { AdminUser, AdminCity, CompanyProfileData } from './page'
@@ -40,6 +41,7 @@ import {
   adminToggleBan,
   adminToggleVerification,
   adminChangePassword,
+  adminAddCredit,
 } from './actions'
 
 // ─── Tipovi ───────────────────────────────────────────────────────────────────
@@ -53,6 +55,7 @@ type ModalState =
   | { type: 'ban'; user: AdminUser }
   | { type: 'verify'; user: AdminUser }
   | { type: 'password'; user: AdminUser }
+  | { type: 'credit'; user: AdminUser }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -1047,6 +1050,100 @@ function PasswordModal({
   )
 }
 
+// ─── Modal: Dodaj kredit ─────────────────────────────────────────────────────
+
+function CreditModal({
+  user,
+  onClose,
+  onSubmit,
+}: {
+  user: AdminUser
+  onClose: () => void
+  onSubmit: (userId: string, amount: number, description: string) => Promise<void>
+}) {
+  const [amount, setAmount] = useState('')
+  const [description, setDescription] = useState('Ručna uplata')
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    const parsed = parseFloat(amount)
+    if (!parsed || parsed <= 0) {
+      setError('Unesite validan iznos veći od 0.')
+      return
+    }
+    if (!description.trim()) {
+      setError('Opis je obavezan.')
+      return
+    }
+    setError('')
+    setLoading(true)
+    await onSubmit(user.id, parsed, description)
+    setLoading(false)
+  }
+
+  const inputClass =
+    'w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary'
+
+  return (
+    <Modal title="Dodaj kredit" onClose={onClose}>
+      <p className="text-sm text-gray-500 mb-1">
+        Korisnik:{' '}
+        <span className="font-semibold text-dark">{user.display_name}</span>
+      </p>
+      <p className="text-xs text-gray-400 mb-4 font-mono truncate">{user.email}</p>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Iznos (RSD) <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="number"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            min={1}
+            step="0.01"
+            placeholder="npr. 2000"
+            required
+            className={inputClass}
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Opis <span className="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="npr. Ručna uplata"
+            required
+            className={inputClass}
+          />
+        </div>
+        {error && <p className="text-xs text-red-500">{error}</p>}
+        <div className="flex justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+          >
+            Otkaži
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-60 transition-colors"
+          >
+            {loading ? 'Dodavanje...' : 'Dodaj kredit'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 // ─── Toast ────────────────────────────────────────────────────────────────────
 
 function Toast({ type, message }: { type: 'success' | 'error'; message: string }) {
@@ -1215,6 +1312,16 @@ export default function KorisniciTable({
     setModal(null)
     if (result.error) showToast('error', result.error)
     else showToast('success', 'Lozinka uspešno promenjena.')
+  }
+
+  async function handleAddCredit(userId: string, amount: number, description: string) {
+    const result = await adminAddCredit(userId, amount, description)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', `Kredit od ${amount.toLocaleString('sr-RS')} RSD dodat.`)
+      refreshData()
+    }
   }
 
   // ─── Render ──────────────────────────────────────────────────────────────────
@@ -1410,6 +1517,15 @@ export default function KorisniciTable({
                             <KeyRound size={14} />
                           </button>
 
+                          {/* Dodaj kredit */}
+                          <button
+                            onClick={() => setModal({ type: 'credit', user })}
+                            title="Dodaj kredit"
+                            className="p-2 rounded-lg text-gray-400 hover:text-green-600 hover:bg-green-50 transition-colors"
+                          >
+                            <Wallet size={14} />
+                          </button>
+
                           {/* Promeni tip */}
                           <button
                             onClick={() => setModal({ type: 'changetype', user })}
@@ -1569,6 +1685,14 @@ export default function KorisniciTable({
           user={modal.user}
           onClose={() => setModal(null)}
           onSubmit={handlePasswordChange}
+        />
+      )}
+
+      {modal?.type === 'credit' && (
+        <CreditModal
+          user={modal.user}
+          onClose={() => setModal(null)}
+          onSubmit={handleAddCredit}
         />
       )}
 

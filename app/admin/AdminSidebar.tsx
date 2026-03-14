@@ -12,6 +12,7 @@ import {
   Settings,
   MapPin,
   Image,
+  Wallet,
 } from 'lucide-react'
 import clsx from 'clsx'
 
@@ -20,6 +21,7 @@ const navItems = [
   { href: '/admin/oglasi', label: 'Oglasi', icon: FileText },
   { href: '/admin/korisnici', label: 'Korisnici', icon: Users },
   { href: '/admin/promocije', label: 'Promocije', icon: Zap },
+  { href: '/admin/wallet', label: 'Wallet', icon: Wallet },
   { href: '/admin/prijave', label: 'Prijave', icon: Flag },
   { href: '/admin/adresar', label: 'Adresar', icon: MapPin },
   { href: '/admin/baneri', label: 'Baneri', icon: Image },

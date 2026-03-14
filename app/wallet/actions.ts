@@ -37,7 +37,7 @@ export async function purchasePromotion(
   const balance = parseFloat((wallet?.balance ?? 0).toString())
   const price = parseFloat(pkg.price.toString())
 
-  if (balance < price) return { error: 'Nemate dovoljno kredita na računu.' }
+  if (balance < price) return { error: 'Nemate dovoljno kredita. Kontaktirajte nas na podrska@motooglasi.rs' }
 
   // Provjeri da oglas pripada korisniku i da je aktivan
   const { data: listing, error: listingError } = await supabase
