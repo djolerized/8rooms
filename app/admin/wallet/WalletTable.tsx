@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { useSearchParams, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import {
   ChevronLeft,
@@ -69,7 +69,6 @@ export default function WalletTable({
   typeFilter: string
   userFilter: string
 }) {
-  const router = useRouter()
   const searchParams = useSearchParams()
   const pathname = usePathname()
 

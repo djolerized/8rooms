@@ -474,26 +474,44 @@ export default async function OglasPage({ params }: { params: { slug: string } }
   )
 
   const conditionSchema = CONDITION_SCHEMA[listing.condition ?? 'polovno']
-  const primaryImageUrl = images[0]?.url
-  const jsonLd = {
+
+  const sellerName = listing.profile?.is_company
+    ? company?.company_name
+    : listing.profile?.display_name
+
+  const offer: Record<string, unknown> = {
+    '@type': 'Offer',
+    availability: isSold
+      ? 'https://schema.org/SoldOut'
+      : 'https://schema.org/InStock',
+    url: `https://motooglasi.rs/oglas/${listing.slug}`,
+    itemCondition: conditionSchema,
+  }
+  if (!listing.price_on_request) {
+    offer.price = listing.price
+    offer.priceCurrency = listing.price_currency ?? 'EUR'
+  }
+  if (listing.expires_at) {
+    offer.priceValidUntil = listing.expires_at
+  }
+  if (sellerName) {
+    offer.seller = {
+      '@type': listing.profile?.is_company ? 'Organization' : 'Person',
+      name: sellerName,
+    }
+  }
+
+  const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: listing.title,
-    description: listing.description ?? listing.title,
-    ...(primaryImageUrl ? { image: primaryImageUrl } : {}),
-    itemCondition: conditionSchema,
-    offers: listing.price_on_request
-      ? undefined
-      : {
-          '@type': 'Offer',
-          price: listing.price,
-          priceCurrency: listing.price_currency,
-          itemCondition: conditionSchema,
-          availability: isSold
-            ? 'https://schema.org/SoldOut'
-            : 'https://schema.org/InStock',
-          url: `https://motooglasi.rs/oglas/${listing.slug}`,
-        },
+    description: listing.description ?? '',
+    image: listing.listing_images?.map((img) => img.url) ?? [],
+    brand: {
+      '@type': 'Brand',
+      name: (listing.attributes?.brand as string) ?? '',
+    },
+    offers: offer,
   }
 
   const categoryHref = `/${listing.category.slug}`

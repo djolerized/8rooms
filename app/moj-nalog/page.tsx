@@ -340,20 +340,23 @@ export default function MojNalogPage() {
       const from = walletPage * WALLET_PAGE_SIZE
       const to = from + WALLET_PAGE_SIZE - 1
 
-      const queries: [ReturnType<typeof supabase.from>, ReturnType<typeof supabase.from>] = [
-        supabase
-          .from('wallet_transactions')
-          .select('id, amount, type, description, listing_id, listing:listings(slug, title), created_at', { count: 'exact' })
-          .eq('user_id', user.id)
-          .order('created_at', { ascending: false })
-          .range(from, to) as any,
-        supabase.from('wallets').select('balance').eq('user_id', user.id).maybeSingle() as any,
-      ]
+      const txQuery = supabase
+        .from('wallet_transactions')
+        .select('id, amount, type, description, listing_id, listing:listings(slug, title), created_at', { count: 'exact' })
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .range(from, to)
 
-      const [txRes, walletRes] = await Promise.all(queries) as any
+      const walletQuery = supabase
+        .from('wallets')
+        .select('balance')
+        .eq('user_id', user.id)
+        .maybeSingle()
+
+      const [txRes, walletRes] = await Promise.all([txQuery, walletQuery])
 
       setWalletBalance(walletRes.data?.balance ?? 0)
-      setWalletTransactions((txRes.data as WalletTransaction[]) ?? [])
+      setWalletTransactions((txRes.data as unknown as WalletTransaction[]) ?? [])
       setWalletTotal(txRes.count ?? 0)
       setWalletFetching(false)
       setWalletLoaded(true)
