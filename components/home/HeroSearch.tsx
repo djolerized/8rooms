@@ -7,17 +7,8 @@ import {
   ChevronDown,
   X,
   SlidersHorizontal,
-  Bike,
-  Zap,
-  Shield,
-  Shirt,
-  Footprints,
-  Circle,
-  Wrench,
-  Package,
-  Square,
-  type LucideIcon,
 } from 'lucide-react'
+import { CategoryIcon } from '@/lib/category-icons'
 import { createClient } from '@/lib/supabase/client'
 import clsx from 'clsx'
 import {
@@ -140,17 +131,6 @@ const INITIAL_FILTERS: HeroFilters = {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  motorcycle: Bike,
-  zap: Zap,
-  shield: Shield,
-  shirt: Shirt,
-  footprints: Footprints,
-  circle: Circle,
-  wrench: Wrench,
-  package: Package,
-  square: Square,
-}
 
 // Categories that have "Više filtera" collapsible section
 const CATEGORIES_WITH_MORE_FILTERS = new Set([
@@ -415,7 +395,6 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
           {/* Category tabs */}
           <div className="flex items-center overflow-x-auto -mx-1 px-1 pb-4 mb-5 border-b border-[#EBEBEB]">
             {categories.map((cat) => {
-              const Icon = ICON_MAP[cat.icon] ?? Package
               const isActive = selectedCategory?.id === cat.id
               return (
                 <button
@@ -428,7 +407,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
                       : 'font-medium text-[#717171] border-transparent hover:text-[#1A1A1A]',
                   )}
                 >
-                  <Icon size={14} />
+                  <CategoryIcon slug={cat.slug} size={24} active={isActive} className={isActive ? 'text-[#E86517]' : ''} />
                   {cat.name}
                 </button>
               )

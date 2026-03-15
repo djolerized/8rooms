@@ -5,7 +5,6 @@ import { useRouter, useParams } from 'next/navigation'
 import {
   Bike,
   Zap,
-  HardHat,
   Shirt,
   Footprints,
   CircleDot,
@@ -20,6 +19,7 @@ import {
   CheckCircle,
   Lock,
 } from 'lucide-react'
+import { BaseballHelmet } from '@phosphor-icons/react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import { revalidateListingPaths, deleteImagesFromStorage } from '@/app/oglas/actions'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
@@ -38,7 +38,7 @@ import {
 const CATEGORIES = [
   { id: 1, name: 'Motocikli',         slug: 'motocikli',         Icon: Bike },
   { id: 2, name: 'Električna vozila', slug: 'elektricna-vozila', Icon: Zap },
-  { id: 3, name: 'Kacige',            slug: 'kacige',            Icon: HardHat },
+  { id: 3, name: 'Kacige',            slug: 'kacige',            Icon: BaseballHelmet },
   { id: 4, name: 'Odeća',             slug: 'odeca',             Icon: Shirt },
   { id: 5, name: 'Obuća',             slug: 'obuca',             Icon: Footprints },
   { id: 6, name: 'Gume',              slug: 'gume',              Icon: CircleDot },
@@ -571,12 +571,18 @@ export default function UrediOglasPage() {
         const img = displayImages[i]
         if (img.kind !== 'new') continue
 
-        const ext  = img.file.name.split('.').pop() || 'jpg'
-        const path = `${user.id}/${listingId}_${Date.now()}_${i}.${ext}`
+        const path = `${user.id}/${listingId}_${Date.now()}_${i}.jpg`
+
+        // Apply watermark via server API
+        const formData = new FormData()
+        formData.append('image', img.file)
+        const wmRes = await fetch('/api/watermark', { method: 'POST', body: formData })
+        if (!wmRes.ok) throw new Error('Watermark failed')
+        const watermarkedBlob = await wmRes.blob()
 
         const { error: uploadErr } = await supabase.storage
           .from('listing-images')
-          .upload(path, img.file, { upsert: false })
+          .upload(path, watermarkedBlob, { upsert: false, contentType: 'image/jpeg' })
         if (uploadErr) throw uploadErr
 
         const { data: { publicUrl } } = supabase.storage

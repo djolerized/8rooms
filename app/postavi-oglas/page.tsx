@@ -3,14 +3,6 @@
 import { useState, useEffect, useRef, Fragment } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  Bike,
-  Zap,
-  HardHat,
-  Shirt,
-  Footprints,
-  CircleDot,
-  Wrench,
-  Package,
   ArrowRight,
   Upload,
   X,
@@ -20,7 +12,6 @@ import {
   CheckCircle,
   Check,
   Info,
-  Truck,
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
@@ -36,19 +27,20 @@ import {
 } from '@/components/postavi-oglas/CategoryForms'
 import { notifyAdminNewListing } from '@/app/actions/email'
 import SuggestedPrice from '@/components/listings/SuggestedPrice'
+import { CategoryIcon } from '@/lib/category-icons'
 
 // ─── Statički podaci ───────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { id: 1, name: 'Motocikli',          slug: 'motocikli',         Icon: Bike },
-  { id: 9, name: 'Kvadovi',            slug: 'kvadovi',           Icon: Truck },
-  { id: 2, name: 'Električna vozila',  slug: 'elektricna-vozila', Icon: Zap },
-  { id: 3, name: 'Kacige',             slug: 'kacige',            Icon: HardHat },
-  { id: 4, name: 'Odeća',              slug: 'odeca',             Icon: Shirt },
-  { id: 5, name: 'Obuća',              slug: 'obuca',             Icon: Footprints },
-  { id: 6, name: 'Gume',               slug: 'gume',              Icon: CircleDot },
-  { id: 7, name: 'Delovi',             slug: 'delovi',            Icon: Wrench },
-  { id: 8, name: 'Oprema',             slug: 'oprema',            Icon: Package },
+  { id: 1, name: 'Motocikli',          slug: 'motocikli' },
+  { id: 9, name: 'Kvadovi',            slug: 'kvadovi' },
+  { id: 2, name: 'Električna vozila',  slug: 'elektricna-vozila' },
+  { id: 3, name: 'Kacige',             slug: 'kacige' },
+  { id: 4, name: 'Odeća',              slug: 'odeca' },
+  { id: 5, name: 'Obuća',              slug: 'obuca' },
+  { id: 6, name: 'Gume',               slug: 'gume' },
+  { id: 7, name: 'Delovi',             slug: 'delovi' },
+  { id: 8, name: 'Oprema',             slug: 'oprema' },
 ] as const
 
 const EUR_ONLY = new Set(['motocikli', 'elektricna-vozila', 'kvadovi'])
@@ -605,14 +597,20 @@ export default function PostaviOglasPage() {
 
         for (let i = 0; i < images.length; i++) {
           const img  = images[i]
-          const ext  = (img.file.name.split('.').pop()?.toLowerCase()) || 'jpg'
           const paddedIndex = String(i + 1).padStart(2, '0')
-          const newFileName = `${slug}-${paddedIndex}.${ext}`
+          const newFileName = `${slug}-${paddedIndex}.jpg`
           const path = `${user.id}/${slug}/${newFileName}`
+
+          // Apply watermark via server API
+          const formData = new FormData()
+          formData.append('image', img.file)
+          const wmRes = await fetch('/api/watermark', { method: 'POST', body: formData })
+          if (!wmRes.ok) throw new Error('Watermark failed')
+          const watermarkedBlob = await wmRes.blob()
 
           const { error: uploadError } = await supabase.storage
             .from('listing-images')
-            .upload(path, img.file, { upsert: false })
+            .upload(path, watermarkedBlob, { upsert: false, contentType: 'image/jpeg' })
 
           if (uploadError) throw uploadError
 
@@ -696,23 +694,20 @@ export default function PostaviOglasPage() {
         ) : (
           <>
             <div className="grid grid-cols-3 gap-3">
-              {CATEGORIES.map((cat) => {
-                const { Icon } = cat
-                return (
+              {CATEGORIES.map((cat) => (
                   <button
                     key={cat.id}
                     onClick={() => selectCategory(cat)}
                     className="border border-[#EBEBEB] rounded-lg px-4 py-4 flex flex-col items-center gap-3 transition-colors group cursor-pointer hover:border-[#E86517] bg-white"
                   >
-                    <div className="w-10 h-10 rounded-full bg-[#F7F7F7] group-hover:bg-[#FFF5F0] flex items-center justify-center transition-colors">
-                      <Icon className="w-5 h-5 text-[#717171] group-hover:text-[#E86517] transition-colors" />
+                    <div className="w-14 h-14 rounded-full bg-[#F7F7F7] group-hover:bg-[#FFF5F0] flex items-center justify-center transition-colors text-[#1A1A1A] group-hover:text-[#E86517]">
+                      <CategoryIcon slug={cat.slug} size={48} />
                     </div>
                     <span className="text-sm font-medium text-[#1A1A1A] text-center leading-tight">
                       {cat.name}
                     </span>
                   </button>
-                )
-              })}
+                ))}
             </div>
 
             <div className="bg-[#FFF5F0] border border-[#E86517]/20 rounded-lg p-4 text-sm text-[#717171] mt-6 flex items-start gap-3">

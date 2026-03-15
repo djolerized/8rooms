@@ -3,23 +3,23 @@
 import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { CategoryIcon } from '@/lib/category-icons'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  Menu, X, ChevronDown, MessageCircle, Plus, Bell,
-  Bike, Car, Zap, HardHat, Shirt, Footprints, CircleDot, Wrench, Backpack, MapPin
+  Menu, X, ChevronDown, MessageCircle, Plus, Bell, MapPin
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 const CATEGORIES = [
-  { label: 'Motocikli', href: '/motocikli', icon: Bike },
-  { label: 'Kvadovi', href: '/kvadovi', icon: Car },
-  { label: 'Električna vozila', href: '/elektricna-vozila', icon: Zap },
-  { label: 'Kacige', href: '/kacige', icon: HardHat },
-  { label: 'Odeća', href: '/odeca', icon: Shirt },
-  { label: 'Obuća', href: '/obuca', icon: Footprints },
-  { label: 'Gume', href: '/gume', icon: CircleDot },
-  { label: 'Delovi', href: '/delovi', icon: Wrench },
-  { label: 'Oprema', href: '/oprema', icon: Backpack },
+  { label: 'Motocikli', href: '/motocikli', slug: 'motocikli' },
+  { label: 'Kvadovi', href: '/kvadovi', slug: 'kvadovi' },
+  { label: 'Električna vozila', href: '/elektricna-vozila', slug: 'elektricna-vozila' },
+  { label: 'Kacige', href: '/kacige', slug: 'kacige' },
+  { label: 'Odeća', href: '/odeca', slug: 'odeca' },
+  { label: 'Obuća', href: '/obuca', slug: 'obuca' },
+  { label: 'Gume', href: '/gume', slug: 'gume' },
+  { label: 'Delovi', href: '/delovi', slug: 'delovi' },
+  { label: 'Oprema', href: '/oprema', slug: 'oprema' },
 ]
 
 export default function Header() {
@@ -232,7 +232,7 @@ export default function Header() {
               {catOpen && (
                 <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-[540px] bg-white rounded-xl shadow-lg border border-[#EBEBEB] p-5 z-50">
                   <div className="grid grid-cols-3 gap-1">
-                    {CATEGORIES.map(({ label, href, icon: Icon }) => (
+                    {CATEGORIES.map(({ label, href, slug }) => (
                       <Link
                         key={href}
                         href={href}
@@ -243,7 +243,7 @@ export default function Header() {
                             : 'text-[#1A1A1A] hover:bg-[#F7F7F7] hover:text-[#E86517]'
                         }`}
                       >
-                        <Icon size={18} strokeWidth={1.8} />
+                        <CategoryIcon slug={slug} size={32} active={isActive(href)} className={isActive(href) ? 'text-[#E86517]' : ''} />
                         <span className="text-[14px] font-medium">{label}</span>
                       </Link>
                     ))}
@@ -449,7 +449,7 @@ export default function Header() {
             </button>
             {mobileCatOpen && (
               <div className="ml-2 flex flex-col gap-0.5">
-                {CATEGORIES.map(({ label, href, icon: Icon }) => (
+                {CATEGORIES.map(({ label, href, slug }) => (
                   <Link
                     key={href}
                     href={href}
@@ -459,7 +459,7 @@ export default function Header() {
                         : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
                     }`}
                   >
-                    <Icon size={16} strokeWidth={1.8} />
+                    <CategoryIcon slug={slug} size={32} active={isActive(href)} className={isActive(href) ? 'text-[#E86517]' : ''} />
                     {label}
                   </Link>
                 ))}

@@ -230,7 +230,7 @@ export default function OnboardingPage() {
           </p>
           {progressBar}
 
-          <h2 className="text-[1.5rem] font-bold text-[#1A1A1A] text-center mb-2">Dobrodošli!</h2>
+          <h2 className="text-[1.5rem] font-bold text-[#1A1A1A] text-center mb-2">Dobro došli!</h2>
           <p className="text-[#717171] text-sm text-center mb-8">Odaberite tip naloga da biste nastavili</p>
 
           <div className="grid grid-cols-2 gap-4">
