@@ -8,7 +8,6 @@ import {
   Tire,
   Wrench,
   Bag,
-  type IconWeight,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 
