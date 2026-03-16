@@ -18,6 +18,7 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
+  const [touchStartX, setTouchStartX] = useState(0)
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index)
@@ -25,6 +26,15 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
   }
 
   const closeLightbox = () => setLightboxOpen(false)
+
+  const prevImage = useCallback(
+    () => setActiveIndex((i) => (i === 0 ? images.length - 1 : i - 1)),
+    [images.length]
+  )
+  const nextImage = useCallback(
+    () => setActiveIndex((i) => (i === images.length - 1 ? 0 : i + 1)),
+    [images.length]
+  )
 
   const prev = useCallback(
     () => setLightboxIndex((i) => (i === 0 ? images.length - 1 : i - 1)),
@@ -35,6 +45,34 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
     [images.length]
   )
 
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStartX(e.touches[0].clientX)
+  }
+
+  const handleTouchEndGallery = (e: React.TouchEvent) => {
+    const diff = touchStartX - e.changedTouches[0].clientX
+    if (diff > 50) nextImage()
+    if (diff < -50) prevImage()
+  }
+
+  const handleTouchEndLightbox = (e: React.TouchEvent) => {
+    const diff = touchStartX - e.changedTouches[0].clientX
+    if (diff > 50) next()
+    if (diff < -50) prev()
+  }
+
+  // Keyboard navigation for gallery
+  useEffect(() => {
+    if (lightboxOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') prevImage()
+      if (e.key === 'ArrowRight') nextImage()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lightboxOpen, prevImage, nextImage])
+
+  // Keyboard navigation for lightbox
   useEffect(() => {
     if (!lightboxOpen) return
     const onKey = (e: KeyboardEvent) => {
@@ -71,6 +109,8 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
         <div
           className="relative aspect-[4/3] bg-[#F7F7F7] rounded-xl overflow-hidden cursor-zoom-in group flex-[3] min-w-0"
           onClick={() => openLightbox(activeIndex)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEndGallery}
         >
           <Image
             src={images[activeIndex].url}
@@ -192,6 +232,8 @@ export default function ImageGallery({ images, title }: ImageGalleryProps) {
           <div
             className="relative w-full h-full max-w-5xl max-h-[85vh] mx-16"
             onClick={(e) => e.stopPropagation()}
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEndLightbox}
           >
             <Image
               src={images[lightboxIndex].url}
