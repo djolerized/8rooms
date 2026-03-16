@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import clsx from 'clsx'
-import { MapPin, Phone, Map as MapIcon, List, ChevronDown } from 'lucide-react'
+import { MapPin, Phone, Map as MapIcon, List, ChevronDown, Info } from 'lucide-react'
 
 // Leaflet mora biti dynamic import bez SSR
 const AdresarMap = dynamic(() => import('./AdresarMap'), {
@@ -132,6 +132,20 @@ export default function AdresarClient({
             : 'hidden'
         )}
       >
+        {/* Info banner */}
+        <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 flex gap-2 items-start text-sm text-gray-500 m-4 mb-0">
+          <Info size={16} className="mt-0.5 shrink-0" />
+          <p>
+            Podaci o firmama u Moto adresaru prikupljeni su iz javno
+            dostupnih izvora. motooglasi.rs ne garantuje tačnost ni
+            ažurnost podataka. Ukoliko želite da ažurirate, dopunite
+            ili uklonite podatke o vašoj firmi, kontaktirajte nas na{' '}
+            <a href="mailto:info@motooglasi.rs" className="text-primary hover:underline">
+              info@motooglasi.rs
+            </a>
+          </p>
+        </div>
+
         {/* Filteri */}
         <div className="p-4 border-b border-gray-100 space-y-3 flex-shrink-0">
           {/* Filter po tipu */}
