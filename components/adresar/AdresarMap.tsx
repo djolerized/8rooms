@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import type { DirectoryEntry } from './AdresarClient'
+import type { DirectoryEntry, DirectoryLocation } from './AdresarClient'
 
 // ─── Konstante ────────────────────────────────────────────────────────────────
 
@@ -48,6 +48,28 @@ function makeIcon(promoted: boolean) {
 const REGULAR_ICON = makeIcon(false)
 const PROMOTED_ICON = makeIcon(true)
 
+// Ikona za poslovnicu (plava)
+const BRANCH_ICON = (() => {
+  const size = 20
+  const tail = 26
+  const color = '#3B82F6'
+  const cx = size / 2
+  const cy = size * 0.46
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${tail}" viewBox="0 0 ${size} ${tail}">
+    <path d="M${cx} 0C${(cx * 0.55).toFixed(1)} 0 0 ${(cx * 0.55).toFixed(1)} 0 ${cx}c0 ${(cx * 0.69).toFixed(1)} ${cx} ${(cx * 0.5).toFixed(1)} ${cx} ${(cx * 0.5).toFixed(1)}S${size} ${(cx + cx * 0.69).toFixed(1)} ${size} ${cx}C${size} ${(cx * 0.55).toFixed(1)} ${(size - cx * 0.55).toFixed(1)} 0 ${cx} 0z" fill="${color}" stroke="white" stroke-width="1.5"/>
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="white" opacity="0.9"/>
+  </svg>`
+
+  return L.divIcon({
+    className: '',
+    html: svg,
+    iconSize: [size, tail],
+    iconAnchor: [size / 2, tail],
+    popupAnchor: [0, -tail],
+  })
+})()
+
 // ─── MapController ────────────────────────────────────────────────────────────
 
 function MapController({ entry }: { entry: DirectoryEntry | null }) {
@@ -73,10 +95,12 @@ export default function AdresarMap({
   entries,
   selectedId,
   onMarkerClick,
+  locations = [],
 }: {
   entries: DirectoryEntry[]
   selectedId: number | null
   onMarkerClick: (entry: DirectoryEntry) => void
+  locations?: DirectoryLocation[]
 }) {
   const selectedEntry = entries.find((e) => e.id === selectedId) ?? null
 
@@ -139,6 +163,34 @@ export default function AdresarMap({
                 >
                   {entry.website.replace(/^https?:\/\//, '')}
                 </a>
+              )}
+            </div>
+          </Popup>
+        </Marker>
+      ))}
+      {/* Markeri poslovnica (plavi) */}
+      {locations.map((loc) => (
+        <Marker
+          key={`loc-${loc.id}`}
+          position={[loc.lat!, loc.lng!]}
+          icon={BRANCH_ICON}
+          zIndexOffset={500}
+        >
+          <Popup>
+            <div className="min-w-[160px] max-w-[200px]">
+              <p className="font-semibold text-xs text-gray-900 leading-tight">
+                {loc.name || 'Poslovnica'}
+              </p>
+              {loc.address && (
+                <p className="text-xs text-gray-600 mt-1">{loc.address}</p>
+              )}
+              {loc.phone && (
+                <p className="text-xs text-gray-600 mt-0.5">
+                  <a href={`tel:${loc.phone}`} className="hover:text-primary">{loc.phone}</a>
+                </p>
+              )}
+              {loc.working_hours && (
+                <p className="text-xs text-gray-500 mt-0.5">{loc.working_hours}</p>
               )}
             </div>
           </Popup>

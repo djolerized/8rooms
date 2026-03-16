@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sendClaimLinkedEmail } from '@/lib/email/send'
 
 // ─── Tip ──────────────────────────────────────────────────────────────────────
 
@@ -205,6 +206,115 @@ export async function adminToggleDirectoryPromoted(
     return {}
   } catch (e: unknown) {
     return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
+  }
+}
+
+// ─── Poveži listing sa korisnikom ─────────────────────────────────────────────
+
+export async function adminLinkDirectoryListing(
+  listingId: number,
+  userId: string
+): Promise<{ error?: string }> {
+  try {
+    const supabase = await requireAdmin()
+
+    // Dohvati listing naziv
+    const { data: listing } = await supabase
+      .from('directory_listings')
+      .select('name')
+      .eq('id', listingId)
+      .single()
+
+    const listingName = listing?.name ?? 'Nepoznato'
+
+    // Poveži
+    const { error } = await supabase
+      .from('directory_listings')
+      .update({
+        is_claimed: true,
+        claimed_by: userId,
+        claimed_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', listingId)
+
+    if (error) return { error: 'Greška pri povezivanju.' }
+
+    // Dohvati email korisnika i pošalji obaveštenje
+    const { data: userData } = await supabase.auth.admin.getUserById(userId)
+    const userEmail = userData?.user?.email
+
+    if (userEmail) {
+      try {
+        await sendClaimLinkedEmail(userEmail, listingName)
+      } catch {
+        // Email nije kritičan
+      }
+    }
+
+    revalidatePath('/admin/adresar')
+    revalidatePath('/adresar')
+    return {}
+  } catch (e: unknown) {
+    return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
+  }
+}
+
+// ─── Ukloni vezu sa korisnikom ───────────────────────────────────────────────
+
+export async function adminUnlinkDirectoryListing(
+  listingId: number
+): Promise<{ error?: string }> {
+  try {
+    const supabase = await requireAdmin()
+    const { error } = await supabase
+      .from('directory_listings')
+      .update({
+        is_claimed: false,
+        claimed_by: null,
+        claimed_at: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', listingId)
+
+    if (error) return { error: 'Greška pri uklanjanju veze.' }
+    revalidatePath('/admin/adresar')
+    revalidatePath('/adresar')
+    return {}
+  } catch (e: unknown) {
+    return { error: e instanceof Error ? e.message : 'Nepoznata greška.' }
+  }
+}
+
+// ─── Pretraži firme (is_company korisnici) ───────────────────────────────────
+
+export async function adminSearchCompanyUsers(
+  query: string
+): Promise<{ users: { id: string; display_name: string; email: string }[]; error?: string }> {
+  try {
+    const supabase = await requireAdmin()
+
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, display_name')
+      .eq('is_company', true)
+      .ilike('display_name', `%${query}%`)
+      .limit(10)
+
+    const users: { id: string; display_name: string; email: string }[] = []
+
+    for (const p of profiles ?? []) {
+      const { data: userData } = await supabase.auth.admin.getUserById(p.id)
+      users.push({
+        id: p.id,
+        display_name: p.display_name,
+        email: userData?.user?.email ?? '—',
+      })
+    }
+
+    return { users }
+  } catch (e: unknown) {
+    return { users: [], error: e instanceof Error ? e.message : 'Nepoznata greška.' }
   }
 }
 

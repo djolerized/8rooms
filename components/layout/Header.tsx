@@ -35,6 +35,7 @@ export default function Header() {
   const [notifCount, setNotifCount] = useState(0)
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifications, setNotifications] = useState<{id:number;type:string;title:string;message:string|null;link:string|null;is_read:boolean;created_at:string}[]>([])
+  const [hasClaimedProfile, setHasClaimedProfile] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
   const notifRef = useRef<HTMLDivElement>(null)
   const catRef = useRef<HTMLDivElement>(null)
@@ -45,6 +46,24 @@ export default function Header() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  // Proveri da li korisnik ima claimed adresar profil
+  useEffect(() => {
+    const userId = session?.user?.id
+    if (!userId) { setHasClaimedProfile(false); return }
+    let cancelled = false
+    async function check() {
+      const { data } = await supabase
+        .from('directory_listings')
+        .select('id')
+        .eq('claimed_by', userId)
+        .eq('is_active', true)
+        .limit(1)
+      if (!cancelled) setHasClaimedProfile((data?.length ?? 0) > 0)
+    }
+    check()
+    return () => { cancelled = true }
+  }, [session?.user?.id, supabase])
 
   // Badge — broj nepročitanih poruka
   useEffect(() => {
@@ -382,6 +401,16 @@ export default function Header() {
                       >
                         Moji oglasi
                       </Link>
+                      {hasClaimedProfile && (
+                        <Link
+                          href="/adresar/moj-profil"
+                          onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2 text-sm text-[#1A1A1A] hover:bg-[#F7F7F7] transition-colors"
+                        >
+                          <MapPin size={14} />
+                          Moj adresar profil
+                        </Link>
+                      )}
                       <Link
                         href="/poruke"
                         onClick={() => setDropdownOpen(false)}

@@ -3,7 +3,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import clsx from 'clsx'
-import { MapPin, Phone, Map as MapIcon, List, ChevronDown, Info } from 'lucide-react'
+import Link from 'next/link'
+import { MapPin, Phone, Map as MapIcon, List, ChevronDown, Info, ArrowRight, Clock, Globe, Building2 } from 'lucide-react'
+import { useSupabase } from '@/components/providers/SupabaseProvider'
+import ClaimModal from './ClaimModal'
 
 // Leaflet mora biti dynamic import bez SSR
 const AdresarMap = dynamic(() => import('./AdresarMap'), {
@@ -17,6 +20,18 @@ const AdresarMap = dynamic(() => import('./AdresarMap'), {
 
 // ─── Tipovi ───────────────────────────────────────────────────────────────────
 
+export type DirectoryLocation = {
+  id: number
+  name: string | null
+  address: string | null
+  city_name: string | null
+  phone: string | null
+  working_hours: string | null
+  lat: number | null
+  lng: number | null
+  is_active: boolean
+}
+
 export type DirectoryEntry = {
   id: number
   slug: string
@@ -28,9 +43,20 @@ export type DirectoryEntry = {
   lng: number | null
   phone: string | null
   website: string | null
+  description: string | null
+  working_hours: string | null
   logo_url: string | null
   is_promoted: boolean
+  is_claimed: boolean
+  claimed_by: string | null
+  locations?: DirectoryLocation[]
 }
+
+export type UserProfile = {
+  id: string
+  email: string
+  is_company: boolean
+} | null
 
 // ─── Konstante ────────────────────────────────────────────────────────────────
 
@@ -66,10 +92,13 @@ const TYPE_LABEL: Record<string, string> = {
 export default function AdresarClient({
   listings,
   initialSlug,
+  userProfile,
 }: {
   listings: DirectoryEntry[]
   initialSlug: string | null
+  userProfile: UserProfile
 }) {
+  const { session } = useSupabase()
   const initialEntry = initialSlug
     ? (listings.find((l) => l.slug === initialSlug) ?? null)
     : null
@@ -78,6 +107,23 @@ export default function AdresarClient({
   const [typeFilter, setTypeFilter] = useState('')
   const [cityFilter, setCityFilter] = useState('')
   const [mobileTab, setMobileTab] = useState<'map' | 'list'>('map')
+  const [claimEntry, setClaimEntry] = useState<DirectoryEntry | null>(null)
+
+  // Auto-open claim modal from URL params (after redirect from registration)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const claimId = params.get('claim')
+    if (claimId && session && userProfile?.is_company) {
+      const entry = listings.find((l) => l.id === Number(claimId))
+      if (entry && !entry.is_claimed) {
+        setClaimEntry(entry)
+        // Clean up URL
+        const url = new URL(window.location.href)
+        url.searchParams.delete('claim')
+        window.history.replaceState(null, '', url.pathname + url.search)
+      }
+    }
+  }, [session, userProfile, listings])
 
   // ─── URL menadžment ─────────────────────────────────────────────────────────
 
@@ -115,6 +161,54 @@ export default function AdresarClient({
       }),
     [listings, typeFilter, cityFilter]
   )
+
+  // ─── Claim link helper ────────────────────────────────────────────────────
+
+  function renderClaimLink(entry: DirectoryEntry) {
+    // Ako je preuzet od strane trenutnog korisnika → "Upravljaj profilom"
+    if (entry.is_claimed && entry.claimed_by === userProfile?.id) {
+      return (
+        <Link
+          href="/adresar/moj-profil"
+          className="text-[11px] text-primary hover:underline mt-1 inline-flex items-center gap-0.5"
+          onClick={(e) => e.stopPropagation()}
+        >
+          Upravljaj profilom <ArrowRight size={10} />
+        </Link>
+      )
+    }
+
+    // Sakrij ako je preuzet (od nekog drugog)
+    if (entry.is_claimed) return null
+
+    // Sakrij za fizička lica
+    if (userProfile && !userProfile.is_company) return null
+
+    // Prikaži link za: neulogovane, ili firme koje nisu vlasnici
+    return (
+      <button
+        type="button"
+        className="text-[11px] text-primary hover:underline mt-1 text-left"
+        onClick={(e) => {
+          e.stopPropagation()
+          handleClaimClick(entry)
+        }}
+      >
+        Ovo je vaša firma? Preuzmite profil.
+      </button>
+    )
+  }
+
+  function handleClaimClick(entry: DirectoryEntry) {
+    if (!session) {
+      // Redirect na registraciju sa claim param
+      window.location.href = `/registracija?redirect=/adresar&claim=${entry.id}`
+      return
+    }
+    if (userProfile?.is_company) {
+      setClaimEntry(entry)
+    }
+  }
 
   // ─── Render ─────────────────────────────────────────────────────────────────
 
@@ -254,8 +348,46 @@ export default function AdresarClient({
                           {entry.phone}
                         </p>
                       )}
+                      {renderClaimLink(entry)}
                     </div>
                   </div>
+
+                  {/* Poslovnice sekcija — samo za izabrani unos */}
+                  {isSelected && entry.locations && entry.locations.filter((l) => l.is_active).length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-gray-100">
+                      <p className="text-[11px] font-medium text-gray-600 mb-2 flex items-center gap-1">
+                        <Building2 size={10} />
+                        Poslovnice ({entry.locations.filter((l) => l.is_active).length})
+                      </p>
+                      <div className="space-y-2">
+                        {entry.locations.filter((l) => l.is_active).map((loc) => (
+                          <div key={loc.id} className="bg-gray-50 rounded px-2.5 py-2">
+                            <p className="text-[11px] font-medium text-dark">
+                              {loc.name || 'Poslovnica'}
+                            </p>
+                            {loc.address && (
+                              <p className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-1">
+                                <MapPin size={8} className="shrink-0" />
+                                {loc.address}{loc.city_name ? `, ${loc.city_name}` : ''}
+                              </p>
+                            )}
+                            {loc.phone && (
+                              <p className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-1">
+                                <Phone size={8} className="shrink-0" />
+                                {loc.phone}
+                              </p>
+                            )}
+                            {loc.working_hours && (
+                              <p className="text-[10px] text-gray-500 mt-0.5 flex items-center gap-1">
+                                <Clock size={8} className="shrink-0" />
+                                {loc.working_hours}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </button>
               )
             })
@@ -274,6 +406,7 @@ export default function AdresarClient({
           entries={filtered}
           selectedId={selectedEntry?.id ?? null}
           onMarkerClick={(entry) => selectEntry(entry)}
+          locations={selectedEntry?.locations?.filter((l) => l.is_active && l.lat && l.lng) ?? []}
         />
       </div>
 
@@ -304,6 +437,16 @@ export default function AdresarClient({
           Lista
         </button>
       </nav>
+
+      {/* ── Claim Modal ── */}
+      {claimEntry && userProfile && (
+        <ClaimModal
+          directoryListingId={claimEntry.id}
+          firmName={claimEntry.name}
+          userEmail={userProfile.email}
+          onClose={() => setClaimEntry(null)}
+        />
+      )}
     </div>
   )
 }

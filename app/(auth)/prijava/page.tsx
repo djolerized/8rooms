@@ -2,13 +2,16 @@
 
 import { useState, FormEvent } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, Mail } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 export default function PrijavaPage() {
   const { supabase } = useSupabase()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get('redirect')
+  const claimId = searchParams.get('claim')
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -68,7 +71,10 @@ export default function PrijavaPage() {
         return
       }
 
-      router.push('/moj-nalog')
+      const dest = redirectTo
+        ? (claimId ? `${redirectTo}?claim=${claimId}` : redirectTo)
+        : '/moj-nalog'
+      router.push(dest)
       router.refresh()
     } catch {
       setServerError('Došlo je do greške. Pokušajte ponovo.')
@@ -190,7 +196,10 @@ export default function PrijavaPage() {
 
         <p className="text-center text-sm text-[#717171] mt-6">
           Nemaš nalog?{' '}
-          <Link href="/registracija" className="text-[#E86517] hover:underline font-medium">
+          <Link
+            href={redirectTo ? `/registracija?redirect=${encodeURIComponent(redirectTo)}${claimId ? `&claim=${claimId}` : ''}` : '/registracija'}
+            className="text-[#E86517] hover:underline font-medium"
+          >
             Registruj se
           </Link>
         </p>

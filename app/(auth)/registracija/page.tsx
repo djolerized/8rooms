@@ -2,13 +2,16 @@
 
 import { useState, FormEvent } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Eye, EyeOff, CheckCircle } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 export default function RegistracijaPage() {
   const { supabase } = useSupabase()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const redirectTo = searchParams.get('redirect')
+  const claimId = searchParams.get('claim')
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -47,11 +50,18 @@ export default function RegistracijaPage() {
 
     setLoading(true)
     try {
+      // Build post-auth redirect: onboarding first, then final destination
+      let callbackNext = '/onboarding'
+      if (redirectTo) {
+        const finalUrl = claimId ? `${redirectTo}?claim=${claimId}` : redirectTo
+        callbackNext = `/onboarding?redirect=${encodeURIComponent(finalUrl)}`
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(callbackNext)}`,
         },
       })
 
@@ -65,7 +75,7 @@ export default function RegistracijaPage() {
       }
 
       if (data.session) {
-        router.push('/onboarding')
+        router.push(callbackNext)
         router.refresh()
         return
       }
@@ -175,7 +185,10 @@ export default function RegistracijaPage() {
 
         <p className="text-center text-sm text-[#717171] mt-6">
           Već imaš nalog?{' '}
-          <Link href="/prijava" className="text-[#E86517] hover:underline font-medium">
+          <Link
+            href={redirectTo ? `/prijava?redirect=${encodeURIComponent(redirectTo)}${claimId ? `&claim=${claimId}` : ''}` : '/prijava'}
+            className="text-[#E86517] hover:underline font-medium"
+          >
             Prijavi se
           </Link>
         </p>

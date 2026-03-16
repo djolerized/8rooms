@@ -6,6 +6,9 @@ import ListingExpiringEmail from '@/emails/listing-expiring'
 import AdminNewUserEmail from '@/emails/admin-new-user'
 import AdminNewListingEmail from '@/emails/admin-new-listing'
 import AdminNewReportEmail from '@/emails/admin-new-report'
+import ClaimApprovedEmail from '@/emails/claim-approved'
+import ClaimRejectedEmail from '@/emails/claim-rejected'
+import ClaimLinkedEmail from '@/emails/claim-linked'
 
 export async function sendVerificationEmail(to: string, confirmUrl: string) {
   return resend.emails.send({
@@ -109,5 +112,32 @@ export async function sendAdminNewReportEmail(data: {
     to: adminEmail,
     subject: `Prijava oglasa: ${data.listingTitle} — motooglasi.rs`,
     react: AdminNewReportEmail(data),
+  })
+}
+
+export async function sendClaimApprovedEmail(to: string, listingName: string) {
+  return resend.emails.send({
+    from: EMAIL_FROM,
+    to,
+    subject: `Zahtev odobren: ${listingName} — motooglasi.rs`,
+    react: ClaimApprovedEmail({ listingName }),
+  })
+}
+
+export async function sendClaimRejectedEmail(to: string, listingName: string, adminNote: string) {
+  return resend.emails.send({
+    from: EMAIL_FROM,
+    to,
+    subject: `Zahtev nije odobren: ${listingName} — motooglasi.rs`,
+    react: ClaimRejectedEmail({ listingName, adminNote }),
+  })
+}
+
+export async function sendClaimLinkedEmail(to: string, listingName: string) {
+  return resend.emails.send({
+    from: EMAIL_FROM,
+    to,
+    subject: `Profil povezan: ${listingName} — motooglasi.rs`,
+    react: ClaimLinkedEmail({ listingName }),
   })
 }

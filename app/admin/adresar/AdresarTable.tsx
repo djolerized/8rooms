@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Search, Check, AlertTriangle, X, Upload, Star, MapPin, Loader2 } from 'lucide-react'
+import { Plus, Pencil, Search, Check, AlertTriangle, X, Upload, Star, MapPin, Loader2, Link2, Unlink } from 'lucide-react'
 import clsx from 'clsx'
 import type { AdminDirectoryListing, AdminCityOption } from './page'
 import type { DirectoryListingData } from './actions'
@@ -12,6 +12,9 @@ import {
   adminUpdateDirectoryListing,
   adminToggleDirectoryPromoted,
   adminToggleDirectoryActive,
+  adminLinkDirectoryListing,
+  adminUnlinkDirectoryListing,
+  adminSearchCompanyUsers,
 } from './actions'
 
 // ─── Konstante ────────────────────────────────────────────────────────────────
@@ -462,12 +465,93 @@ function Toast({ type, message }: { type: 'success' | 'error'; message: string }
   )
 }
 
+// ─── LinkModal (Poveži sa firmom) ─────────────────────────────────────────────
+
+function LinkModal({
+  entry,
+  onClose,
+  onLink,
+}: {
+  entry: AdminDirectoryListing
+  onClose: () => void
+  onLink: (userId: string) => Promise<void>
+}) {
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<{ id: string; display_name: string; email: string }[]>([])
+  const [searching, setSearching] = useState(false)
+  const [linking, setLinking] = useState(false)
+
+  async function handleSearch() {
+    if (!query.trim()) return
+    setSearching(true)
+    const res = await adminSearchCompanyUsers(query.trim())
+    setResults(res.users)
+    setSearching(false)
+  }
+
+  async function handleSelect(userId: string) {
+    setLinking(true)
+    await onLink(userId)
+    setLinking(false)
+  }
+
+  return (
+    <Modal title={`Poveži: ${entry.name}`} onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            placeholder="Pretraži firme (is_company korisnici)..."
+            className="flex-1 px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary"
+          />
+          <button
+            onClick={handleSearch}
+            disabled={searching || !query.trim()}
+            className="px-4 py-2 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-dark disabled:opacity-50 transition-colors whitespace-nowrap"
+          >
+            {searching ? 'Tražim...' : 'Traži'}
+          </button>
+        </div>
+
+        {results.length > 0 && (
+          <div className="border border-gray-200 rounded-lg divide-y divide-gray-100 max-h-60 overflow-y-auto">
+            {results.map((u) => (
+              <button
+                key={u.id}
+                onClick={() => handleSelect(u.id)}
+                disabled={linking}
+                className="w-full flex items-center justify-between px-3 py-2.5 text-left hover:bg-gray-50 transition-colors disabled:opacity-50"
+              >
+                <div>
+                  <p className="text-sm font-medium text-dark">{u.display_name}</p>
+                  <p className="text-xs text-gray-400">{u.email}</p>
+                </div>
+                <Link2 size={14} className="text-gray-400 flex-shrink-0" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {results.length === 0 && query.trim() && !searching && (
+          <p className="text-sm text-gray-400 text-center py-4">
+            Nema rezultata. Pokušajte drugu pretragu.
+          </p>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
 // ─── Glavna komponenta ────────────────────────────────────────────────────────
 
 type ModalState =
   | null
   | { type: 'add' }
   | { type: 'edit'; entry: AdminDirectoryListing }
+  | { type: 'link'; entry: AdminDirectoryListing }
 
 export default function AdresarTable({
   listings,
@@ -536,6 +620,25 @@ export default function AdresarTable({
     else refresh()
   }
 
+  async function handleLink(listingId: number, userId: string) {
+    const result = await adminLinkDirectoryListing(listingId, userId)
+    setModal(null)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', 'Firma povezana sa korisnikom.')
+      refresh()
+    }
+  }
+
+  async function handleUnlink(listingId: number) {
+    const result = await adminUnlinkDirectoryListing(listingId)
+    if (result.error) showToast('error', result.error)
+    else {
+      showToast('success', 'Veza uklonjena.')
+      refresh()
+    }
+  }
+
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
@@ -583,6 +686,7 @@ export default function AdresarTable({
                   <th className="px-4 py-3 font-semibold">Naziv</th>
                   <th className="px-4 py-3 font-semibold">Tip</th>
                   <th className="px-4 py-3 font-semibold">Grad</th>
+                  <th className="px-4 py-3 font-semibold">Vlasnik</th>
                   <th className="px-4 py-3 font-semibold">Istaknuto</th>
                   <th className="px-4 py-3 font-semibold">Aktivan</th>
                   <th className="px-4 py-3 font-semibold text-right">Akcije</th>
@@ -629,6 +733,34 @@ export default function AdresarTable({
                     {/* Grad */}
                     <td className="px-4 py-3 text-gray-500">
                       {entry.city_name ?? <span className="text-gray-300">—</span>}
+                    </td>
+
+                    {/* Vlasnik */}
+                    <td className="px-4 py-3">
+                      {entry.is_claimed && entry.claimed_user_name ? (
+                        <div className="flex items-center gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-dark truncate">{entry.claimed_user_name}</p>
+                            <p className="text-[11px] text-gray-400 truncate">{entry.claimed_user_email}</p>
+                          </div>
+                          <button
+                            onClick={() => handleUnlink(entry.id)}
+                            disabled={pending}
+                            title="Ukloni vezu"
+                            className="p-1 rounded text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0 disabled:opacity-50"
+                          >
+                            <Unlink size={13} />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setModal({ type: 'link', entry })}
+                          className="flex items-center gap-1 text-xs text-gray-400 hover:text-primary transition-colors"
+                        >
+                          <Link2 size={12} />
+                          Poveži
+                        </button>
+                      )}
                     </td>
 
                     {/* Istaknuto toggle */}
@@ -694,6 +826,14 @@ export default function AdresarTable({
           cities={cities}
           onClose={() => setModal(null)}
           onSubmit={(data) => handleEdit(modal.entry.id, data)}
+        />
+      )}
+
+      {modal?.type === 'link' && (
+        <LinkModal
+          entry={modal.entry}
+          onClose={() => setModal(null)}
+          onLink={(userId) => handleLink(modal.entry.id, userId)}
         />
       )}
 

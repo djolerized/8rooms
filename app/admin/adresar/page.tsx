@@ -21,6 +21,10 @@ export type AdminDirectoryListing = {
   logo_url: string | null
   is_promoted: boolean
   is_active: boolean
+  is_claimed: boolean
+  claimed_by: string | null
+  claimed_user_name: string | null
+  claimed_user_email: string | null
 }
 
 export type AdminCityOption = {
@@ -36,7 +40,7 @@ export default async function AdminAdresarPage() {
   const [{ data: listingsData }, { data: citiesData }] = await Promise.all([
     supabase
       .from('directory_listings')
-      .select('id, slug, name, type, address, city_id, cities(name), lat, lng, phone, website, description, logo_url, is_promoted, is_active')
+      .select('id, slug, name, type, address, city_id, cities(name), lat, lng, phone, website, description, logo_url, is_promoted, is_active, is_claimed, claimed_by')
       .order('name'),
     supabase
       .from('cities')
@@ -46,7 +50,24 @@ export default async function AdminAdresarPage() {
   ])
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const listings: AdminDirectoryListing[] = ((listingsData ?? []) as any[]).map((r) => ({
+  const rawListings = (listingsData ?? []) as any[]
+
+  // Dohvati podatke o vlasnicima za claimed listings
+  const claimedUserIds = Array.from(new Set(rawListings.filter((r: any) => r.claimed_by).map((r: any) => r.claimed_by as string)))
+  const claimedUserMap = new Map<string, { name: string; email: string }>()
+
+  for (const uid of claimedUserIds) {
+    const [{ data: profile }, { data: userData }] = await Promise.all([
+      supabase.from('profiles').select('display_name').eq('id', uid).single(),
+      supabase.auth.admin.getUserById(uid),
+    ])
+    claimedUserMap.set(uid, {
+      name: profile?.display_name ?? 'Nepoznat',
+      email: userData?.user?.email ?? '—',
+    })
+  }
+
+  const listings: AdminDirectoryListing[] = rawListings.map((r) => ({
     id: r.id,
     slug: r.slug ?? null,
     name: r.name,
@@ -62,6 +83,10 @@ export default async function AdminAdresarPage() {
     logo_url: r.logo_url ?? null,
     is_promoted: r.is_promoted ?? false,
     is_active: r.is_active ?? true,
+    is_claimed: r.is_claimed ?? false,
+    claimed_by: r.claimed_by ?? null,
+    claimed_user_name: r.claimed_by ? (claimedUserMap.get(r.claimed_by)?.name ?? null) : null,
+    claimed_user_email: r.claimed_by ? (claimedUserMap.get(r.claimed_by)?.email ?? null) : null,
   }))
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
