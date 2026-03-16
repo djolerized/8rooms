@@ -34,7 +34,7 @@ export default async function AdminClaimsPage() {
   const rawClaims = (claimsData ?? []) as any[]
 
   // Dohvati email-ove korisnika iz auth.users (admin client)
-  const userIds = Array.from(new Set(rawClaims.map((c: any) => c.user_id as string)))
+  const userIds = Array.from(new Set(rawClaims.map((c: unknown) => (c as { user_id: string }).user_id)))
   const userMap = new Map<string, { name: string; email: string }>()
 
   for (const uid of userIds) {

@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import clsx from 'clsx'
 import Link from 'next/link'
-import { MapPin, Phone, Map as MapIcon, List, ChevronDown, Info, ArrowRight, Clock, Globe, Building2 } from 'lucide-react'
+import { MapPin, Phone, Map as MapIcon, List, ChevronDown, Info, ArrowRight, Clock, Building2 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import ClaimModal from './ClaimModal'
 
