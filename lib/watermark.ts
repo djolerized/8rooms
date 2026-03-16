@@ -28,7 +28,7 @@ export async function applyWatermark(imageBuffer: Buffer): Promise<Buffer> {
       top,
       blend: 'over'
     }])
-    .withMetadata(false)
+    .withMetadata()
     .jpeg({ quality: 85 })
     .toBuffer()
 
