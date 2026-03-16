@@ -53,7 +53,7 @@ export default async function AdminAdresarPage() {
   const rawListings = (listingsData ?? []) as any[]
 
   // Dohvati podatke o vlasnicima za claimed listings
-  const claimedUserIds = Array.from(new Set(rawListings.filter((r: any) => r.claimed_by).map((r: any) => r.claimed_by as string)))
+  const claimedUserIds = Array.from(new Set(rawListings.filter((r: unknown) => (r as { claimed_by?: string }).claimed_by).map((r: unknown) => (r as { claimed_by: string }).claimed_by)))
   const claimedUserMap = new Map<string, { name: string; email: string }>()
 
   for (const uid of claimedUserIds) {
