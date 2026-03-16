@@ -33,16 +33,31 @@ export async function markAsSold(listingId: number): Promise<{ error?: string }>
 
   if (!user) return { error: 'Niste prijavljeni.' }
 
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
   // Obavesti lajkovane korisnike pre oznake kao prodato
   await notifyFavoritesListingRemoved(supabase, listingId, user.id)
 
-  const { error } = await supabase
-    .from('listings')
-    .update({ status: 'sold' })
-    .eq('id', listingId)
-    .eq('user_id', user.id)
-
-  if (error) return { error: 'Greška pri ažuriranju oglasa.' }
+  if (profile?.is_admin) {
+    const { createAdminClient } = await import('@/lib/supabase/admin')
+    const adminClient = createAdminClient()
+    const { error } = await adminClient
+      .from('listings')
+      .update({ status: 'sold' })
+      .eq('id', listingId)
+    if (error) return { error: 'Greška pri ažuriranju oglasa.' }
+  } else {
+    const { error } = await supabase
+      .from('listings')
+      .update({ status: 'sold' })
+      .eq('id', listingId)
+      .eq('user_id', user.id)
+    if (error) return { error: 'Greška pri ažuriranju oglasa.' }
+  }
 
   revalidatePath('/oglas/', 'layout')
   return {}
@@ -132,6 +147,131 @@ export async function startConversation(
   if (!newConv) return
 
   redirect(`/poruke?conv=${newConv.id}`)
+}
+
+// ─── Admin update listing (bypass RLS) ──────────────────────────────────────
+
+export async function adminUpdateListing(
+  listingId: number,
+  data: Record<string, unknown>
+): Promise<{ error?: string }> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'Niste prijavljeni.' }
+
+  // Proveri admin status
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+
+  // Koristi admin klijent koji zaobilazi RLS
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const adminClient = createAdminClient()
+
+  const { error } = await adminClient
+    .from('listings')
+    .update(data)
+    .eq('id', listingId)
+
+  if (error) return { error: 'Greška pri ažuriranju oglasa.' }
+  return {}
+}
+
+export async function adminDeleteListingImages(
+  imageIds: number[]
+): Promise<{ error?: string }> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'Niste prijavljeni.' }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const adminClient = createAdminClient()
+
+  const { error } = await adminClient
+    .from('listing_images')
+    .delete()
+    .in('id', imageIds)
+
+  if (error) return { error: 'Greška pri brisanju slika.' }
+  return {}
+}
+
+export async function adminUpdateListingImage(
+  imageId: number,
+  data: { order: number; is_primary: boolean }
+): Promise<{ error?: string }> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'Niste prijavljeni.' }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const adminClient = createAdminClient()
+
+  const { error } = await adminClient
+    .from('listing_images')
+    .update(data)
+    .eq('id', imageId)
+
+  if (error) return { error: 'Greška pri ažuriranju slike.' }
+  return {}
+}
+
+export async function adminInsertListingImages(
+  images: { listing_id: number; url: string; order: number; is_primary: boolean }[]
+): Promise<{ error?: string }> {
+  const supabase = createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) return { error: 'Niste prijavljeni.' }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .single()
+
+  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+
+  const { createAdminClient } = await import('@/lib/supabase/admin')
+  const adminClient = createAdminClient()
+
+  const { error } = await adminClient
+    .from('listing_images')
+    .insert(images)
+
+  if (error) return { error: 'Greška pri unosu slika.' }
+  return {}
 }
 
 // ─── Obriši slike iz Storage (za uredi-oglas) ──────────────────────────────────

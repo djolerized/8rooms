@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { BaseballHelmet } from '@phosphor-icons/react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
-import { revalidateListingPaths, deleteImagesFromStorage } from '@/app/oglas/actions'
+import { revalidateListingPaths, deleteImagesFromStorage, adminUpdateListing, adminDeleteListingImages, adminUpdateListingImage, adminInsertListingImages } from '@/app/oglas/actions'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
 import {
@@ -156,6 +156,7 @@ export default function UrediOglasPage() {
   const [loading, setLoading]     = useState(true)
   const [loadError, setLoadError] = useState('')
   const [listingSlug, setListingSlug] = useState('')
+  const [isAdmin, setIsAdmin]     = useState(false)
 
   const [step, setStep]                         = useState<Step>(1)
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
@@ -245,6 +246,15 @@ export default function UrediOglasPage() {
       if (citiesRes.data) setCities(citiesRes.data)
       if (brandsRes.data) setBrands(brandsRes.data)
 
+      // Proveri admin status
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single()
+      const userIsAdmin = !!profile?.is_admin
+      setIsAdmin(userIsAdmin)
+
       if (listingRes.error || !listingRes.data) {
         setLoadError('Oglas nije pronađen.')
         setLoading(false)
@@ -253,8 +263,8 @@ export default function UrediOglasPage() {
 
       const listing = listingRes.data
 
-      // Proveri da li je korisnik vlasnik
-      if (listing.user_id !== user.id) {
+      // Proveri da li je korisnik vlasnik (admin može da uređuje sve)
+      if (!userIsAdmin && listing.user_id !== user.id) {
         setLoadError('Nemate dozvolu za uređivanje ovog oglasa.')
         setLoading(false)
         return
@@ -522,34 +532,45 @@ export default function UrediOglasPage() {
             : null
 
       // UPDATE listings (slug se ne menja)
-      const { error: updateError } = await supabase
-        .from('listings')
-        .update({
-          brand_id:         listingBrandId,
-          title:            newTitle || form.title,
-          description:      form.description || null,
-          price:            form.priceOnRequest ? null : parseFloat(form.price),
-          price_currency:   form.currency,
-          price_on_request: form.priceOnRequest,
-          city_id:          parseInt(form.cityId),
-          condition:        form.condition,
-          ev_subcategory:   evSubcategory || null,
-          attributes,
-          updated_at:       new Date().toISOString(),
-        })
-        .eq('id', listingId)
-        .eq('user_id', user.id)
+      const updateData = {
+        brand_id:         listingBrandId,
+        title:            newTitle || form.title,
+        description:      form.description || null,
+        price:            form.priceOnRequest ? null : parseFloat(form.price),
+        price_currency:   form.currency,
+        price_on_request: form.priceOnRequest,
+        city_id:          parseInt(form.cityId),
+        condition:        form.condition,
+        ev_subcategory:   evSubcategory || null,
+        attributes,
+        updated_at:       new Date().toISOString(),
+      }
 
-      if (updateError) throw updateError
+      if (isAdmin) {
+        const result = await adminUpdateListing(listingId, updateData)
+        if (result.error) throw new Error(result.error)
+      } else {
+        const { error: updateError } = await supabase
+          .from('listings')
+          .update(updateData)
+          .eq('id', listingId)
+          .eq('user_id', user.id)
+        if (updateError) throw updateError
+      }
 
       // 1. Obriši označene slike (iz baze i Storage)
       if (deletedExistingIds.length > 0) {
         await deleteImagesFromStorage(deletedExistingUrls)
-        const { error: delErr } = await supabase
-          .from('listing_images')
-          .delete()
-          .in('id', deletedExistingIds)
-        if (delErr) throw delErr
+        if (isAdmin) {
+          const result = await adminDeleteListingImages(deletedExistingIds)
+          if (result.error) throw new Error(result.error)
+        } else {
+          const { error: delErr } = await supabase
+            .from('listing_images')
+            .delete()
+            .in('id', deletedExistingIds)
+          if (delErr) throw delErr
+        }
       }
 
       // 2. Ažuriraj redosled i naslovnu za preostale existing slike
@@ -558,10 +579,15 @@ export default function UrediOglasPage() {
         .filter(Boolean) as { img: ExistingImage; order: number }[]
 
       for (const { img, order } of existingUpdates) {
-        await supabase
-          .from('listing_images')
-          .update({ order, is_primary: img.isPrimary })
-          .eq('id', img.dbId)
+        if (isAdmin) {
+          const result = await adminUpdateListingImage(img.dbId, { order, is_primary: img.isPrimary })
+          if (result.error) throw new Error(result.error)
+        } else {
+          await supabase
+            .from('listing_images')
+            .update({ order, is_primary: img.isPrimary })
+            .eq('id', img.dbId)
+        }
       }
 
       // 3. Upload novih slika i INSERT
@@ -593,8 +619,13 @@ export default function UrediOglasPage() {
       }
 
       if (newInserts.length > 0) {
-        const { error: insertErr } = await supabase.from('listing_images').insert(newInserts)
-        if (insertErr) throw insertErr
+        if (isAdmin) {
+          const result = await adminInsertListingImages(newInserts)
+          if (result.error) throw new Error(result.error)
+        } else {
+          const { error: insertErr } = await supabase.from('listing_images').insert(newInserts)
+          if (insertErr) throw insertErr
+        }
       }
 
       await revalidateListingPaths(listingSlug, selectedCategory!.slug)
