@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { CategoryIcon } from '@/lib/category-icons'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  Menu, X, ChevronDown, MessageCircle, Plus, Bell, MapPin, Newspaper
+  Menu, X, ChevronDown, MessageCircle, Plus, Bell, MapPin, Newspaper, Users
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
@@ -296,6 +296,19 @@ export default function Header() {
               <Newspaper size={16} strokeWidth={1.8} />
               Motozin
             </Link>
+
+            {/* Throttle Tribe link */}
+            <Link
+              href="/throttle-tribe"
+              className={`flex items-center gap-1.5 px-3 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+                isActive('/throttle-tribe')
+                  ? 'text-[#E86517]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517]'
+              }`}
+            >
+              <Users size={16} strokeWidth={1.8} />
+              Throttle Tribe
+            </Link>
           </nav>
 
           {/* Spacer */}
@@ -532,6 +545,19 @@ export default function Header() {
             >
               <Newspaper size={16} strokeWidth={1.8} />
               Motozin
+            </Link>
+
+            {/* Throttle Tribe link */}
+            <Link
+              href="/throttle-tribe"
+              className={`flex items-center gap-2.5 px-3 py-2.5 text-[14px] font-medium rounded-lg transition-colors ${
+                isActive('/throttle-tribe')
+                  ? 'text-[#E86517] bg-[#F7F7F7]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
+              }`}
+            >
+              <Users size={16} strokeWidth={1.8} />
+              Throttle Tribe
             </Link>
           </nav>
 
