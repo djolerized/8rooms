@@ -6,7 +6,7 @@ import Image from 'next/image'
 import { CategoryIcon } from '@/lib/category-icons'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  Menu, X, ChevronDown, MessageCircle, Plus, Bell, MapPin
+  Menu, X, ChevronDown, MessageCircle, Plus, Bell, MapPin, Newspaper
 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 
@@ -283,6 +283,19 @@ export default function Header() {
               <MapPin size={16} strokeWidth={1.8} />
               Adresar
             </Link>
+
+            {/* Motozin link */}
+            <Link
+              href="/motozin"
+              className={`flex items-center gap-1.5 px-3 py-2 text-[14px] font-medium rounded-lg transition-colors ${
+                isActive('/motozin')
+                  ? 'text-[#E86517]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517]'
+              }`}
+            >
+              <Newspaper size={16} strokeWidth={1.8} />
+              Motozin
+            </Link>
           </nav>
 
           {/* Spacer */}
@@ -506,6 +519,19 @@ export default function Header() {
             >
               <MapPin size={16} strokeWidth={1.8} />
               Adresar
+            </Link>
+
+            {/* Motozin link */}
+            <Link
+              href="/motozin"
+              className={`flex items-center gap-2.5 px-3 py-2.5 text-[14px] font-medium rounded-lg transition-colors ${
+                isActive('/motozin')
+                  ? 'text-[#E86517] bg-[#F7F7F7]'
+                  : 'text-[#1A1A1A] hover:text-[#E86517] hover:bg-[#F7F7F7]'
+              }`}
+            >
+              <Newspaper size={16} strokeWidth={1.8} />
+              Motozin
             </Link>
           </nav>
 
