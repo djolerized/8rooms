@@ -46,6 +46,18 @@ export const metadata: Metadata = {
     siteName: 'motooglasi.rs',
     locale: 'sr_RS',
     type: 'website',
+    images: [
+      {
+        url: '/web-app-manifest-512x512.png',
+        width: 512,
+        height: 512,
+        alt: 'motooglasi.rs',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    images: ['/web-app-manifest-512x512.png'],
   },
   robots: {
     index: false,
