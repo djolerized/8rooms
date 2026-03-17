@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://motooglasi.rs'),
   title: 'motooglasi.rs — Oglasi za motocikle u Srbiji',
   description:
-    'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+    'Oglasnik za motocikliste. Kupi ili prodaj motocikl, opremu i delove — brzo i jednostavno.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
