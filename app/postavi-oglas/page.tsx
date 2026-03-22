@@ -28,6 +28,7 @@ import {
 import { notifyAdminNewListing } from '@/app/actions/email'
 import SuggestedPrice from '@/components/listings/SuggestedPrice'
 import { CategoryIcon } from '@/lib/category-icons'
+import { isValidYouTubeUrl } from '@/lib/youtube'
 
 // ─── Statički podaci ───────────────────────────────────────────────────────────
 
@@ -230,6 +231,7 @@ export default function PostaviOglasPage() {
   const [draggingOver, setDraggingOver] = useState(false)
   const [draggedIdx, setDraggedIdx]     = useState<number | null>(null)
   const [imageErrors, setImageErrors]   = useState<string[]>([])
+  const [youtubeUrl, setYoutubeUrl]     = useState('')
   const fileInputRef                    = useRef<HTMLInputElement>(null)
 
   // Step 5 — Objava
@@ -576,6 +578,7 @@ export default function PostaviOglasPage() {
           condition:        form.condition,
           ev_subcategory:   evSubcategory || null,
           quad_type:        quadType || null,
+          youtube_url:      youtubeUrl && isValidYouTubeUrl(youtubeUrl) ? youtubeUrl : null,
           status:           'active',
           slug,
           attributes,
@@ -1145,6 +1148,29 @@ export default function PostaviOglasPage() {
               <span>Niste dodali nijednu sliku</span>
             </div>
           )}
+
+          {/* YouTube video */}
+          <div className="border-t border-[#EBEBEB] pt-5">
+            <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">
+              YouTube video (opciono)
+            </label>
+            <input
+              type="url"
+              value={youtubeUrl}
+              onChange={(e) => setYoutubeUrl(e.target.value)}
+              placeholder="https://www.youtube.com/watch?v=..."
+              className={`w-full px-3 py-2.5 text-sm border rounded-lg outline-none transition-colors ${
+                youtubeUrl && !isValidYouTubeUrl(youtubeUrl)
+                  ? 'border-red-300 focus:border-red-500'
+                  : 'border-[#EBEBEB] focus:border-[#E86517]'
+              }`}
+            />
+            {youtubeUrl && !isValidYouTubeUrl(youtubeUrl) ? (
+              <p className="text-xs text-red-500 mt-1">Unesite validan YouTube URL</p>
+            ) : (
+              <p className="text-xs text-[#717171] mt-1">Dodajte video prezentaciju vašeg oglasa</p>
+            )}
+          </div>
 
         </div>
       </WizardShell>

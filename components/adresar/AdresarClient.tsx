@@ -1,22 +1,12 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import dynamic from 'next/dynamic'
 import clsx from 'clsx'
 import Link from 'next/link'
 import { MapPin, Phone, Map as MapIcon, List, ChevronDown, Info, ArrowRight, Clock, Building2 } from 'lucide-react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import ClaimModal from './ClaimModal'
-
-// Leaflet mora biti dynamic import bez SSR
-const AdresarMap = dynamic(() => import('./AdresarMap'), {
-  ssr: false,
-  loading: () => (
-    <div className="h-full w-full bg-gray-100 flex items-center justify-center">
-      <p className="text-sm text-gray-400">Učitavanje mape...</p>
-    </div>
-  ),
-})
+import AdresarMap from './AdresarMap'
 
 // ─── Tipovi ───────────────────────────────────────────────────────────────────
 

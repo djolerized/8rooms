@@ -22,6 +22,7 @@ import {
 import { BaseballHelmet } from '@phosphor-icons/react'
 import { useSupabase } from '@/components/providers/SupabaseProvider'
 import { revalidateListingPaths, deleteImagesFromStorage, adminUpdateListing, adminDeleteListingImages, adminUpdateListingImage, adminInsertListingImages } from '@/app/oglas/actions'
+import { isValidYouTubeUrl } from '@/lib/youtube'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
 import {
@@ -187,6 +188,7 @@ export default function UrediOglasPage() {
   const [draggingOver, setDraggingOver]             = useState(false)
   const [draggedIdx, setDraggedIdx]                 = useState<number | null>(null)
   const [imageErrors, setImageErrors]               = useState<string[]>([])
+  const [youtubeUrl, setYoutubeUrl]                 = useState('')
   const fileInputRef                                = useRef<HTMLInputElement>(null)
 
   // Step 4 — Čuvanje
@@ -237,7 +239,7 @@ export default function UrediOglasPage() {
         supabase
           .from('listings')
           .select(
-            'id, slug, category_id, brand_id, title, description, price, price_currency, price_on_request, city_id, condition, ev_subcategory, attributes, user_id'
+            'id, slug, category_id, brand_id, title, description, price, price_currency, price_on_request, city_id, condition, ev_subcategory, youtube_url, attributes, user_id'
           )
           .eq('id', listingId)
           .single(),
@@ -289,6 +291,7 @@ export default function UrediOglasPage() {
       // Postavi atribute i podkategoriju
       setAttributes((listing.attributes as Record<string, unknown>) ?? {})
       setEvSubcategory(listing.ev_subcategory ?? '')
+      setYoutubeUrl(listing.youtube_url ?? '')
 
       // Postavi brandId za kategorije koje ga koriste kao dropdown
       const catId = listing.category_id
@@ -542,6 +545,7 @@ export default function UrediOglasPage() {
         city_id:          parseInt(form.cityId),
         condition:        form.condition,
         ev_subcategory:   evSubcategory || null,
+        youtube_url:      youtubeUrl && isValidYouTubeUrl(youtubeUrl) ? youtubeUrl : null,
         attributes,
         updated_at:       new Date().toISOString(),
       }
@@ -1109,6 +1113,29 @@ export default function UrediOglasPage() {
                 <span>Nema slika</span>
               </div>
             )}
+
+            {/* YouTube video */}
+            <div className="border-t border-gray-200 pt-5">
+              <label className="block text-sm font-medium text-dark mb-1.5">
+                YouTube video (opciono)
+              </label>
+              <input
+                type="url"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className={`w-full px-3 py-2.5 text-sm border rounded-lg outline-none transition-colors ${
+                  youtubeUrl && !isValidYouTubeUrl(youtubeUrl)
+                    ? 'border-red-300 focus:border-red-500'
+                    : 'border-gray-300 focus:border-primary'
+                }`}
+              />
+              {youtubeUrl && !isValidYouTubeUrl(youtubeUrl) ? (
+                <p className="text-xs text-red-500 mt-1">Unesite validan YouTube URL</p>
+              ) : (
+                <p className="text-xs text-gray-400 mt-1">Dodajte video prezentaciju vašeg oglasa</p>
+              )}
+            </div>
 
             <button
               onClick={() => setStep(4)}

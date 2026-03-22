@@ -46,6 +46,7 @@ type ListingFull = {
   attributes: Record<string, unknown>
   quad_type: string | null
   ev_subcategory: string | null
+  youtube_url: string | null
   promoted_until: string | null
   promotion_type: string | null
   created_at: string
@@ -341,7 +342,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
     .select(`
       id, title, slug, description, price, price_currency, price_on_request,
       condition, status, expires_at, views_count, attributes, quad_type, ev_subcategory,
-      promoted_until, promotion_type, created_at, user_id,
+      youtube_url, promoted_until, promotion_type, created_at, user_id,
       category_id, brand_id, city_id,
       category:categories(id, name, slug),
       brand:brands(name, slug),
@@ -629,7 +630,7 @@ export default async function OglasPage({ params }: { params: { slug: string } }
         <div className="flex flex-col lg:flex-row gap-8">
           {/* ════ Left — Gallery + details (60%) ════ */}
           <div className="lg:w-[60%] space-y-8">
-            <ImageGallery images={images} title={listing.title} />
+            <ImageGallery images={images} title={listing.title} youtubeUrl={listing.youtube_url} />
 
             {/* Title — desktop only (below gallery) */}
             <div className="hidden lg:block">
