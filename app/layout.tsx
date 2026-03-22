@@ -6,6 +6,7 @@ import { SupabaseProvider } from '@/components/providers/SupabaseProvider'
 import { createAdminClient } from '@/lib/supabase/admin'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
+import BottomNav from '@/components/layout/BottomNav'
 import './globals.css'
 
 async function getGtmId(): Promise<string | null> {
@@ -107,8 +108,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <SupabaseProvider>
           <NextIntlClientProvider messages={messages}>
             <Header />
-            {children}
+            <main className="pb-16 md:pb-0">
+              {children}
+            </main>
             <Footer />
+            <BottomNav />
           </NextIntlClientProvider>
         </SupabaseProvider>
       </body>

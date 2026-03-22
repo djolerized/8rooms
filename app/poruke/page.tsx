@@ -28,7 +28,7 @@ type ConversationRow = {
     title: string
     slug: string
     listing_images: { url: string; is_primary: boolean }[]
-  }
+  } | null
   buyer: { display_name: string } | null
   seller: { display_name: string } | null
   messages: RawMessage[]
@@ -73,7 +73,7 @@ function ConversationItem({
   onClick: () => void
 }) {
   const otherPerson = conv.buyer_id === userId ? conv.seller : conv.buyer
-  const images = conv.listings.listing_images ?? []
+  const images = conv.listings?.listing_images ?? []
   const primaryImage = images.find((i) => i.is_primary) ?? images[0] ?? null
 
   const sortedMsgs = [...conv.messages].sort(
@@ -102,7 +102,7 @@ function ConversationItem({
         {primaryImage ? (
           <Image
             src={primaryImage.url}
-            alt={conv.listings.title}
+            alt={conv.listings?.title ?? 'Oglas'}
             fill
             className="object-cover"
             sizes="56px"
@@ -138,7 +138,7 @@ function ConversationItem({
           </div>
         </div>
 
-        <p className="text-xs text-gray-400 truncate mt-0.5">{conv.listings.title}</p>
+        <p className="text-xs text-gray-400 truncate mt-0.5">{conv.listings?.title ?? 'Oglas obrisan'}</p>
 
         <p
           className={`text-xs mt-0.5 truncate ${
@@ -512,7 +512,7 @@ function PorukePage() {
                 userId={userId}
                 supabase={supabase}
                 otherName={getOtherName(activeConv)}
-                listingTitle={activeConv.listings.title}
+                listingTitle={activeConv.listings?.title ?? 'Oglas obrisan'}
                 onBack={() => setActiveId(null)}
                 onRefresh={loadConversations}
               />
