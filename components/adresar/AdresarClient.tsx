@@ -77,6 +77,42 @@ const TYPE_LABEL: Record<string, string> = {
   ostalo: 'Ostalo',
 }
 
+// ─── Napomena Accordion ──────────────────────────────────────────────────────
+
+function NapomenaAccordion() {
+  const [isOpen, setIsOpen] = useState(false)
+
+  return (
+    <div className="mx-4 mt-4">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setIsOpen(!isOpen)}
+        onKeyDown={(e) => e.key === 'Enter' && setIsOpen(!isOpen)}
+        className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 transition-colors cursor-pointer"
+      >
+        <Info size={14} className="shrink-0" />
+        Napomena
+        <ChevronDown
+          size={14}
+          className={clsx('transition-transform duration-200', isOpen && 'rotate-180')}
+        />
+      </div>
+      {isOpen && (
+        <p className="mt-2 text-xs text-gray-500 leading-relaxed">
+          Podaci o firmama u Moto adresaru prikupljeni su iz javno
+          dostupnih izvora. motooglasi.rs ne garantuje tačnost ni
+          ažurnost podataka. Ukoliko želite da ažurirate, dopunite
+          ili uklonite podatke o vašoj firmi, kontaktirajte nas na{' '}
+          <a href="mailto:info@motooglasi.rs" className="text-primary hover:underline">
+            info@motooglasi.rs
+          </a>
+        </p>
+      )}
+    </div>
+  )
+}
+
 // ─── Komponenta ───────────────────────────────────────────────────────────────
 
 export default function AdresarClient({
@@ -176,16 +212,23 @@ export default function AdresarClient({
 
     // Prikaži link za: neulogovane, ili firme koje nisu vlasnici
     return (
-      <button
-        type="button"
-        className="text-[11px] text-primary hover:underline mt-1 text-left"
+      <div
+        role="button"
+        tabIndex={0}
+        className="text-[11px] text-primary hover:underline mt-1 text-left cursor-pointer"
         onClick={(e) => {
           e.stopPropagation()
           handleClaimClick(entry)
         }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.stopPropagation()
+            handleClaimClick(entry)
+          }
+        }}
       >
         Ovo je vaša firma? Preuzmite profil.
-      </button>
+      </div>
     )
   }
 
@@ -209,26 +252,15 @@ export default function AdresarClient({
         className={clsx(
           'flex-shrink-0 bg-white border-r border-gray-200 flex flex-col',
           // Desktop: uvek vidljiv, fiksna širina
-          'md:w-80 md:flex',
+          'md:w-[35%] md:min-w-[320px] md:max-w-[420px] md:flex',
           // Mobilni: fullscreen kada je Lista tab aktivan, inače sakriven
           mobileTab === 'list'
             ? 'flex w-full pb-16' // pb-16 zbog tab bara
             : 'hidden'
         )}
       >
-        {/* Info banner */}
-        <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 flex gap-2 items-start text-sm text-gray-500 m-4 mb-0">
-          <Info size={16} className="mt-0.5 shrink-0" />
-          <p>
-            Podaci o firmama u Moto adresaru prikupljeni su iz javno
-            dostupnih izvora. motooglasi.rs ne garantuje tačnost ni
-            ažurnost podataka. Ukoliko želite da ažurirate, dopunite
-            ili uklonite podatke o vašoj firmi, kontaktirajte nas na{' '}
-            <a href="mailto:info@motooglasi.rs" className="text-primary hover:underline">
-              info@motooglasi.rs
-            </a>
-          </p>
-        </div>
+        {/* Napomena accordion */}
+        <NapomenaAccordion />
 
         {/* Filteri */}
         <div className="p-4 border-b border-gray-100 space-y-3 flex-shrink-0">
@@ -287,14 +319,22 @@ export default function AdresarClient({
             filtered.map((entry) => {
               const isSelected = selectedEntry?.id === entry.id
               return (
-                <button
+                <div
                   key={entry.id}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => {
                     selectEntry(entry)
                     setMobileTab('map')
                   }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      selectEntry(entry)
+                      setMobileTab('map')
+                    }
+                  }}
                   className={clsx(
-                    'w-full text-left px-4 py-3 border-b border-gray-100 transition-colors',
+                    'w-full text-left px-4 py-4 border-b border-gray-100 transition-colors cursor-pointer',
                     'hover:bg-orange-50',
                     isSelected
                       ? 'bg-orange-50 border-l-2 border-l-primary'
@@ -316,7 +356,7 @@ export default function AdresarClient({
                     )}
 
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-dark text-sm leading-tight truncate">
+                      <p className="font-semibold text-dark text-base leading-tight truncate">
                         {entry.name}
                       </p>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -329,12 +369,12 @@ export default function AdresarClient({
                           {TYPE_LABEL[entry.type] ?? entry.type}
                         </span>
                         {entry.city_name && (
-                          <span className="text-[11px] text-gray-400">{entry.city_name}</span>
+                          <span className="text-xs text-gray-400">{entry.city_name}</span>
                         )}
                       </div>
                       {entry.phone && (
-                        <p className="text-[11px] text-gray-500 mt-0.5 flex items-center gap-1">
-                          <Phone size={9} className="flex-shrink-0" />
+                        <p className="text-sm text-gray-500 mt-0.5 flex items-center gap-1">
+                          <Phone size={11} className="flex-shrink-0" />
                           {entry.phone}
                         </p>
                       )}
@@ -378,7 +418,7 @@ export default function AdresarClient({
                       </div>
                     </div>
                   )}
-                </button>
+                </div>
               )
             })
           )}
