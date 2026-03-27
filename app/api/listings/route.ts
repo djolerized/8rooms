@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
+import { rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,6 +55,9 @@ function toListingCard(raw: RawListing): ListingCardListing {
 }
 
 export async function GET(request: NextRequest) {
+  const limited = rateLimit(request, { limit: 60, windowMs: 60_000 })
+  if (limited) return limited
+
   const { searchParams } = request.nextUrl
 
   const categorySlug = searchParams.get('category')
@@ -83,6 +87,7 @@ export async function GET(request: NextRequest) {
   const compatibleBrand = searchParams.get('compatible_brand')
   const equipmentType = searchParams.get('equipment_type')
   const quadType = searchParams.get('quad_type')
+  const scooterType = searchParams.get('scooter_type')
   const modelName = searchParams.get('model')
 
   if (!categorySlug) {
@@ -221,6 +226,7 @@ export async function GET(request: NextRequest) {
   if (compatibleBrand) query = query.eq('attributes->>compatible_brand', compatibleBrand)
   if (equipmentType) query = query.eq('attributes->>equipment_type', equipmentType)
   if (quadType && !isKvadCross) query = query.eq('quad_type', quadType)
+  if (scooterType) query = query.eq('attributes->>scooter_type', scooterType)
 
   // Sortiranje
   switch (sort) {

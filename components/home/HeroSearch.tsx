@@ -135,6 +135,7 @@ const INITIAL_FILTERS: HeroFilters = {
 // Categories that have "Više filtera" collapsible section
 const CATEGORIES_WITH_MORE_FILTERS = new Set([
   'motocikli',
+  'skuteri',
   'elektricna-vozila',
   'kacige',
   'odeca',

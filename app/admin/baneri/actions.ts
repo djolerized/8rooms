@@ -1,8 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Tipovi ──────────────────────────────────────────────────────────────────
 
@@ -18,30 +17,13 @@ export type BannerData = {
   ends_at: string | null
 }
 
-// ─── Helper ──────────────────────────────────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Niste prijavljeni.')
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-  return createAdminClient()
-}
-
 // ─── Upload slike ────────────────────────────────────────────────────────────
 
 export async function adminUploadBannerImage(
   formData: FormData
 ): Promise<{ url?: string; error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const file = formData.get('file') as File | null
     if (!file) return { error: 'Fajl nije priložen.' }
 
@@ -70,7 +52,7 @@ export async function adminAddBanner(
   data: BannerData
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase.from('banners').insert({
       name: data.name.trim(),
       position: data.position,
@@ -97,7 +79,7 @@ export async function adminUpdateBanner(
   data: BannerData
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('banners')
       .update({
@@ -127,7 +109,7 @@ export async function adminToggleBannerActive(
   isActive: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('banners')
       .update({ is_active: isActive })
@@ -153,7 +135,7 @@ export async function adminDeleteBanner(
   id: number
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     // Dohvati baner da bi obrisali slike
     const { data: banner } = await supabase

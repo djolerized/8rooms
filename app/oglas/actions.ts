@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 import { notifyAdminNewReport } from '@/app/actions/email'
 import { notifyFavoritesListingRemoved } from '@/lib/notifications'
+import { requireAuth, requireAdmin } from '@/lib/auth-helpers'
 
 // ─── Revalidacija putanja nakon izmene oglasa ─────────────────────────────────
 
@@ -27,11 +28,7 @@ export async function incrementViews(listingId: number) {
 
 export async function markAsSold(listingId: number): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -67,11 +64,7 @@ export async function markAsSold(listingId: number): Promise<{ error?: string }>
 
 export async function deleteListing(listingId: number): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -156,22 +149,8 @@ export async function adminUpdateListing(
   data: Record<string, unknown>
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  await requireAdmin(supabase)
 
-  if (!user) return { error: 'Niste prijavljeni.' }
-
-  // Proveri admin status
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
-
-  // Koristi admin klijent koji zaobilazi RLS
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const adminClient = createAdminClient()
 
@@ -188,19 +167,7 @@ export async function adminDeleteListingImages(
   imageIds: number[]
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+  await requireAdmin(supabase)
 
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const adminClient = createAdminClient()
@@ -219,19 +186,7 @@ export async function adminUpdateListingImage(
   data: { order: number; is_primary: boolean }
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+  await requireAdmin(supabase)
 
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const adminClient = createAdminClient()
@@ -249,19 +204,7 @@ export async function adminInsertListingImages(
   images: { listing_id: number; url: string; order: number; is_primary: boolean }[]
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) return { error: 'Nemate admin pristup.' }
+  await requireAdmin(supabase)
 
   const { createAdminClient } = await import('@/lib/supabase/admin')
   const adminClient = createAdminClient()
@@ -277,6 +220,9 @@ export async function adminInsertListingImages(
 // ─── Obriši slike iz Storage (za uredi-oglas) ──────────────────────────────────
 
 export async function deleteImagesFromStorage(urls: string[]): Promise<void> {
+  const supabase = createClient()
+  await requireAuth(supabase)
+
   const { deleteImagesByUrls } = await import('@/lib/supabase/storage-cleanup')
   await deleteImagesByUrls(urls)
 }

@@ -17,6 +17,7 @@ import { useSupabase } from '@/components/providers/SupabaseProvider'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
 import KvadForm from '@/components/postavi-oglas/KvadForm'
+import SkuteriForm from '@/components/postavi-oglas/SkuteriForm'
 import {
   KacigaForm,
   OdecaForm,
@@ -33,18 +34,19 @@ import { isValidYouTubeUrl } from '@/lib/youtube'
 // ─── Statički podaci ───────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { id: 1, name: 'Motocikli',          slug: 'motocikli' },
-  { id: 9, name: 'Kvadovi',            slug: 'kvadovi' },
-  { id: 2, name: 'Električna vozila',  slug: 'elektricna-vozila' },
-  { id: 3, name: 'Kacige',             slug: 'kacige' },
-  { id: 4, name: 'Odeća',              slug: 'odeca' },
-  { id: 5, name: 'Obuća',              slug: 'obuca' },
-  { id: 6, name: 'Gume',               slug: 'gume' },
-  { id: 7, name: 'Delovi',             slug: 'delovi' },
-  { id: 8, name: 'Oprema',             slug: 'oprema' },
+  { id: 1,  name: 'Motocikli',          slug: 'motocikli' },
+  { id: 10, name: 'Skuteri',            slug: 'skuteri' },
+  { id: 9,  name: 'Kvadovi',            slug: 'kvadovi' },
+  { id: 2,  name: 'Električna vozila',  slug: 'elektricna-vozila' },
+  { id: 3,  name: 'Kacige',             slug: 'kacige' },
+  { id: 4,  name: 'Odeća',              slug: 'odeca' },
+  { id: 5,  name: 'Obuća',              slug: 'obuca' },
+  { id: 6,  name: 'Gume',               slug: 'gume' },
+  { id: 7,  name: 'Delovi',             slug: 'delovi' },
+  { id: 8,  name: 'Oprema',             slug: 'oprema' },
 ] as const
 
-const EUR_ONLY = new Set(['motocikli', 'elektricna-vozila', 'kvadovi'])
+const EUR_ONLY = new Set(['motocikli', 'skuteri', 'elektricna-vozila', 'kvadovi'])
 
 const CONDITIONS: { value: Condition; label: string }[] = [
   { value: 'novo',              label: 'Novo' },
@@ -177,7 +179,8 @@ function generateSlugAndTitle(params: {
       slugParts  = [...titleParts, cityName].filter(Boolean).map(s)
       break
     }
-    case 'kvadovi': {
+    case 'kvadovi':
+    case 'skuteri': {
       const brand = String(a.brand || '')
       const model = String(a.model || '')
       const year  = String(a.year  || '')
@@ -278,7 +281,7 @@ export default function PostaviOglasPage() {
         supabase
           .from('brands')
           .select('id, name, category_id')
-          .in('category_id', [1, 2, 3, 6, 9])
+          .in('category_id', [1, 2, 3, 6, 9, 10])
           .eq('is_active', true)
           .order('sort_order', { ascending: true })
           .order('name', { ascending: true }),
@@ -421,6 +424,11 @@ export default function PostaviOglasPage() {
       if (!a.year)                                          e.year      = 'Odaberite godište'
       if (!quadType)                                        e.quad_type = 'Odaberite tip kvada'
     }
+    if (catId === 10) {
+      if (!brandId)                                         e.brand        = 'Odaberite marku'
+      if (!a.year)                                          e.year         = 'Odaberite godište'
+      if (!a.scooter_type)                                  e.scooter_type = 'Odaberite tip skutera'
+    }
 
     // Validacija cene
     if (!form.priceOnRequest) {
@@ -560,7 +568,7 @@ export default function PostaviOglasPage() {
       const expiresAt = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString()
 
       const catId = selectedCategory!.id
-      const listingBrandId = [1, 2, 3, 6, 9].includes(catId) && brandId ? parseInt(brandId) : null
+      const listingBrandId = [1, 2, 3, 6, 9, 10].includes(catId) && brandId ? parseInt(brandId) : null
 
       // INSERT listings
       const { data: listing, error: listingError } = await supabase
@@ -815,6 +823,16 @@ export default function PostaviOglasPage() {
               quadType={quadType}
               onChange={setAttributes}
               onQuadTypeChange={setQuadType}
+              brandId={brandId}
+              onBrandChange={setBrandId}
+              errors={errors}
+            />
+          )}
+
+          {catId === 10 && (
+            <SkuteriForm
+              value={attributes}
+              onChange={setAttributes}
               brandId={brandId}
               onBrandChange={setBrandId}
               errors={errors}

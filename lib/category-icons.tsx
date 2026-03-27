@@ -1,5 +1,6 @@
 import {
   Motorcycle,
+  Moped,
   Jeep,
   Lightning,
   BaseballHelmet,
@@ -13,6 +14,7 @@ import type { Icon } from '@phosphor-icons/react'
 
 const CATEGORY_ICON_MAP: Record<string, Icon> = {
   motocikli: Motorcycle,
+  skuteri: Moped,
   kvadovi: Jeep,
   'elektricna-vozila': Lightning,
   kacige: BaseballHelmet,

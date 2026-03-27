@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { applyWatermark } from '@/lib/watermark'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
+  const limited = rateLimit(req, { limit: 30, windowMs: 60_000 })
+  if (limited) return limited
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) {

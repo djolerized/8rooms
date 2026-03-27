@@ -1,27 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { createNotification } from '@/lib/notifications'
 import { sendClaimApprovedEmail, sendClaimRejectedEmail } from '@/lib/email/send'
-
-// ─── Helper ───────────────────────────────────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Niste prijavljeni.')
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-  return createAdminClient()
-}
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Odobri zahtev ────────────────────────────────────────────────────────────
 
@@ -29,7 +11,7 @@ export async function adminApproveClaim(
   claimId: number
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     // Dohvati zahtev sa podacima o firmi i korisniku
     const { data: claim, error: claimErr } = await supabase
@@ -107,7 +89,7 @@ export async function adminRejectClaim(
   adminNote: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { data: claim, error: claimErr } = await supabase
       .from('directory_claim_requests')

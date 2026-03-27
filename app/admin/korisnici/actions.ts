@@ -1,29 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-
-// ─── Helper: provjeri je li korisnik admin ────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) throw new Error('Niste prijavljeni.')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-
-  return createAdminClient()
-}
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Uredi podatke korisnika ──────────────────────────────────────────────────
 
@@ -37,7 +15,7 @@ export async function adminUpdateUserProfile(
   }
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase
       .from('profiles')
@@ -76,7 +54,7 @@ export async function adminUpdateCompanyProfile(
   }
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase
       .from('company_profiles')
@@ -109,7 +87,7 @@ export async function adminUploadCompanyLogo(
   formData: FormData
 ): Promise<{ error?: string; url?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const file = formData.get('file') as File
     if (!file) return { error: 'Fajl nije prosleđen.' }
@@ -153,7 +131,7 @@ export async function adminDeleteCompanyLogo(
   userId: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { data: existing } = await supabase.storage.from('avatars').list(userId)
     const oldLogos = (existing ?? []).filter((f) => f.name.startsWith('logo.'))
@@ -182,7 +160,7 @@ export async function adminUploadCompanyCover(
   formData: FormData
 ): Promise<{ error?: string; url?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const file = formData.get('file') as File
     if (!file) return { error: 'Fajl nije prosleđen.' }
@@ -226,7 +204,7 @@ export async function adminDeleteCompanyCover(
   userId: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { data: existing } = await supabase.storage.from('covers').list(userId)
     const oldCovers = (existing ?? []).filter((f) => f.name.startsWith('cover.'))
@@ -255,7 +233,7 @@ export async function adminUpdateUserType(
   isCompany: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase
       .from('profiles')
@@ -278,7 +256,7 @@ export async function adminSetListingLimit(
   limit: number | null
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase
       .from('profiles')
@@ -304,7 +282,7 @@ export async function adminToggleAdmin(
   isAdmin: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase
       .from('profiles')
@@ -327,7 +305,7 @@ export async function adminToggleVerification(
   isVerified: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     console.log('[adminToggleVerification] START', { userId, isVerified })
 
@@ -358,7 +336,7 @@ export async function adminChangePassword(
   newPassword: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase.auth.admin.updateUserById(userId, {
       password: newPassword,
@@ -383,7 +361,7 @@ export async function adminAddCredit(
     if (amount <= 0) return { error: 'Iznos mora biti veći od 0.' }
     if (!description.trim()) return { error: 'Opis je obavezan.' }
 
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     // Upsert wallet (kreira ako ne postoji, ažurira ako postoji)
     const { data: wallet } = await supabase
@@ -433,7 +411,7 @@ export async function adminToggleBan(
   isBanned: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { error } = await supabase
       .from('profiles')

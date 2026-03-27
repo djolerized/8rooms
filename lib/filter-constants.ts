@@ -139,6 +139,13 @@ export const QUAD_TYPES = [
   { value: 'elektricni', label: 'Električni' },
 ]
 
+export const SCOOTER_TYPES = [
+  { value: 'Gradski', label: 'Gradski' },
+  { value: 'GT (Gran Turismo)', label: 'GT (Gran Turismo)' },
+  { value: 'Sportski', label: 'Sportski' },
+  { value: 'Električni', label: 'Električni' },
+]
+
 // ─── Oprema ───────────────────────────────────────────────────────────────────
 
 export const EQUIPMENT_TYPES = [

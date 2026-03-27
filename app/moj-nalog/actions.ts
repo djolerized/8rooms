@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { slugify } from '@/lib/utils/slugify'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 import { notifyFavoritesListingRemoved } from '@/lib/notifications'
+import { requireAuth } from '@/lib/auth-helpers'
 
 // ─── Promeni status oglasa ─────────────────────────────────────────────────────
 
@@ -13,11 +14,7 @@ export async function updateListingStatus(
   newStatus: string
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   const allowed = ['active', 'inactive', 'sold']
   if (!allowed.includes(newStatus)) return { error: 'Nevažeći status.' }
@@ -47,11 +44,7 @@ export async function deleteUserListing(
   listingId: number
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   // Proveri da oglas pripada korisniku pre brisanja slika
   const { data: listing } = await supabase
@@ -92,11 +85,7 @@ export async function updateProfile(data: {
   avatarUrl?: string | null
 }): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   const payload: Record<string, unknown> = {
     display_name: data.displayName,
@@ -139,11 +128,7 @@ export async function saveCompanyProfile(
   }
 ): Promise<{ error?: string }> {
   const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   const { error: companyError } = await supabase
     .from('company_profiles')

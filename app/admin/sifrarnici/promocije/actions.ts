@@ -1,25 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-
-// ─── Helper ───────────────────────────────────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Niste prijavljeni.')
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-  return createAdminClient()
-}
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Dodaj paket ──────────────────────────────────────────────────────────────
 
@@ -31,7 +13,7 @@ export async function adminAddPromoPackage(data: {
   is_active: boolean
 }): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase.from('promotion_packages').insert({
       name: data.name.trim(),
       type: data.type,
@@ -60,7 +42,7 @@ export async function adminUpdatePromoPackage(
   }
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('promotion_packages')
       .update({
@@ -86,7 +68,7 @@ export async function adminTogglePromoPackageActive(
   isActive: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('promotion_packages')
       .update({ is_active: isActive })

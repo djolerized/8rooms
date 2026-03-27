@@ -1,8 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
@@ -18,21 +17,6 @@ function toSlug(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Niste prijavljeni.')
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-  return createAdminClient()
-}
-
 // ─── Dodaj proizvođača ────────────────────────────────────────────────────────
 
 export async function adminAddBrand(data: {
@@ -42,7 +26,7 @@ export async function adminAddBrand(data: {
   is_active: boolean
 }): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const slug = toSlug(data.name)
     const { error } = await supabase.from('brands').insert({
       name: data.name.trim(),
@@ -78,7 +62,7 @@ export async function adminUpdateBrand(
   }
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const slug = toSlug(data.name)
     const { error } = await supabase
       .from('brands')
@@ -105,7 +89,7 @@ export async function adminToggleBrandActive(
   isActive: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('brands')
       .update({ is_active: isActive })

@@ -1,8 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
@@ -18,21 +17,6 @@ function toSlug(name: string): string {
     .replace(/^-+|-+$/g, '')
 }
 
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Niste prijavljeni.')
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-  return createAdminClient()
-}
-
 // ─── Dodaj grad ───────────────────────────────────────────────────────────────
 
 export async function adminAddCity(data: {
@@ -42,7 +26,7 @@ export async function adminAddCity(data: {
   is_active: boolean
 }): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const slug = toSlug(data.name)
     const { error } = await supabase.from('cities').insert({
       name: data.name.trim(),
@@ -78,7 +62,7 @@ export async function adminUpdateCity(
   }
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const slug = toSlug(data.name)
     const { error } = await supabase
       .from('cities')
@@ -105,7 +89,7 @@ export async function adminToggleCityPopular(
   isPopular: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('cities')
       .update({ is_popular: isPopular })
@@ -125,7 +109,7 @@ export async function adminToggleCityActive(
   isActive: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('cities')
       .update({ is_active: isActive })

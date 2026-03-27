@@ -1,12 +1,12 @@
 'use server'
 
-import { createAdminClient } from '@/lib/supabase/admin'
 import { revalidatePath } from 'next/cache'
+import { getAdminClient } from '@/lib/auth-helpers'
 
 export async function adminApprovePayment(
   transactionId: number
 ): Promise<{ error?: string }> {
-  const supabase = createAdminClient()
+  const supabase = await getAdminClient()
 
   // Dohvati transakciju
   const { data: tx, error: fetchError } = await supabase
@@ -51,7 +51,7 @@ export async function adminApprovePayment(
 export async function adminRejectPayment(
   transactionId: number
 ): Promise<{ error?: string }> {
-  const supabase = createAdminClient()
+  const supabase = await getAdminClient()
 
   const { data: tx, error: fetchError } = await supabase
     .from('wallet_transactions')

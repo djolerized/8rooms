@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
+import { requireAuth } from '@/lib/auth-helpers'
 
 // ─── Kupi paket promocije ──────────────────────────────────────────────────────
 
@@ -11,11 +12,7 @@ export async function purchasePromotion(
 ): Promise<{ error?: string }> {
   const supabase = createClient()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Niste prijavljeni.' }
+  const user = await requireAuth(supabase)
 
   // Učitaj paket
   const { data: pkg, error: pkgError } = await supabase

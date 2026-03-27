@@ -12,6 +12,7 @@ import { useSupabase } from '@/components/providers/SupabaseProvider'
 
 const CATEGORIES = [
   { label: 'Motocikli', href: '/motocikli', slug: 'motocikli' },
+  { label: 'Skuteri', href: '/skuteri', slug: 'skuteri' },
   { label: 'Kvadovi', href: '/kvadovi', slug: 'kvadovi' },
   { label: 'Električna vozila', href: '/elektricna-vozila', slug: 'elektricna-vozila' },
   { label: 'Kacige', href: '/kacige', slug: 'kacige' },

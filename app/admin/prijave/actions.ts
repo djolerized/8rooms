@@ -1,28 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-
-// ─── Helper: provjeri je li korisnik admin ────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) throw new Error('Niste prijavljeni.')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-
-  return supabase
-}
+import { getAuthenticatedAdmin } from '@/lib/auth-helpers'
 
 // ─── Promeni status prijave ───────────────────────────────────────────────────
 
@@ -31,7 +10,7 @@ export async function adminUpdateReportStatus(
   status: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAuthenticatedAdmin()
 
     const { error } = await supabase
       .from('reports')
@@ -54,7 +33,7 @@ export async function adminUpdateReportNote(
   adminNote: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAuthenticatedAdmin()
 
     const { error } = await supabase
       .from('reports')

@@ -1,9 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { sendClaimLinkedEmail } from '@/lib/email/send'
+import { getAdminClient } from '@/lib/auth-helpers'
 
 // ─── Tip ──────────────────────────────────────────────────────────────────────
 
@@ -64,30 +63,13 @@ async function generateUniqueSlug(supabase: any, name: string, cityName: string 
   }
 }
 
-// ─── Helper ───────────────────────────────────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) throw new Error('Niste prijavljeni.')
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-  return createAdminClient()
-}
-
 // ─── Upload loga ──────────────────────────────────────────────────────────────
 
 export async function adminUploadDirectoryLogo(
   formData: FormData
 ): Promise<{ url?: string; error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const file = formData.get('file') as File | null
     if (!file) return { error: 'Fajl nije priložen.' }
 
@@ -116,7 +98,7 @@ export async function adminAddDirectoryListing(
   data: DirectoryListingData
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     // Dohvati naziv grada za slug
     let cityName: string | null = null
@@ -161,7 +143,7 @@ export async function adminUpdateDirectoryListing(
   data: DirectoryListingData
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('directory_listings')
       .update({
@@ -196,7 +178,7 @@ export async function adminToggleDirectoryPromoted(
   isPromoted: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('directory_listings')
       .update({ is_promoted: isPromoted, updated_at: new Date().toISOString() })
@@ -216,7 +198,7 @@ export async function adminLinkDirectoryListing(
   userId: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     // Dohvati listing naziv
     const { data: listing } = await supabase
@@ -266,7 +248,7 @@ export async function adminUnlinkDirectoryListing(
   listingId: number
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('directory_listings')
       .update({
@@ -292,7 +274,7 @@ export async function adminSearchCompanyUsers(
   query: string
 ): Promise<{ users: { id: string; display_name: string; email: string }[]; error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
 
     const { data: profiles } = await supabase
       .from('profiles')
@@ -325,7 +307,7 @@ export async function adminToggleDirectoryActive(
   isActive: boolean
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAdminClient()
     const { error } = await supabase
       .from('directory_listings')
       .update({ is_active: isActive, updated_at: new Date().toISOString() })

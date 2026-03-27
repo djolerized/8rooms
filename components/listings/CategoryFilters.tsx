@@ -24,6 +24,7 @@ export type FilterState = {
   compatible_brand: string
   equipment_type: string
   quad_type: string
+  scooter_type: string
 }
 
 export const INITIAL_FILTERS: FilterState = {
@@ -46,6 +47,7 @@ export const INITIAL_FILTERS: FilterState = {
   compatible_brand: '',
   equipment_type: '',
   quad_type: '',
+  scooter_type: '',
 }
 
 import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
@@ -63,6 +65,7 @@ import {
   TIRE_POSITIONS,
   EQUIPMENT_TYPES,
   QUAD_TYPES,
+  SCOOTER_TYPES,
 } from '@/lib/filter-constants'
 
 const MOTORCYCLE_TYPES = ENGINE_TYPE_OPTIONS.map((o) => o.value)
@@ -325,6 +328,31 @@ export default function CategoryFilters({
             onChange={(v) => onFilterChange('quad_type', v)}
             options={QUAD_TYPES}
           />
+        )}
+
+        {categorySlug === 'skuteri' && (
+          <>
+            <FilterSelect
+              label="Tip skutera"
+              value={filters.scooter_type}
+              onChange={(v) => onFilterChange('scooter_type', v)}
+              options={SCOOTER_TYPES}
+            />
+            <FilterSelect
+              label="Godište od"
+              value={filters.year_min}
+              onChange={(v) => onFilterChange('year_min', v)}
+              options={YEARS.map((y) => ({ value: String(y), label: String(y) }))}
+              placeholder="Sve"
+            />
+            <FilterSelect
+              label="Godište do"
+              value={filters.year_max}
+              onChange={(v) => onFilterChange('year_max', v)}
+              options={YEARS.map((y) => ({ value: String(y), label: String(y) }))}
+              placeholder="Sve"
+            />
+          </>
         )}
 
         {categorySlug === 'oprema' && (

@@ -25,6 +25,8 @@ import { revalidateListingPaths, deleteImagesFromStorage, adminUpdateListing, ad
 import { isValidYouTubeUrl } from '@/lib/youtube'
 import MotoForm from '@/components/postavi-oglas/MotoForm'
 import EVForm from '@/components/postavi-oglas/EVForm'
+import KvadForm from '@/components/postavi-oglas/KvadForm'
+import SkuteriForm from '@/components/postavi-oglas/SkuteriForm'
 import {
   KacigaForm,
   OdecaForm,
@@ -37,17 +39,19 @@ import {
 // ─── Statički podaci ───────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { id: 1, name: 'Motocikli',         slug: 'motocikli',         Icon: Bike },
-  { id: 2, name: 'Električna vozila', slug: 'elektricna-vozila', Icon: Zap },
-  { id: 3, name: 'Kacige',            slug: 'kacige',            Icon: BaseballHelmet },
-  { id: 4, name: 'Odeća',             slug: 'odeca',             Icon: Shirt },
-  { id: 5, name: 'Obuća',             slug: 'obuca',             Icon: Footprints },
-  { id: 6, name: 'Gume',              slug: 'gume',              Icon: CircleDot },
-  { id: 7, name: 'Delovi',            slug: 'delovi',            Icon: Wrench },
-  { id: 8, name: 'Oprema',            slug: 'oprema',            Icon: Package },
+  { id: 1,  name: 'Motocikli',         slug: 'motocikli',         Icon: Bike },
+  { id: 10, name: 'Skuteri',           slug: 'skuteri',           Icon: Bike },
+  { id: 9,  name: 'Kvadovi',           slug: 'kvadovi',           Icon: Bike },
+  { id: 2,  name: 'Električna vozila', slug: 'elektricna-vozila', Icon: Zap },
+  { id: 3,  name: 'Kacige',            slug: 'kacige',            Icon: BaseballHelmet },
+  { id: 4,  name: 'Odeća',             slug: 'odeca',             Icon: Shirt },
+  { id: 5,  name: 'Obuća',             slug: 'obuca',             Icon: Footprints },
+  { id: 6,  name: 'Gume',              slug: 'gume',              Icon: CircleDot },
+  { id: 7,  name: 'Delovi',            slug: 'delovi',            Icon: Wrench },
+  { id: 8,  name: 'Oprema',            slug: 'oprema',            Icon: Package },
 ] as const
 
-const EUR_ONLY = new Set(['motocikli', 'elektricna-vozila'])
+const EUR_ONLY = new Set(['motocikli', 'skuteri', 'elektricna-vozila', 'kvadovi'])
 
 const CONDITIONS: { value: Condition; label: string }[] = [
   { value: 'novo',              label: 'Novo' },
@@ -113,6 +117,8 @@ function generateTitle(params: {
 
   switch (categorySlug) {
     case 'motocikli':
+    case 'skuteri':
+    case 'kvadovi':
     case 'elektricna-vozila':
       titleParts = [brand, model, year].filter(Boolean)
       break
@@ -180,6 +186,7 @@ export default function UrediOglasPage() {
   const [attributes, setAttributes]       = useState<Record<string, unknown>>({})
   const [brandId, setBrandId]             = useState<string>('')
   const [evSubcategory, setEvSubcategory] = useState<string>('')
+  const [quadType, setQuadType]           = useState<string>('')
 
   // Step 3 — Slike
   const [displayImages, setDisplayImages]           = useState<DisplayImage[]>([])
@@ -232,14 +239,14 @@ export default function UrediOglasPage() {
         supabase
           .from('brands')
           .select('id, name, category_id')
-          .in('category_id', [1, 2, 3, 6])
+          .in('category_id', [1, 2, 3, 6, 9, 10])
           .eq('is_active', true)
           .order('sort_order', { ascending: true })
           .order('name', { ascending: true }),
         supabase
           .from('listings')
           .select(
-            'id, slug, category_id, brand_id, title, description, price, price_currency, price_on_request, city_id, condition, ev_subcategory, youtube_url, attributes, user_id'
+            'id, slug, category_id, brand_id, title, description, price, price_currency, price_on_request, city_id, condition, ev_subcategory, quad_type, youtube_url, attributes, user_id'
           )
           .eq('id', listingId)
           .single(),
@@ -291,13 +298,14 @@ export default function UrediOglasPage() {
       // Postavi atribute i podkategoriju
       setAttributes((listing.attributes as Record<string, unknown>) ?? {})
       setEvSubcategory(listing.ev_subcategory ?? '')
+      setQuadType(listing.quad_type ?? '')
       setYoutubeUrl(listing.youtube_url ?? '')
 
       // Postavi brandId za kategorije koje ga koriste kao dropdown
       const catId = listing.category_id
       const loadedBrands = brandsRes.data ?? []
 
-      if ([1, 3].includes(catId) && listing.brand_id) {
+      if ([1, 3, 9, 10].includes(catId) && listing.brand_id) {
         setBrandId(String(listing.brand_id))
       } else if (catId === 2 && listing.ev_subcategory === 'elektricni-motor' && listing.brand_id) {
         setBrandId(String(listing.brand_id))
@@ -408,6 +416,16 @@ export default function UrediOglasPage() {
     }
     if (catId === 8) {
       if (!a.equipment_type)                                e.equipment_type = 'Odaberite tip opreme'
+    }
+    if (catId === 9) {
+      if (!brandId)                                         e.brand     = 'Odaberite marku'
+      if (!a.year)                                          e.year      = 'Odaberite godište'
+      if (!quadType)                                        e.quad_type = 'Odaberite tip kvada'
+    }
+    if (catId === 10) {
+      if (!brandId)                                         e.brand        = 'Odaberite marku'
+      if (!a.year)                                          e.year         = 'Odaberite godište'
+      if (!a.scooter_type)                                  e.scooter_type = 'Odaberite tip skutera'
     }
 
     return e
@@ -528,7 +546,7 @@ export default function UrediOglasPage() {
 
       const catId = selectedCategory!.id
       const listingBrandId =
-        [1, 3, 6].includes(catId) && brandId
+        [1, 3, 6, 9, 10].includes(catId) && brandId
           ? parseInt(brandId)
           : catId === 2 && evSubcategory === 'elektricni-motor' && brandId
             ? parseInt(brandId)
@@ -545,6 +563,7 @@ export default function UrediOglasPage() {
         city_id:          parseInt(form.cityId),
         condition:        form.condition,
         ev_subcategory:   evSubcategory || null,
+        quad_type:        quadType || null,
         youtube_url:      youtubeUrl && isValidYouTubeUrl(youtubeUrl) ? youtubeUrl : null,
         attributes,
         updated_at:       new Date().toISOString(),
@@ -968,6 +987,28 @@ export default function UrediOglasPage() {
 
             {selectedCategory?.id === 8 && (
               <OpremaForm attrs={attributes} onChange={setAttributes} errors={errors} />
+            )}
+
+            {selectedCategory?.id === 9 && (
+              <KvadForm
+                value={attributes}
+                quadType={quadType}
+                onChange={setAttributes}
+                onQuadTypeChange={setQuadType}
+                brandId={brandId}
+                onBrandChange={setBrandId}
+                errors={errors}
+              />
+            )}
+
+            {selectedCategory?.id === 10 && (
+              <SkuteriForm
+                value={attributes}
+                onChange={setAttributes}
+                brandId={brandId}
+                onBrandChange={setBrandId}
+                errors={errors}
+              />
             )}
 
             <button

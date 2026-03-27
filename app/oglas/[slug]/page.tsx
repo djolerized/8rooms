@@ -223,6 +223,29 @@ function getAttributeRows(
       break
     }
 
+    case 'skuteri':
+      add('Marka', attrs.brand)
+      add('Model', attrs.model)
+      add('Godište', attrs.year)
+      add('Tip skutera', attrs.scooter_type)
+      add('Snaga', attrs.power_kw != null ? `${attrs.power_kw} kW` : null)
+      add('Kubikaža', attrs.engine_cc != null ? `${attrs.engine_cc} cc` : null)
+      add(
+        'Kilometraža',
+        attrs.mileage != null
+          ? `${Number(attrs.mileage).toLocaleString('sr-RS')} km`
+          : null
+      )
+      add('Menjač', attrs.transmission)
+      add('Boja', attrs.color)
+      if (attrs.not_registered) {
+        add('Registracija', 'Nije registrovan')
+      } else {
+        add('Registracija do', attrs.registration_until)
+      }
+      add('Dodatna oprema', attrs.extra_equipment)
+      break
+
     case 'kacige':
       add('Marka', attrs.brand)
       add('Model', attrs.model)

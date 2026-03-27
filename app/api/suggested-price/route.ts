@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { rateLimit } from '@/lib/rate-limit'
 
 export async function GET(req: NextRequest) {
+  const limited = rateLimit(req, { limit: 30, windowMs: 60_000 })
+  if (limited) return limited
   const sp = req.nextUrl.searchParams
   const categoryId = sp.get('category_id')
   const brandId = sp.get('brand_id')

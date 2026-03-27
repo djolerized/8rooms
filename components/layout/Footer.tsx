@@ -13,6 +13,8 @@ const SOCIAL_LINKS = [
 
 const CATEGORY_LINKS = [
   { label: 'Motocikli', href: '/motocikli' },
+  { label: 'Skuteri', href: '/skuteri' },
+  { label: 'Kvadovi', href: '/kvadovi' },
   { label: 'El. Vozila', href: '/elektricna-vozila' },
   { label: 'Kacige', href: '/kacige' },
   { label: 'Odeća', href: '/odeca' },
@@ -20,7 +22,6 @@ const CATEGORY_LINKS = [
   { label: 'Gume', href: '/gume' },
   { label: 'Delovi', href: '/delovi' },
   { label: 'Oprema', href: '/oprema' },
-  { label: 'Kvadovi', href: '/kvadovi' },
 ]
 
 const INFO_LINKS = [

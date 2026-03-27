@@ -6,6 +6,7 @@ const BASE_URL = 'https://motooglasi.rs'
 const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'] }[] = [
   { path: '/',                   priority: 1.0, changeFrequency: 'daily'  },
   { path: '/motocikli',          priority: 0.9, changeFrequency: 'daily'  },
+  { path: '/skuteri',            priority: 0.9, changeFrequency: 'daily'  },
   { path: '/elektricna-vozila',  priority: 0.9, changeFrequency: 'daily'  },
   { path: '/kacige',             priority: 0.8, changeFrequency: 'weekly' },
   { path: '/odeca',              priority: 0.8, changeFrequency: 'weekly' },

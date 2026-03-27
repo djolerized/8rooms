@@ -661,20 +661,24 @@ export default function MojNalogPage() {
 
   // ── Obaveštenja handleri ─────────────────────────────────────────────────────
   async function markAllNotifRead() {
-    if (!currentUser) return
     const unreadIds = notifList.filter((n) => !n.is_read).map((n) => n.id)
     if (!unreadIds.length) return
 
+    const { data: { user: authUser } } = await supabase.auth.getUser()
+    if (!authUser) return
     await supabase
       .from('notifications')
       .update({ is_read: true })
       .in('id', unreadIds)
+      .eq('user_id', authUser.id)
 
     setNotifList((prev) => prev.map((n) => ({ ...n, is_read: true })))
   }
 
   async function deleteNotification(id: number) {
-    await supabase.from('notifications').delete().eq('id', id)
+    const { data: { user: authUser } } = await supabase.auth.getUser()
+    if (!authUser) return
+    await supabase.from('notifications').delete().eq('id', id).eq('user_id', authUser.id)
     setNotifList((prev) => prev.filter((n) => n.id !== id))
     if (expandedNotif === id) setExpandedNotif(null)
   }

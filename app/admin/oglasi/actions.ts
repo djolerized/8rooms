@@ -1,30 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
 import { deleteListingImages } from '@/lib/supabase/storage-cleanup'
 import { notifyFavoritesListingRemoved } from '@/lib/notifications'
-
-// ─── Helper: provjeri je li korisnik admin ────────────────────────────────────
-
-async function requireAdmin() {
-  const supabase = createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-
-  if (!user) throw new Error('Niste prijavljeni.')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('is_admin')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile?.is_admin) throw new Error('Pristup odbijen.')
-
-  return supabase
-}
+import { getAuthenticatedAdmin } from '@/lib/auth-helpers'
 
 // ─── Promeni status oglasa ────────────────────────────────────────────────────
 
@@ -33,7 +12,7 @@ export async function adminUpdateListingStatus(
   status: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAuthenticatedAdmin()
 
     // Obavesti lajkovane korisnike ako se menja na sold/deleted
     if (status === 'sold' || status === 'deleted') {
@@ -61,7 +40,7 @@ export async function adminUpdateListingExpiry(
   expiresAt: string
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAuthenticatedAdmin()
 
     const { error } = await supabase
       .from('listings')
@@ -85,7 +64,7 @@ export async function adminUpdateListingPromotion(
   promotedUntil: string | null
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAuthenticatedAdmin()
 
     const { error } = await supabase
       .from('listings')
@@ -111,7 +90,7 @@ export async function adminDeleteListing(
   listingId: number
 ): Promise<{ error?: string }> {
   try {
-    const supabase = await requireAdmin()
+    const supabase = await getAuthenticatedAdmin()
 
     // Obavesti korisnike koji su lajkovali oglas pre brisanja
     await notifyFavoritesListingRemoved(supabase, listingId)
