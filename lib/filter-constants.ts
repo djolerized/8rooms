@@ -67,11 +67,12 @@ export const KM_OPTIONS = [
 // ─── Električna vozila ────────────────────────────────────────────────────────
 
 export const EV_SUBCATEGORIES = [
-  { value: 'elektricni-motor', label: 'Električni motor' },
-  { value: 'elektricni-tricikl', label: 'Električni tricikl' },
-  { value: 'elektricni-kvad', label: 'Električni kvad' },
-  { value: 'elektricni-trotinet', label: 'Električni trotinet' },
-  { value: 'elektricni-bicikl', label: 'Električni bicikl' },
+  { value: 'elektricni-motori', label: 'Električni motori' },
+  { value: 'elektricni-skuteri', label: 'Električni skuteri' },
+  { value: 'elektricni-tricikli', label: 'Električni tricikli' },
+  { value: 'elektricni-kvadovi', label: 'Električni kvadovi' },
+  { value: 'elektricni-trotineti', label: 'Električni trotineti' },
+  { value: 'elektricni-bicikli', label: 'Električni bicikli' },
 ]
 
 export const RANGE_KM_OPTIONS = [

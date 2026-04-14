@@ -50,7 +50,7 @@ export const INITIAL_FILTERS: FilterState = {
   scooter_type: '',
 }
 
-import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
+import { BRAND_SUBCATEGORY_SLUGS, TYPE_SUBCATEGORY_SLUGS } from '@/lib/constants'
 import {
   YEAR_OPTIONS as YEARS,
   ENGINE_TYPE_OPTIONS,
@@ -157,6 +157,7 @@ interface CategoryFiltersProps {
   onApply: () => void
   onReset: () => void
   onClose?: () => void
+  typeSubcategories?: { name: string; slug: string }[]
 }
 
 // ─── Komponenta ───────────────────────────────────────────────────────────────
@@ -172,8 +173,10 @@ export default function CategoryFilters({
   onApply,
   onReset,
   onClose,
+  typeSubcategories,
 }: CategoryFiltersProps) {
-  const hasBrandUrlPages = CATEGORIES_WITH_BRAND_PAGES.includes(categorySlug)
+  const hasBrandUrlPages = BRAND_SUBCATEGORY_SLUGS.includes(categorySlug)
+  const hasTypeUrlPages = TYPE_SUBCATEGORY_SLUGS.includes(categorySlug)
 
   return (
     <div className="bg-white overflow-hidden">
@@ -193,7 +196,7 @@ export default function CategoryFilters({
 
       <div className="p-5 space-y-5">
 
-        {/* ── Marka (kategorije sa URL stranicama) ── */}
+        {/* ── Marka (brand-based kategorije) ── */}
         {hasBrandUrlPages && brands.length > 0 && (
           <FilterSelect
             label="Marka"
@@ -201,6 +204,17 @@ export default function CategoryFilters({
             onChange={(v) => onBrandNavigate(v || null)}
             options={brands.map((b) => ({ value: b.slug, label: b.name }))}
             placeholder="Sve marke"
+          />
+        )}
+
+        {/* ── Tip (type-based kategorije) ── */}
+        {hasTypeUrlPages && typeSubcategories && typeSubcategories.length > 0 && (
+          <FilterSelect
+            label="Tip"
+            value={selectedBrandSlug ?? ''}
+            onChange={(v) => onBrandNavigate(v || null)}
+            options={typeSubcategories.map((t) => ({ value: t.slug, label: t.name }))}
+            placeholder="Svi tipovi"
           />
         )}
 

@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import CategoryPage from '@/components/listings/CategoryPage'
+import { TYPE_SUBCATEGORY_SLUGS } from '@/lib/constants'
 
 const PER_PAGE = 12
 
@@ -150,8 +151,8 @@ export default async function KategorijaPage({
 
   if (!category) notFound()
 
-  // Za Delovi (slug 'delovi') dohvati marke motocikala za compatible_brand filter
-  // Za Oprema — nema marki
+  // Za Delovi dohvati marke motocikala za compatible_brand filter
+  // Za type-based kategorije (el. vozila, odeca, obuca, oprema) — nema marki u sidebaru
   // Za ostale — samo marke koje imaju bar jedan aktivan oglas u toj kategoriji
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let brandsPromise: any
@@ -166,7 +167,7 @@ export default async function KategorijaPage({
     brandsPromise = supabase.rpc('get_active_brands', {
       p_category_id: motoCat?.id ?? 0,
     })
-  } else if (params.kategorija === 'oprema') {
+  } else if (TYPE_SUBCATEGORY_SLUGS.includes(params.kategorija)) {
     brandsPromise = Promise.resolve({ data: [] })
   } else {
     brandsPromise = supabase.rpc('get_active_brands', {

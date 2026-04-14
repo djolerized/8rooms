@@ -12,6 +12,7 @@ import CategoryFilters, {
   INITIAL_FILTERS,
 } from '@/components/listings/CategoryFilters'
 import BannerSlot from '@/components/banners/BannerSlot'
+import { TYPE_SUBCATEGORY_SLUGS, TYPE_SUBCATEGORIES } from '@/lib/constants'
 
 const PER_PAGE = 12
 
@@ -28,6 +29,7 @@ interface CategoryPageProps {
   initialTotal: number
   initialFilters?: Partial<FilterState>
   fixedApiParams?: Record<string, string>
+  subcategoryMode?: 'brand' | 'type'
 }
 
 // ─── Sorter ───────────────────────────────────────────────────────────────────
@@ -66,8 +68,10 @@ function CategoryPageInner({
   initialTotal,
   initialFilters,
   fixedApiParams,
+  subcategoryMode,
 }: CategoryPageProps) {
   const router = useRouter()
+  const isTypeSubcategory = subcategoryMode === 'type' || TYPE_SUBCATEGORY_SLUGS.includes(categorySlug)
 
   const mergedInitial: FilterState = initialFilters
     ? { ...INITIAL_FILTERS, ...initialFilters }
@@ -98,7 +102,8 @@ function CategoryPageInner({
       try {
         const params = new URLSearchParams()
         params.set('category', categorySlug)
-        if (brandSlug) params.set('brand', brandSlug)
+        if (brandSlug && !isTypeSubcategory) params.set('brand', brandSlug)
+        if (brandSlug && isTypeSubcategory) params.set('subcategory_type', brandSlug)
         params.set('page', String(currentPage))
         params.set('sort', currentSort)
 
@@ -172,6 +177,11 @@ function CategoryPageInner({
     }
   }
 
+  // Za type-based kategorije: lista tipova za dropdown
+  const typeSubcategories = isTypeSubcategory
+    ? TYPE_SUBCATEGORIES[categorySlug] ?? []
+    : []
+
   // Broj aktivnih filtera (bez brand koji je u URL-u)
   const activeFilterCount = Object.entries(appliedFilters).filter(([, v]) => v !== '').length
 
@@ -213,6 +223,7 @@ function CategoryPageInner({
             onBrandNavigate={handleBrandNavigate}
             onApply={handleApply}
             onReset={handleReset}
+            typeSubcategories={typeSubcategories}
           />
         </aside>
 
@@ -358,6 +369,7 @@ function CategoryPageInner({
               onApply={handleApply}
               onReset={handleReset}
               onClose={() => setDrawerOpen(false)}
+              typeSubcategories={typeSubcategories}
             />
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { CategoryIcon } from '@/lib/category-icons'
+import { HEADER_PROMO_SLOTS } from '@/lib/constants'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   Menu, X, ChevronDown, MessageCircle, Plus, Bell, MapPin, Newspaper, Users
@@ -265,6 +266,16 @@ export default function Header() {
                       >
                         <CategoryIcon slug={slug} size={32} active={isActive(href)} className={isActive(href) ? 'text-[#E86517]' : ''} />
                         <span className="text-[14px] font-medium">{label}</span>
+                      </Link>
+                    ))}
+                    {HEADER_PROMO_SLOTS.map(({ label, href }) => (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setCatOpen(false)}
+                        className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-[#E86517] hover:bg-[#C4530E] text-white text-[14px] font-medium transition-colors"
+                      >
+                        {label}
                       </Link>
                     ))}
                   </div>

@@ -5,7 +5,13 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import CategoryPage from '@/components/listings/CategoryPage'
-import { CATEGORIES_WITH_BRAND_PAGES } from '@/lib/constants'
+import {
+  BRAND_SUBCATEGORY_SLUGS,
+  TYPE_SUBCATEGORY_SLUGS,
+  TYPE_SUBCATEGORIES,
+  CATEGORIES_WITH_BRAND_PAGES,
+  getTypeFilterKey,
+} from '@/lib/constants'
 
 const PER_PAGE = 12
 
@@ -55,11 +61,29 @@ function toListingCard(raw: RawListing): ListingCardListing {
   }
 }
 
+function shufflePromoted(rawListings: RawListing[]) {
+  const now = new Date().toISOString()
+  let promotedEnd = 0
+  for (let i = 0; i < rawListings.length; i++) {
+    if (rawListings[i].promoted_until && rawListings[i].promoted_until! > now) {
+      promotedEnd = i + 1
+    } else {
+      break
+    }
+  }
+  if (promotedEnd > 1) {
+    for (let i = promotedEnd - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [rawListings[i], rawListings[j]] = [rawListings[j], rawListings[i]]
+    }
+  }
+}
+
 // ─── Params ───────────────────────────────────────────────────────────────────
 
 interface Params {
   kategorija: string
-  marka: string
+  potkategorija: string
 }
 
 // ─── generateStaticParams ─────────────────────────────────────────────────────
@@ -67,31 +91,58 @@ interface Params {
 export async function generateStaticParams(): Promise<Params[]> {
   try {
     const supabase = createClient()
+    const results: Params[] = []
 
-    // Dohvati samo kategorije koje imaju URL stranice za marke
-    const { data: categories } = await supabase
+    // 1. Brand-based subcategories: fetch from DB
+    const { data: brandCategories } = await supabase
       .from('categories')
       .select('id, slug')
-      .in('slug', CATEGORIES_WITH_BRAND_PAGES)
+      .in('slug', BRAND_SUBCATEGORY_SLUGS)
 
-    if (!categories?.length) return []
+    if (brandCategories?.length) {
+      const categoryIds = brandCategories.map((c) => c.id)
+      const categoryMap = Object.fromEntries(brandCategories.map((c) => [c.id, c.slug]))
 
-    const categoryIds = categories.map((c) => c.id)
-    const categoryMap = Object.fromEntries(categories.map((c) => [c.id, c.slug]))
+      const { data: brands } = await supabase
+        .from('brands')
+        .select('slug, category_id')
+        .in('category_id', categoryIds)
+        .eq('is_active', true)
 
-    const { data: brands } = await supabase
-      .from('brands')
-      .select('slug, category_id')
-      .in('category_id', categoryIds)
-      .eq('is_active', true)
+      for (const b of brands ?? []) {
+        results.push({
+          kategorija: categoryMap[b.category_id],
+          potkategorija: b.slug,
+        })
+      }
+    }
 
-    return (brands ?? []).map((b) => ({
-      kategorija: categoryMap[b.category_id],
-      marka: b.slug,
-    }))
+    // 2. Type-based subcategories: from constants
+    for (const catSlug of TYPE_SUBCATEGORY_SLUGS) {
+      const types = TYPE_SUBCATEGORIES[catSlug] ?? []
+      for (const t of types) {
+        results.push({
+          kategorija: catSlug,
+          potkategorija: t.slug,
+        })
+      }
+    }
+
+    return results
   } catch {
     return []
   }
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function isTypeBased(categorySlug: string): boolean {
+  return TYPE_SUBCATEGORY_SLUGS.includes(categorySlug)
+}
+
+function getTypeInfo(categorySlug: string, typeSlug: string) {
+  const types = TYPE_SUBCATEGORIES[categorySlug]
+  return types?.find((t) => t.slug === typeSlug) ?? null
 }
 
 // ─── generateMetadata ─────────────────────────────────────────────────────────
@@ -101,21 +152,53 @@ export async function generateMetadata({
 }: {
   params: Params
 }): Promise<Metadata> {
+  // Kategorija koja nema potkategorijske stranice → 404
+  if (!CATEGORIES_WITH_BRAND_PAGES.includes(params.kategorija)) {
+    return { title: 'Stranica nije pronađena | motooglasi.rs' }
+  }
+
   const supabase = createClient()
 
-  const [categoryRes, brandRes] = await Promise.all([
-    supabase.from('categories').select('id, name').eq('slug', params.kategorija).single(),
-    supabase
-      .from('brands')
-      .select('id, name')
-      .eq('slug', params.marka)
-      .single(),
-  ])
+  const { data: category } = await supabase
+    .from('categories')
+    .select('id, name')
+    .eq('slug', params.kategorija)
+    .single()
 
-  const category = categoryRes.data
-  const brand = brandRes.data
+  if (!category) {
+    return { title: 'Stranica nije pronađena | motooglasi.rs' }
+  }
 
-  if (!category || !brand) {
+  // ── TYPE-based subcategory ──
+  if (isTypeBased(params.kategorija)) {
+    const typeInfo = getTypeInfo(params.kategorija, params.potkategorija)
+    if (!typeInfo) {
+      return { title: 'Stranica nije pronađena | motooglasi.rs' }
+    }
+
+    const title = `${typeInfo.name} na prodaju | motooglasi.rs`
+    const description = `Oglasi za ${typeInfo.name.toLowerCase()} u kategoriji ${category.name.toLowerCase()}. Pronađi najbolje ponude na motooglasi.rs`
+
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        url: `https://motooglasi.rs/${params.kategorija}/${params.potkategorija}`,
+        type: 'website',
+      },
+    }
+  }
+
+  // ── BRAND-based subcategory ──
+  const { data: brand } = await supabase
+    .from('brands')
+    .select('id, name')
+    .eq('slug', params.potkategorija)
+    .single()
+
+  if (!brand) {
     return { title: 'Stranica nije pronađena | motooglasi.rs' }
   }
 
@@ -164,7 +247,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      url: `https://motooglasi.rs/${params.kategorija}/${params.marka}`,
+      url: `https://motooglasi.rs/${params.kategorija}/${params.potkategorija}`,
       type: 'website',
       images: [{ url: ogImage, width: 1200, height: 630 }],
     },
@@ -173,14 +256,14 @@ export async function generateMetadata({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function MarkaPage({
+export default async function PotkategorijaPage({
   params,
   searchParams,
 }: {
   params: Params
   searchParams: { year_from?: string; year_to?: string; city?: string }
 }) {
-  // Kategorije bez URL stranica po marki vraćaju 404
+  // Kategorije bez potkategorijskih stranica → 404
   if (!CATEGORIES_WITH_BRAND_PAGES.includes(params.kategorija)) {
     notFound()
   }
@@ -205,12 +288,116 @@ export default async function MarkaPage({
   const category = categoryRes.data
   if (!category) notFound()
 
+  // ── TYPE-based subcategory ──────────────────────────────────────────────────
+  if (isTypeBased(params.kategorija)) {
+    const typeInfo = getTypeInfo(params.kategorija, params.potkategorija)
+    if (!typeInfo) notFound()
+
+    // Build query with type filter
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let listingsQuery: any
+
+    if (params.kategorija === 'elektricna-vozila') {
+      // EV uses ev_subcategory column
+      // Cross-category: elektricni-kvadovi → also include kvadovi with quad_type=elektricni
+      if (params.potkategorija === 'elektricni-kvadovi') {
+        const { data: kvadCat } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('slug', 'kvadovi')
+          .single()
+        const kvadCatId = kvadCat?.id ?? 0
+
+        listingsQuery = supabase
+          .from('listings')
+          .select(LISTING_SELECT, { count: 'exact' })
+          .eq('status', 'active')
+          .or('expires_at.is.null,expires_at.gt.now()')
+          .or(
+            `and(category_id.eq.${category.id},ev_subcategory.eq.${params.potkategorija}),and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
+          )
+      } else {
+        listingsQuery = supabase
+          .from('listings')
+          .select(LISTING_SELECT, { count: 'exact' })
+          .eq('status', 'active')
+          .or('expires_at.is.null,expires_at.gt.now()')
+          .eq('category_id', category.id)
+          .eq('ev_subcategory', params.potkategorija)
+      }
+    } else {
+      // odeca, obuca, oprema → filter via attributes JSONB
+      const filterKey = getTypeFilterKey(params.kategorija)!
+      listingsQuery = supabase
+        .from('listings')
+        .select(LISTING_SELECT, { count: 'exact' })
+        .eq('status', 'active')
+        .or('expires_at.is.null,expires_at.gt.now()')
+        .eq('category_id', category.id)
+        .eq(`attributes->>${filterKey}`, params.potkategorija)
+    }
+
+    listingsQuery = listingsQuery
+      .order('promoted_until', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .range(0, PER_PAGE - 1)
+
+    const { data: listingsData, count } = await listingsQuery
+    const rawListings = (listingsData ?? []) as unknown as RawListing[]
+    shufflePromoted(rawListings)
+
+    const initialListings = rawListings.map(toListingCard)
+    const initialTotal = count ?? 0
+
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: `${typeInfo.name} na prodaju u Srbiji`,
+      description: `Oglasi za ${typeInfo.name.toLowerCase()} na motooglasi.rs`,
+      url: `https://motooglasi.rs/${category.slug}/${typeInfo.slug}`,
+      numberOfItems: initialTotal,
+      itemListElement: initialListings.slice(0, 10).map((listing, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        url: `https://motooglasi.rs/oglas/${listing.slug}`,
+        name: listing.title,
+      })),
+    }
+
+    const initialFilters: Record<string, string> = {}
+    if (searchParams.city) initialFilters.city = searchParams.city
+    const hasFilters = Object.keys(initialFilters).length > 0
+
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+        <CategoryPage
+          categoryName={category.name}
+          categorySlug={category.slug}
+          brandName={typeInfo.name}
+          brandSlug={typeInfo.slug}
+          brands={[]}
+          cities={citiesRes.data ?? []}
+          initialListings={initialListings}
+          initialTotal={initialTotal}
+          subcategoryMode="type"
+          {...(hasFilters ? { initialFilters } : {})}
+        />
+      </>
+    )
+  }
+
+  // ── BRAND-based subcategory ─────────────────────────────────────────────────
+
   // Dohvati konkretnu marku za ovu kategoriju
   const { data: brand } = await supabase
     .from('brands')
     .select('id, name, slug')
     .eq('category_id', category.id)
-    .eq('slug', params.marka)
+    .eq('slug', params.potkategorija)
     .single()
 
   if (!brand) notFound()
@@ -233,23 +420,7 @@ export default async function MarkaPage({
     .range(0, PER_PAGE - 1)
 
   const rawListings = (listingsData ?? []) as unknown as RawListing[]
-
-  // Shuffle promoted listings within the page results
-  const now = new Date().toISOString()
-  let promotedEnd = 0
-  for (let i = 0; i < rawListings.length; i++) {
-    if (rawListings[i].promoted_until && rawListings[i].promoted_until! > now) {
-      promotedEnd = i + 1
-    } else {
-      break
-    }
-  }
-  if (promotedEnd > 1) {
-    for (let i = promotedEnd - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rawListings[i], rawListings[j]] = [rawListings[j], rawListings[i]]
-    }
-  }
+  shufflePromoted(rawListings)
 
   const initialListings = rawListings.map(toListingCard)
   const initialTotal = count ?? 0

@@ -11,6 +11,7 @@ import {
 import { CategoryIcon } from '@/lib/category-icons'
 import { createClient } from '@/lib/supabase/client'
 import clsx from 'clsx'
+import { TYPE_SUBCATEGORY_SLUGS, TYPE_SUBCATEGORIES } from '@/lib/constants'
 import {
   CONDITION_OPTIONS,
   PRICE_OPTIONS,
@@ -222,8 +223,9 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
 
     if (!selectedCategory) return
 
-    // For "Delovi" load motocikli brands (cat_id=1); for "Oprema" no brands
-    if (selectedCategory.slug === 'oprema') return
+    // Type-based kategorije nemaju brendove
+    if (TYPE_SUBCATEGORY_SLUGS.includes(selectedCategory.slug)) return
+    // For "Delovi" load motocikli brands (cat_id=1)
 
     const supabase = createClient()
     const catIdForBrands = selectedCategory.slug === 'delovi'
@@ -301,6 +303,40 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     onCategoryChange?.(next)
   }
 
+  // Helper: za type-based kategoriju, izvuci slug tipa iz filtera
+  function getTypeSlugForCategory(catSlug: string, f: HeroFilters): string | null {
+    if (catSlug === 'elektricna-vozila' && f.ev_subcategory) {
+      // ev_subcategory filter values match URL slugs directly
+      return f.ev_subcategory
+    }
+    if (catSlug === 'odeca' && f.clothing_type) {
+      const match = TYPE_SUBCATEGORIES['odeca']?.find(
+        (t) => t.name.toLowerCase() === f.clothing_type.toLowerCase()
+      )
+      return match?.slug ?? null
+    }
+    if (catSlug === 'obuca' && f.boot_type) {
+      const match = TYPE_SUBCATEGORIES['obuca']?.find(
+        (t) => t.name.toLowerCase() === f.boot_type.toLowerCase()
+      )
+      return match?.slug ?? null
+    }
+    if (catSlug === 'oprema' && f.equipment_type) {
+      const match = TYPE_SUBCATEGORIES['oprema']?.find(
+        (t) => t.name.toLowerCase() === f.equipment_type.toLowerCase()
+      )
+      return match?.slug ?? null
+    }
+    return null
+  }
+
+  function removeTypeFilterFromParams(catSlug: string, p: URLSearchParams) {
+    if (catSlug === 'elektricna-vozila') p.delete('ev_subcategory')
+    if (catSlug === 'odeca') p.delete('clothing_type')
+    if (catSlug === 'obuca') p.delete('boot_type')
+    if (catSlug === 'oprema') p.delete('equipment_type')
+  }
+
   function handleSearch() {
     const slug = selectedCategory?.slug
     const brandSlug = selectedBrand?.slug
@@ -321,7 +357,19 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
     const qs = params.toString()
     const qsSuffix = qs ? `?${qs}` : ''
 
-    if (slug && brandSlug) {
+    // Type-based categories: navigate to /{slug}/{typeSlug}
+    if (slug && TYPE_SUBCATEGORY_SLUGS.includes(slug)) {
+      const typeSlug = getTypeSlugForCategory(slug, filters)
+      if (typeSlug) {
+        // Remove the type filter from query params since it's in the URL
+        removeTypeFilterFromParams(slug, params)
+        const qs2 = params.toString()
+        const qs2Suffix = qs2 ? `?${qs2}` : ''
+        router.push(`/${slug}/${typeSlug}${qs2Suffix}`)
+      } else {
+        router.push(`/${slug}${qsSuffix}`)
+      }
+    } else if (slug && brandSlug) {
       router.push(`/${slug}/${brandSlug}${qsSuffix}`)
     } else if (slug === 'kvadovi' && filters.quad_type) {
       // Quad type becomes URL segment when no brand is selected

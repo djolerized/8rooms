@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { TYPE_SUBCATEGORIES, BRAND_SUBCATEGORY_SLUGS } from '@/lib/constants'
 
 const BASE_URL = 'https://motooglasi.rs'
 
@@ -56,7 +57,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // Samo kategorija/marka kombinacije koje imaju aktivne oglase
+  // Type-based subcategory URL-ovi (elektricna-vozila, odeca, obuca, oprema)
+  const typeEntries: MetadataRoute.Sitemap = []
+  for (const [catSlug, types] of Object.entries(TYPE_SUBCATEGORIES)) {
+    for (const t of types) {
+      typeEntries.push({
+        url: `${BASE_URL}/${catSlug}/${t.slug}`,
+        lastModified: new Date(),
+        changeFrequency: 'weekly' as const,
+        priority: 0.7,
+      })
+    }
+  }
+
+  // Brand-based kombinacije koje imaju aktivne oglase (samo za BRAND_SUBCATEGORY_SLUGS)
   const { data: activeCombinations } = await supabase
     .from('listings')
     .select('category_id, brand_id, category:categories!listings_category_id_fkey(slug), brand:brands!listings_brand_id_fkey(slug)')
@@ -67,7 +81,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const uniqueBrandCombinations = Array.from(
     new Map(
       (activeCombinations ?? [])
-        .filter((item) => item.category && item.brand)
+        .filter((item) => {
+          if (!item.category || !item.brand) return false
+          const catSlug = (item.category as unknown as { slug: string }).slug
+          return BRAND_SUBCATEGORY_SLUGS.includes(catSlug)
+        })
         .map((item) => {
           const catSlug = (item.category as unknown as { slug: string }).slug
           const brandSlug = (item.brand as unknown as { slug: string }).slug
@@ -98,5 +116,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }))
 
-  return [...staticEntries, ...kvadTypeEntries, ...kvadBrandEntries, ...brandEntries, ...listingEntries]
+  return [...staticEntries, ...kvadTypeEntries, ...kvadBrandEntries, ...typeEntries, ...brandEntries, ...listingEntries]
 }

@@ -62,6 +62,7 @@ export async function GET(request: NextRequest) {
 
   const categorySlug = searchParams.get('category')
   const brandSlug = searchParams.get('brand')
+  const subcategoryType = searchParams.get('subcategory_type')
   const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10))
   const sort = searchParams.get('sort') ?? 'newest'
 
@@ -127,7 +128,7 @@ export async function GET(request: NextRequest) {
       .eq('status', 'active')
       .or('expires_at.is.null,expires_at.gt.now()')
       .or(
-        `and(category_id.eq.${category.id},quad_type.eq.elektricni),and(category_id.eq.${evCatId},ev_subcategory.eq.elektricni-kvad)`
+        `and(category_id.eq.${category.id},quad_type.eq.elektricni),and(category_id.eq.${evCatId},ev_subcategory.eq.elektricni-kvadovi)`
       )
   } else if (isEvCross) {
     const { data: kvadCategory } = await supabase
@@ -137,7 +138,7 @@ export async function GET(request: NextRequest) {
       .single()
     const kvadCatId = kvadCategory?.id ?? 0
 
-    if (evSubcategory === 'elektricni-kvad') {
+    if (evSubcategory === 'elektricni-kvadovi') {
       // Filtered to elektricni-kvad: show from both categories
       query = supabase
         .from('listings')
@@ -145,7 +146,7 @@ export async function GET(request: NextRequest) {
         .eq('status', 'active')
         .or('expires_at.is.null,expires_at.gt.now()')
         .or(
-          `and(category_id.eq.${category.id},ev_subcategory.eq.elektricni-kvad),and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
+          `and(category_id.eq.${category.id},ev_subcategory.eq.elektricni-kvadovi),and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
         )
     } else if (evSubcategory) {
       // Filtered to another EV subcategory: no cross-category needed
@@ -185,6 +186,38 @@ export async function GET(request: NextRequest) {
       .single()
     if (brand) {
       query = query.eq('brand_id', brand.id)
+    }
+  }
+
+  // Type-based subcategory filter (za elektricna-vozila, odeca, obuca, oprema)
+  if (subcategoryType) {
+    if (categorySlug === 'elektricna-vozila') {
+      // Cross-category: elektricni-kvadovi → include kvads with quad_type=elektricni
+      if (subcategoryType === 'elektricni-kvadovi') {
+        const { data: kvadCategory } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('slug', 'kvadovi')
+          .single()
+        const kvadCatId = kvadCategory?.id ?? 0
+        // Override the existing query to add cross-category OR
+        query = supabase
+          .from('listings')
+          .select(LISTING_SELECT, { count: 'exact' })
+          .eq('status', 'active')
+          .or('expires_at.is.null,expires_at.gt.now()')
+          .or(
+            `and(category_id.eq.${category.id},ev_subcategory.eq.${subcategoryType}),and(category_id.eq.${kvadCatId},quad_type.eq.elektricni)`
+          )
+      } else {
+        query = query.eq('ev_subcategory', subcategoryType)
+      }
+    } else if (categorySlug === 'odeca') {
+      query = query.eq('attributes->>clothing_type_slug', subcategoryType)
+    } else if (categorySlug === 'obuca') {
+      query = query.eq('attributes->>boot_type_slug', subcategoryType)
+    } else if (categorySlug === 'oprema') {
+      query = query.eq('attributes->>equipment_type_slug', subcategoryType)
     }
   }
 
