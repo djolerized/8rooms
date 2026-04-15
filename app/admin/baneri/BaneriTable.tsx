@@ -159,13 +159,13 @@ function ImageUploadField({
           Upload
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null
               if (f) {
-                if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
-                  setFileError('Podržani formati: JPG, PNG, WebP')
+                if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(f.type)) {
+                  setFileError('Podržani formati: JPG, PNG, WebP, GIF')
                   e.target.value = ''
                   return
                 }
