@@ -19,7 +19,6 @@ type CompanyProfile = {
   slug: string
   pib: string | null
   logo_url: string | null
-  cover_image_url: string | null
   phone_1: string | null
   phone_2: string | null
   address: string | null
@@ -109,7 +108,7 @@ export default async function FirmaPage({
   const { data: companyRaw } = await supabase
     .from('company_profiles')
     .select(
-      `id, user_id, company_name, slug, pib, logo_url, cover_image_url,
+      `id, user_id, company_name, slug, pib, logo_url,
        phone_1, phone_2, address, working_hours, website, description, is_verified,
        city:cities(name),
        profile:profiles!user_id(display_name, created_at, city:cities(name))`
@@ -161,29 +160,13 @@ export default async function FirmaPage({
 
   return (
     <main>
-      {/* ── Cover image ── */}
-      <div className="w-full h-[140px] sm:h-[200px] bg-gray-200 relative">
-        {company.cover_image_url ? (
-          <Image
-            src={company.cover_image_url}
-            alt={`${company.company_name} cover`}
-            fill
-            className="object-cover"
-            sizes="100vw"
-            priority
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-r from-gray-200 to-gray-300" />
-        )}
-      </div>
-
       {/* ── Info bar ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
         <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5 pb-6 border-b border-[#EBEBEB]">
-          {/* Logo — overlaps cover */}
-          <div className="-mt-[50px] flex-shrink-0 z-10">
+          {/* Logo */}
+          <div className="flex-shrink-0">
             {company.logo_url ? (
-              <div className="relative w-[100px] h-[100px] rounded-xl overflow-hidden border-2 border-white bg-white shadow-md">
+              <div className="relative w-[100px] h-[100px] rounded-xl overflow-hidden border border-[#EBEBEB] bg-white shadow-sm">
                 <Image
                   src={company.logo_url}
                   alt={company.company_name}
@@ -193,7 +176,7 @@ export default async function FirmaPage({
                 />
               </div>
             ) : (
-              <div className="w-[100px] h-[100px] rounded-xl bg-white border-2 border-white shadow-md flex items-center justify-center">
+              <div className="w-[100px] h-[100px] rounded-xl bg-white border border-[#EBEBEB] shadow-sm flex items-center justify-center">
                 <Building2 size={40} className="text-gray-400" />
               </div>
             )}

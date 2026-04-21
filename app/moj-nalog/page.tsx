@@ -235,10 +235,6 @@ export default function MojNalogPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
   const logoInputRef = useRef<HTMLInputElement>(null)
-  const [coverPreview, setCoverPreview] = useState<string | null>(null)
-  const [coverFile, setCoverFile] = useState<File | null>(null)
-  const [coverUrl, setCoverUrl] = useState<string | null>(null)
-  const coverInputRef = useRef<HTMLInputElement>(null)
   const [compSaving, setCompSaving] = useState(false)
   const [compSuccess, setCompSuccess] = useState(false)
   const [compError, setCompError] = useState('')
@@ -395,8 +391,6 @@ export default function MojNalogPage() {
         })
         setLogoPreview(data.logo_url ?? null)
         setLogoUrl(data.logo_url ?? null)
-        setCoverPreview(data.cover_image_url ?? null)
-        setCoverUrl(data.cover_image_url ?? null)
       }
 
       setCompanyFetching(false)
@@ -694,16 +688,6 @@ export default function MojNalogPage() {
     setCompError('')
   }
 
-  function handleCoverChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const err = validateImageFile(file)
-    if (err) { setCompError(err); return }
-    setCoverFile(file)
-    setCoverPreview(URL.createObjectURL(file))
-    setCompError('')
-  }
-
   async function handleCompanySave(e: FormEvent) {
     e.preventDefault()
     setCompFieldErrors({})
@@ -741,36 +725,10 @@ export default function MojNalogPage() {
         setLogoFile(null)
       }
 
-      let newCoverUrl = coverUrl
-
-      if (coverFile && currentUser) {
-        const ext = coverFile.name.split('.').pop() ?? 'jpg'
-        const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('covers')
-          .upload(`${currentUser.id}/cover.${ext}`, coverFile, {
-            upsert: true, contentType: coverFile.type,
-          })
-
-        if (uploadError) {
-          setCompError('Greška pri uploadu cover slike. Pokušajte ponovo.')
-          return
-        }
-
-        const { data: { publicUrl } } = supabase.storage
-          .from('covers')
-          .getPublicUrl(uploadData.path)
-
-        newCoverUrl = publicUrl
-        setCoverPreview(publicUrl)
-        setCoverUrl(publicUrl)
-        setCoverFile(null)
-      }
-
       const result = await saveCompanyProfile({
         companyName: compForm.companyName.trim(),
         pib: compForm.pib.trim() || null,
         logoUrl: newLogoUrl,
-        coverImageUrl: newCoverUrl,
         phone1: compForm.phone1.trim() || null,
         phone2: compForm.phone2.trim() || null,
         address: compForm.address.trim() || null,
@@ -1620,47 +1578,6 @@ export default function MojNalogPage() {
                       accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={handleLogoChange}
-                    />
-                  </div>
-
-                  {/* Cover slika */}
-                  <div>
-                    <label className="block text-sm font-medium text-dark mb-2">
-                      Cover slika{' '}
-                      <span className="text-gray-400 font-normal">(opciono)</span>
-                    </label>
-                    <div
-                      onClick={() => coverInputRef.current?.click()}
-                      className="relative border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-primary/40 hover:bg-gray-50 transition-colors overflow-hidden"
-                    >
-                      {coverPreview ? (
-                        <>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={coverPreview}
-                            alt="Cover"
-                            className="w-full h-32 object-cover"
-                          />
-                          <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                            <span className="text-white text-sm font-medium">Promeni cover</span>
-                          </div>
-                        </>
-                      ) : (
-                        <div className="flex flex-col items-center justify-center py-8">
-                          <Upload size={24} className="text-gray-400 mb-2" />
-                          <p className="text-sm font-medium text-dark">Dodajte cover sliku</p>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            Preporučena veličina: 1280×200px. JPG, PNG ili WebP. Maks 2MB.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    <input
-                      ref={coverInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={handleCoverChange}
                     />
                   </div>
 

@@ -117,7 +117,6 @@ export async function saveCompanyProfile(
     companyName: string
     pib: string | null
     logoUrl: string | null
-    coverImageUrl: string | null
     phone1: string | null
     phone2: string | null
     address: string | null
@@ -139,7 +138,6 @@ export async function saveCompanyProfile(
         slug: slugify(companyData.companyName),
         pib: companyData.pib,
         logo_url: companyData.logoUrl,
-        cover_image_url: companyData.coverImageUrl,
         phone_1: companyData.phone1,
         phone_2: companyData.phone2,
         address: companyData.address,
