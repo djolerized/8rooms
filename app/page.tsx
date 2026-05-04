@@ -16,18 +16,11 @@ export const metadata: Metadata = {
       'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
     url: 'https://motooglasi.rs',
     type: 'website',
-    images: [
-      {
-        url: '/web-app-manifest-512x512.png',
-        width: 512,
-        height: 512,
-        alt: 'motooglasi.rs',
-      },
-    ],
+    images: ['/og-images/moto-oglasi-pocetna.png'],
   },
   twitter: {
-    card: 'summary',
-    images: ['/web-app-manifest-512x512.png'],
+    card: 'summary_large_image',
+    images: ['/og-images/moto-oglasi-pocetna.png'],
   },
 }
 

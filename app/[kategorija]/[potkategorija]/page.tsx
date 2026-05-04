@@ -12,6 +12,7 @@ import {
   CATEGORIES_WITH_BRAND_PAGES,
   getTypeFilterKey,
 } from '@/lib/constants'
+import { MOTOCIKLI_BRAND_CONTENT } from '@/lib/seo-content'
 
 const PER_PAGE = 12
 
@@ -59,6 +60,19 @@ function toListingCard(raw: RawListing): ListingCardListing {
     city: raw.city ?? { name: '' },
     primary_image: primaryImg ? { url: primaryImg.url } : null,
   }
+}
+
+const CATEGORY_OG_IMAGES: Record<string, string> = {
+  motocikli: '/og-images/moto-oglasi-motocikli.png',
+  skuteri: '/og-images/moto-oglasi-skuteri.png',
+  kvadovi: '/og-images/moto-oglasi-kvadovi.png',
+  'elektricna-vozila': '/og-images/moto-oglasi-elektricna-vozila.png',
+  kacige: '/og-images/moto-oglasi-kacige.png',
+  odeca: '/og-images/moto-oglasi-odeca.png',
+  obuca: '/og-images/moto-oglasi-obuca.png',
+  gume: '/og-images/moto-oglasi-gume.png',
+  delovi: '/og-images/moto-oglasi-delovi.png',
+  oprema: '/og-images/moto-oglasi-oprema.png',
 }
 
 function shufflePromoted(rawListings: RawListing[]) {
@@ -178,6 +192,8 @@ export async function generateMetadata({
 
     const title = `${typeInfo.name} na prodaju | motooglasi.rs`
     const description = `Oglasi za ${typeInfo.name.toLowerCase()} u kategoriji ${category.name.toLowerCase()}. Pronađi najbolje ponude na motooglasi.rs`
+    const ogImage =
+      CATEGORY_OG_IMAGES[params.kategorija] ?? '/og-images/moto-oglasi-pocetna.png'
 
     return {
       title,
@@ -187,6 +203,11 @@ export async function generateMetadata({
         description,
         url: `https://motooglasi.rs/${params.kategorija}/${params.potkategorija}`,
         type: 'website',
+        images: [{ url: ogImage, width: 1200, height: 630 }],
+      },
+      twitter: {
+        card: 'summary_large_image',
+        images: [ogImage],
       },
     }
   }
@@ -202,30 +223,16 @@ export async function generateMetadata({
     return { title: 'Stranica nije pronađena | motooglasi.rs' }
   }
 
-  const [{ count }, { data: ogListing }] = await Promise.all([
-    supabase
-      .from('listings')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'active')
-      .or('expires_at.is.null,expires_at.gt.now()')
-      .eq('category_id', category.id)
-      .eq('brand_id', brand.id),
-    supabase
-      .from('listings')
-      .select('listing_images(url)')
-      .eq('status', 'active')
-      .or('expires_at.is.null,expires_at.gt.now()')
-      .eq('category_id', category.id)
-      .eq('brand_id', brand.id)
-      .order('promoted_until', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single(),
-  ])
+  const { count } = await supabase
+    .from('listings')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
+    .eq('category_id', category.id)
+    .eq('brand_id', brand.id)
 
   const ogImage =
-    (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
-    'https://motooglasi.rs/og-default.jpg'
+    CATEGORY_OG_IMAGES[params.kategorija] ?? '/og-images/moto-oglasi-pocetna.png'
 
   const n = count ?? 0
   const isEmpty = n === 0
@@ -237,8 +244,22 @@ export async function generateMetadata({
     }
   }
 
-  const title = `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`
-  const description = `${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${brand.name} ${category.name.toLowerCase()}. Pronađi polovne i nove ${brand.name} modele na motooglasi.rs`
+  // Motocikli: custom SEO meta tagovi po brendu (sa fallback-om)
+  const isMotocikli = params.kategorija === 'motocikli'
+  const motoContent = isMotocikli
+    ? MOTOCIKLI_BRAND_CONTENT[params.potkategorija]
+    : undefined
+
+  const title = motoContent
+    ? motoContent.metaTitle
+    : isMotocikli
+      ? `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`
+      : `${brand.name} ${category.name.toLowerCase()} na prodaju | motooglasi.rs`
+  const description = motoContent
+    ? motoContent.metaDescription
+    : isMotocikli
+      ? `Kupite nov ili polovan ${brand.name} ${category.name.toLowerCase()}. Veliki izbor na motooglasi.rs`
+      : `${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${brand.name} ${category.name.toLowerCase()}. Pronađi polovne i nove ${brand.name} modele na motooglasi.rs`
 
   return {
     title,
@@ -250,6 +271,10 @@ export async function generateMetadata({
       url: `https://motooglasi.rs/${params.kategorija}/${params.potkategorija}`,
       type: 'website',
       images: [{ url: ogImage, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      images: [ogImage],
     },
   }
 }
@@ -467,6 +492,16 @@ export default async function PotkategorijaPage({
   if (searchParams.city) initialFilters.city = searchParams.city
   const hasFilters = Object.keys(initialFilters).length > 0
 
+  // Motocikli: custom H1 + paragraph po brend slug-u (sa fallback-om na "{brand} {kategorija}")
+  const isMotocikli = params.kategorija === 'motocikli'
+  const motoContent = isMotocikli
+    ? MOTOCIKLI_BRAND_CONTENT[params.potkategorija]
+    : undefined
+  const customH1 = isMotocikli
+    ? motoContent?.h1 ?? `${brand.name} ${category.name.toLowerCase()}`
+    : undefined
+  const customParagraph = motoContent?.paragraph
+
   return (
     <>
       <script
@@ -483,6 +518,8 @@ export default async function PotkategorijaPage({
         initialListings={initialListings}
         initialTotal={initialTotal}
         {...(hasFilters ? { initialFilters } : {})}
+        {...(customH1 ? { customH1 } : {})}
+        {...(customParagraph ? { customParagraph } : {})}
       />
     </>
   )

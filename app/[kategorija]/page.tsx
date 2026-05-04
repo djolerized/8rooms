@@ -6,6 +6,10 @@ import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import CategoryPage from '@/components/listings/CategoryPage'
 import { TYPE_SUBCATEGORY_SLUGS } from '@/lib/constants'
+import {
+  MOTOCIKLI_CATEGORY_CONTENT,
+  MOTOCIKLI_BRAND_TAG_CLOUD,
+} from '@/lib/seo-content'
 
 const PER_PAGE = 12
 
@@ -91,32 +95,39 @@ export async function generateMetadata({
     return { title: 'Kategorija nije pronađena | motooglasi.rs' }
   }
 
-  const [{ count }, { data: ogListing }] = await Promise.all([
-    supabase
-      .from('listings')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'active')
-      .or('expires_at.is.null,expires_at.gt.now()')
-      .eq('category_id', category.id),
-    supabase
-      .from('listings')
-      .select('listing_images(url)')
-      .eq('status', 'active')
-      .or('expires_at.is.null,expires_at.gt.now()')
-      .eq('category_id', category.id)
-      .order('promoted_until', { ascending: false, nullsFirst: false })
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single(),
-  ])
+  const { count } = await supabase
+    .from('listings')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'active')
+    .or('expires_at.is.null,expires_at.gt.now()')
+    .eq('category_id', category.id)
+
+  const ogImages: Record<string, string> = {
+    motocikli: '/og-images/moto-oglasi-motocikli.png',
+    skuteri: '/og-images/moto-oglasi-skuteri.png',
+    kvadovi: '/og-images/moto-oglasi-kvadovi.png',
+    'elektricna-vozila': '/og-images/moto-oglasi-elektricna-vozila.png',
+    kacige: '/og-images/moto-oglasi-kacige.png',
+    odeca: '/og-images/moto-oglasi-odeca.png',
+    obuca: '/og-images/moto-oglasi-obuca.png',
+    gume: '/og-images/moto-oglasi-gume.png',
+    delovi: '/og-images/moto-oglasi-delovi.png',
+    oprema: '/og-images/moto-oglasi-oprema.png',
+  }
 
   const ogImage =
-    (ogListing?.listing_images as unknown as { url: string }[])?.[0]?.url ??
-    'https://motooglasi.rs/og-default.jpg'
+    ogImages[params.kategorija] ?? '/og-images/moto-oglasi-pocetna.png'
 
   const n = count ?? 0
-  const title = `${category.name} na prodaju | motooglasi.rs`
-  const description = `Pogledaj ${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${category.name.toLowerCase()}. Kupuj i prodaj ${category.name.toLowerCase()} na motooglasi.rs`
+
+  // Motocikli kategorija: koristi custom SEO sadržaj
+  const isMotocikli = params.kategorija === 'motocikli'
+  const title = isMotocikli
+    ? MOTOCIKLI_CATEGORY_CONTENT.metaTitle
+    : `${category.name} na prodaju | motooglasi.rs`
+  const description = isMotocikli
+    ? MOTOCIKLI_CATEGORY_CONTENT.metaDescription
+    : `Pogledaj ${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${category.name.toLowerCase()}. Kupuj i prodaj ${category.name.toLowerCase()} na motooglasi.rs`
 
   return {
     title,
@@ -127,6 +138,10 @@ export async function generateMetadata({
       url: `https://motooglasi.rs/${params.kategorija}`,
       type: 'website',
       images: [{ url: ogImage, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      images: [ogImage],
     },
   }
 }
@@ -278,6 +293,13 @@ export default async function KategorijaPage({
         initialListings={initialListings}
         initialTotal={initialTotal}
         {...(Object.keys(urlFilters).length > 0 ? { initialFilters: urlFilters } : {})}
+        {...(params.kategorija === 'motocikli'
+          ? {
+              customH1: MOTOCIKLI_CATEGORY_CONTENT.h1,
+              customParagraph: MOTOCIKLI_CATEGORY_CONTENT.paragraph,
+              brandTagCloud: MOTOCIKLI_BRAND_TAG_CLOUD,
+            }
+          : {})}
       />
     </>
   )

@@ -30,6 +30,9 @@ interface CategoryPageProps {
   initialFilters?: Partial<FilterState>
   fixedApiParams?: Record<string, string>
   subcategoryMode?: 'brand' | 'type'
+  customH1?: string
+  customParagraph?: string
+  brandTagCloud?: Array<{ name: string; slug: string }>
 }
 
 // ─── Sorter ───────────────────────────────────────────────────────────────────
@@ -69,6 +72,9 @@ function CategoryPageInner({
   initialFilters,
   fixedApiParams,
   subcategoryMode,
+  customH1,
+  customParagraph,
+  brandTagCloud,
 }: CategoryPageProps) {
   const router = useRouter()
   const isTypeSubcategory = subcategoryMode === 'type' || TYPE_SUBCATEGORY_SLUGS.includes(categorySlug)
@@ -230,14 +236,45 @@ function CategoryPageInner({
         {/* ── Sadržaj ── */}
         <div className="flex-1 min-w-0">
 
+          {/* SEO blok: H1 + paragraph + tag cloud (samo kad je proslijeđen customH1) */}
+          {customH1 && (
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-[#1A1A1A] mb-3">
+                {customH1}
+              </h1>
+              {customParagraph && (
+                <div className="text-[#555] text-[15px] leading-relaxed max-w-3xl space-y-3">
+                  {customParagraph.split('\n\n').map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+                </div>
+              )}
+              {brandTagCloud && brandTagCloud.length > 0 && (
+                <div className="mt-5 flex flex-wrap gap-2">
+                  {brandTagCloud.map((b) => (
+                    <Link
+                      key={b.slug}
+                      href={`/${categorySlug}/${b.slug}`}
+                      className="border border-gray-300 rounded-full px-3 py-1 text-sm hover:border-primary hover:text-primary transition-colors"
+                    >
+                      {b.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Naslov + Toolbar */}
           <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-semibold text-[#1A1A1A]">
-                {brandName
-                  ? `${brandName} — ${categoryName}`
-                  : categoryName}
-              </h1>
+              {!customH1 && (
+                <h1 className="text-2xl font-semibold text-[#1A1A1A]">
+                  {brandName
+                    ? `${brandName} — ${categoryName}`
+                    : categoryName}
+                </h1>
+              )}
 
               {/* Mobilni filter dugme */}
               <button
