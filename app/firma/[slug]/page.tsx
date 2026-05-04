@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import type { ListingCardListing } from '@/components/listings/ListingCard'
 import FirmaClient from '@/components/firma/FirmaClient'
 import {
-  MapPin, Phone, Building2, BadgeCheck, ShoppingBag,
+  MapPin, Phone, Building2, BadgeCheck, ShoppingBag, Clock, Globe,
 } from 'lucide-react'
 
 export const revalidate = 0
@@ -230,6 +230,44 @@ export default async function FirmaPage({
           </div>
         </div>
       </div>
+
+      {/* ── Dodatne info ── */}
+      {(company.description || company.working_hours || company.website || company.pib) && (
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6">
+          <div className="space-y-3 pb-6 border-b border-[#EBEBEB]">
+            {company.description && (
+              <p className="text-base text-gray-700 whitespace-pre-line">
+                {company.description}
+              </p>
+            )}
+            {company.working_hours && (
+              <div className="flex items-start gap-2 text-sm text-gray-700">
+                <Clock size={15} className="flex-shrink-0 mt-0.5 text-[#717171]" />
+                <span className="whitespace-pre-line">{company.working_hours}</span>
+              </div>
+            )}
+            {company.website && (
+              <div className="flex items-center gap-2 text-sm">
+                <Globe size={15} className="flex-shrink-0 text-[#717171]" />
+                <a
+                  href={company.website.startsWith('http') ? company.website : `https://${company.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  {company.website}
+                </a>
+              </div>
+            )}
+            {company.pib && (
+              <div className="flex items-center gap-2 text-sm text-gray-700">
+                <span className="font-medium">PIB:</span>
+                <span>{company.pib}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Filter + grid ── */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
