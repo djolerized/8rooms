@@ -47,7 +47,7 @@ INSERT INTO global_settings (key, value, description) VALUES
    'Podrazumevana OG slika za stranice bez slike oglasa'),
 
   -- ── Homepage ────────────────────────────────────────────────
-  ('homepage_tagline',              'Najveći izbor motocikala na jednom mestu',
+  ('homepage_tagline',              'Oglasnik za motore, skutere, kvadove, električna vozila i prateću opremu.',
    'Tagline ispod glavnog naslova na naslovnoj stranici'),
 
   -- ── Pravni tekstovi ─────────────────────────────────────────

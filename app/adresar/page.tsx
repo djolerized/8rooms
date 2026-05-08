@@ -3,13 +3,22 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import AdresarClient, { type DirectoryEntry, type UserProfile } from '@/components/adresar/AdresarClient'
 
+const ADRESAR_OG = '/og-images/moto-oglasi-adresar.png'
+const ADRESAR_TITLE = 'Adresar'
+const ADRESAR_DESCRIPTION =
+  'Pronađite moto servis, prodavnicu, klub, vozila za rentiranje ili školu u svom gradu ili okolini. Sve na jednom mestu. Najveći poslovni moto adresar u Srbiji.'
+
 export const metadata: Metadata = {
-  title: 'Moto Adresar — Servisi, prodavnice i škole vožnje | motooglasi.rs',
-  description:
-    'Pronađi servis motocikala, prodavnicu, školu vožnje, rental ili prodavnicu opreme u Srbiji. Interaktivna mapa sa svim moto lokacijama.',
+  title: ADRESAR_TITLE,
+  description: ADRESAR_DESCRIPTION,
   openGraph: {
-    title: 'Moto Adresar | motooglasi.rs',
-    description: 'Interaktivna mapa servisnih radnji, prodavnica i škola vožnje u Srbiji.',
+    title: ADRESAR_TITLE,
+    description: ADRESAR_DESCRIPTION,
+    images: [{ url: ADRESAR_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [ADRESAR_OG],
   },
 }
 

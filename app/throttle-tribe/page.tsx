@@ -1,9 +1,22 @@
 import type { Metadata } from 'next'
 
+const TT_OG = '/og-images/moto-oglasi-throttle-tribe.png'
+const TT_TITLE = 'Throttle Tribe'
+const TT_DESCRIPTION =
+  'USKORO | Platforma za ljubitelje motora i drugih dvotočkaša | Povezivanje | Komunikacija | Moto rute | Grupne vožnje | Pomoć na putu'
+
 export const metadata: Metadata = {
-  title: 'Throttle Tribe | Platforma za ljubitelje motora i drugih dvotočkaša',
-  description:
-    'Povežite se sa hiljadama ljudi iz moto zajednice, pronađite saputnike za grupnu vožnju, dobijte pomoć na putu kada vam je potrebna',
+  title: TT_TITLE,
+  description: TT_DESCRIPTION,
+  openGraph: {
+    title: TT_TITLE,
+    description: TT_DESCRIPTION,
+    images: [{ url: TT_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [TT_OG],
+  },
 }
 
 export default function ThrottleTribePage() {

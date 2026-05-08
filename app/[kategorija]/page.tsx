@@ -7,8 +7,8 @@ import type { ListingCardListing } from '@/components/listings/ListingCard'
 import CategoryPage from '@/components/listings/CategoryPage'
 import { TYPE_SUBCATEGORY_SLUGS } from '@/lib/constants'
 import {
-  MOTOCIKLI_CATEGORY_CONTENT,
   MOTOCIKLI_BRAND_TAG_CLOUD,
+  CATEGORY_SEO,
 } from '@/lib/seo-content'
 
 const PER_PAGE = 12
@@ -95,39 +95,27 @@ export async function generateMetadata({
     return { title: 'Kategorija nije pronađena | motooglasi.rs' }
   }
 
-  const { count } = await supabase
-    .from('listings')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'active')
-    .or('expires_at.is.null,expires_at.gt.now()')
-    .eq('category_id', category.id)
+  const seo = CATEGORY_SEO[params.kategorija]
 
-  const ogImages: Record<string, string> = {
-    motocikli: '/og-images/moto-oglasi-motocikli.png',
-    skuteri: '/og-images/moto-oglasi-skuteri.png',
-    kvadovi: '/og-images/moto-oglasi-kvadovi.png',
-    'elektricna-vozila': '/og-images/moto-oglasi-elektricna-vozila.png',
-    kacige: '/og-images/moto-oglasi-kacige.png',
-    odeca: '/og-images/moto-oglasi-odeca.png',
-    obuca: '/og-images/moto-oglasi-obuca.png',
-    gume: '/og-images/moto-oglasi-gume.png',
-    delovi: '/og-images/moto-oglasi-delovi.png',
-    oprema: '/og-images/moto-oglasi-oprema.png',
+  const ogImage = seo?.ogImage ?? '/og-images/moto-oglasi-pocetna.png'
+
+  let title: string
+  let description: string
+
+  if (seo) {
+    title = seo.metaTitle
+    description = seo.metaDescription
+  } else {
+    const { count } = await supabase
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'active')
+      .or('expires_at.is.null,expires_at.gt.now()')
+      .eq('category_id', category.id)
+    const n = count ?? 0
+    title = `${category.name} na prodaju | motooglasi.rs`
+    description = `Pogledaj ${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${category.name.toLowerCase()}. Kupuj i prodaj ${category.name.toLowerCase()} na motooglasi.rs`
   }
-
-  const ogImage =
-    ogImages[params.kategorija] ?? '/og-images/moto-oglasi-pocetna.png'
-
-  const n = count ?? 0
-
-  // Motocikli kategorija: koristi custom SEO sadržaj
-  const isMotocikli = params.kategorija === 'motocikli'
-  const title = isMotocikli
-    ? MOTOCIKLI_CATEGORY_CONTENT.metaTitle
-    : `${category.name} na prodaju | motooglasi.rs`
-  const description = isMotocikli
-    ? MOTOCIKLI_CATEGORY_CONTENT.metaDescription
-    : `Pogledaj ${n} ${n === 1 ? 'oglas' : 'oglasa'} za ${category.name.toLowerCase()}. Kupuj i prodaj ${category.name.toLowerCase()} na motooglasi.rs`
 
   return {
     title,
@@ -293,11 +281,13 @@ export default async function KategorijaPage({
         initialListings={initialListings}
         initialTotal={initialTotal}
         {...(Object.keys(urlFilters).length > 0 ? { initialFilters: urlFilters } : {})}
-        {...(params.kategorija === 'motocikli'
+        {...(CATEGORY_SEO[params.kategorija]
           ? {
-              customH1: MOTOCIKLI_CATEGORY_CONTENT.h1,
-              customParagraph: MOTOCIKLI_CATEGORY_CONTENT.paragraph,
-              brandTagCloud: MOTOCIKLI_BRAND_TAG_CLOUD,
+              customH1: CATEGORY_SEO[params.kategorija].h1,
+              customParagraph: CATEGORY_SEO[params.kategorija].paragraph,
+              ...(params.kategorija === 'motocikli'
+                ? { brandTagCloud: MOTOCIKLI_BRAND_TAG_CLOUD }
+                : {}),
             }
           : {})}
       />

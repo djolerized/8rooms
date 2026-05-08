@@ -1,9 +1,22 @@
 import type { Metadata } from 'next'
 
+const MOTOZIN_OG = '/og-images/moto-oglasi-motozin.png'
+const MOTOZIN_TITLE = 'Motozin'
+const MOTOZIN_DESCRIPTION =
+  'USKORO | Moto magazin kakav su ljubitelji dvotočkaša dugo čekali | Vesti | Recenzije proizvoda | Intervjui | Saveti za početnike | Kolumne | Bezbednost'
+
 export const metadata: Metadata = {
-  title: 'Motozin | Moto magazin kakav su ljubitelji dvotočkaša dugo čekali',
-  description:
-    'Najnovije moto vesti, recenzije proizvoda, najave događaja, intervjui, korisne informacije i saveti za početnike',
+  title: MOTOZIN_TITLE,
+  description: MOTOZIN_DESCRIPTION,
+  openGraph: {
+    title: MOTOZIN_TITLE,
+    description: MOTOZIN_DESCRIPTION,
+    images: [{ url: MOTOZIN_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [MOTOZIN_OG],
+  },
 }
 
 export default function MotozinPage() {

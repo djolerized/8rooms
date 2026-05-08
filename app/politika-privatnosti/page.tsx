@@ -2,10 +2,23 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const PP_OG = "/og-images/moto-oglasi-politika-privatnosti.png";
+const PP_TITLE = "Politika privatnosti";
+const PP_DESCRIPTION =
+  "Saznajte kako platforma Moto oglasi rukuje vašim podacima. Koji podaci se prikupljaju i po kom pravnom osnovu. Bezbednost podataka i vaša prava.";
+
 export const metadata: Metadata = {
-  title: "Politika privatnosti | MotoOglasi.rs",
-  description:
-    "Politika privatnosti platforme MotoOglasi.rs — kako prikupljamo, koristimo i štitimo vaše lične podatke.",
+  title: PP_TITLE,
+  description: PP_DESCRIPTION,
+  openGraph: {
+    title: PP_TITLE,
+    description: PP_DESCRIPTION,
+    images: [{ url: PP_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [PP_OG],
+  },
 };
 
 async function getPrivacyHtml(): Promise<string> {

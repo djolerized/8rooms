@@ -6,21 +6,24 @@ import BannerSlot from '@/components/banners/BannerSlot'
 
 // ─── SEO ──────────────────────────────────────────────────────────────────────
 
+const HOME_OG_IMAGE = '/og-images/moto-oglasi-pocetna.png'
+const HOME_TITLE = 'Moto oglasi | Više od oglasnika | U službi moto zajednice'
+const HOME_DESCRIPTION =
+  'Sve na jednom mestu | Adresar | Novi i polovni dvotočkaši | Motocikli | Skuteri | Kvadovi | Električna vozila | Kacige | Odeća | Obuća | Gume | Delovi | Oprema'
+
 export const metadata: Metadata = {
-  title: 'motooglasi.rs — Oglasi za motocikle, opremu i delove u Srbiji',
-  description:
-    'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+  title: HOME_TITLE,
+  description: HOME_DESCRIPTION,
   openGraph: {
-    title: 'motooglasi.rs — Oglasi za motocikle, opremu i delove u Srbiji',
-    description:
-      'Kupi ili prodaj motocikl, kacigu, opremu i delove. Najveći srpski oglasnik za motocikliste.',
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     url: 'https://motooglasi.rs',
     type: 'website',
-    images: ['/og-images/moto-oglasi-pocetna.png'],
+    images: [{ url: HOME_OG_IMAGE, width: 1200, height: 630 }],
   },
   twitter: {
     card: 'summary_large_image',
-    images: ['/og-images/moto-oglasi-pocetna.png'],
+    images: [HOME_OG_IMAGE],
   },
 }
 
@@ -144,7 +147,9 @@ export default async function HomePage() {
       }
     : undefined
 
-  const tagline = heroMap.homepage_tagline || 'Najveći izbor motocikala na jednom mestu'
+  const tagline =
+    heroMap.homepage_tagline ||
+    'Oglasnik za motore, skutere, kvadove, električna vozila i prateću opremu.'
 
   return (
     <main>

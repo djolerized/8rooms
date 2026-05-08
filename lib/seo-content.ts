@@ -1,3 +1,11 @@
+export type CategorySeoContent = {
+  h1: string
+  paragraph: string
+  metaTitle: string
+  metaDescription: string
+  ogImage: string
+}
+
 export const MOTOCIKLI_CATEGORY_CONTENT = {
   h1: 'Motocikli',
   paragraph:
@@ -5,6 +13,97 @@ export const MOTOCIKLI_CATEGORY_CONTENT = {
   metaTitle: 'Polovni motori | Novi motori | Kupite ili prodajte motocikl',
   metaDescription:
     'Kupite nov ili polovan motocikl. Veliki izbor motora i motocikala iz čitave Srbije. Oglasite prodaju novog ili polovnog motora. Pravo mesto za vaš oglas.',
+}
+
+export const CATEGORY_SEO: Record<string, CategorySeoContent> = {
+  motocikli: {
+    h1: MOTOCIKLI_CATEGORY_CONTENT.h1,
+    paragraph: MOTOCIKLI_CATEGORY_CONTENT.paragraph,
+    metaTitle: MOTOCIKLI_CATEGORY_CONTENT.metaTitle,
+    metaDescription: MOTOCIKLI_CATEGORY_CONTENT.metaDescription,
+    ogImage: '/og-images/moto-oglasi-motocikli.png',
+  },
+  skuteri: {
+    h1: 'Skuteri',
+    paragraph:
+      'Kupite nov ili polovan skuter. Pronađite omiljeni brend i model skutera.\n\nProdajte nov ili polovan skuter brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovni skuteri | Novi skuteri | Kupite ili prodajte skuter',
+    metaDescription:
+      'Kupite nov ili polovan skuter. Veliki izbor skutera i mopeda iz čitave Srbije. Oglasite prodaju novog ili polovnog skutera. Pravo mesto za vaš oglas.',
+    ogImage: '/og-images/moto-oglasi-skuteri.png',
+  },
+  kvadovi: {
+    h1: 'Kvadovi',
+    paragraph:
+      'Kupite nov ili polovan kvad. Pronađite omiljeni brend i model kvada.\n\nProdajte nov ili polovan kvad brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovni kvadovi | Novi kvadovi | Kupite ili prodajte kvad',
+    metaDescription:
+      'Kupite nov ili polovan kvad. Veliki izbor kvadova i ATV-a iz čitave Srbije. Oglasite prodaju novog ili polovnog kvada. Pravo mesto za vaš oglas.',
+    ogImage: '/og-images/moto-oglasi-kvadovi.png',
+  },
+  'elektricna-vozila': {
+    h1: 'Električna vozila',
+    paragraph:
+      'Kupite nov ili polovan električni motor, skuter, tricikl, kvad, trotinet ili bicikl.\n\nProdajte novo ili polovno električno vozilo. Brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Nova i polovna električna vozila | Kupite ili prodajte',
+    metaDescription:
+      'Kupite nov ili polovan električni motor, skuter, tricikl, kvad, trotinet ili bicikl. Oglasite prodaju novog ili polovnog električnog vozila.',
+    ogImage: '/og-images/moto-oglasi-elektricna-vozila.png',
+  },
+  kacige: {
+    h1: 'Kacige',
+    paragraph:
+      'Kupite novu ili polovnu kacigu. Pronađite omiljeni brend i model kacige.\n\nProdajte novu ili polovnu kacigu brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovne kacige | Nove kacige | Kupite ili prodajte kacigu',
+    metaDescription:
+      'Kupite novu ili polovnu kacigu. Veliki izbor kaciga iz čitave Srbije. Oglasite prodaju nove ili polovne kacige. Pravo mesto za vaš oglas.',
+    ogImage: '/og-images/moto-oglasi-kacige.png',
+  },
+  odeca: {
+    h1: 'Odeća',
+    paragraph:
+      'Kupite novu ili polovnu moto jaknu, pantalone, rukavice, pojas ili aktivni veš.\n\nProdajte novu ili polovnu odeću. Brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovna odeća | Nova odeća | Kupite ili prodajte odeću',
+    metaDescription:
+      'Kupite novu ili polovnu moto jaknu, pantalone, rukavice, pojas ili aktivni veš. Oglasite prodaju nove ili polovne moto odeće.',
+    ogImage: '/og-images/moto-oglasi-odeca.png',
+  },
+  obuca: {
+    h1: 'Obuća',
+    paragraph:
+      'Kupite novu ili polovnu moto obuću. Pronađite omiljeni brend i tip obuće.\n\nProdajte novu ili polovnu obuću brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovna obuća | Nova obuća | Kupite ili prodajte obuću',
+    metaDescription:
+      'Kupite novu ili polovnu moto obuću. Veliki izbor moto obuće iz čitave Srbije. Oglasite prodaju nove ili polovne moto obuće. Pravo mesto za vaš oglas.',
+    ogImage: '/og-images/moto-oglasi-obuca.png',
+  },
+  gume: {
+    h1: 'Gume',
+    paragraph:
+      'Kupite nove ili polovne moto gume. Pronađite omiljeni brend i model gume.\n\nProdajte nove ili polovne moto gume. Brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovna obuća | Nova obuća | Kupite ili prodajte obuću',
+    metaDescription:
+      'Kupite nove ili polovne moto gume. Veliki izbor moto guma iz čitave Srbije. Oglasite prodaju novih ili polovnih moto guma. Pravo mesto za vaš oglas.',
+    ogImage: '/og-images/moto-oglasi-gume.png',
+  },
+  delovi: {
+    h1: 'Delovi',
+    paragraph:
+      'Kupite nove ili polovne moto delove. Pronađite delove za vaš brend i model vozila.\n\nProdajte nove ili polovne moto delove. Brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Polovni delovi | Novi delovi | Kupite ili prodajte delove',
+    metaDescription:
+      'Kupite nove ili polovne moto delove. Veliki izbor moto delova iz čitave Srbije. Oglasite prodaju novih ili polovnih moto delova. Pravo mesto za vaš oglas.',
+    ogImage: '/og-images/moto-oglasi-delovi.png',
+  },
+  oprema: {
+    h1: 'Oprema',
+    paragraph:
+      'Kupite novu ili polovnu moto opremu. Pronađite opremu za vaš brend i model vozila.\n\nProdajte novu ili polovnu moto opremu. Brzo i jednostavno. Pravo mesto za vaš oglas.',
+    metaTitle: 'Nova i polovna moto oprema | Kupite ili prodajte moto opremu',
+    metaDescription:
+      'Kupite novu ili polovnu navigaciju, kofere, uređaje za komunikaciju, sigurnosne brave i zaštitu za motor. Oglasite prodaju nove ili polovne moto opreme.',
+    ogImage: '/og-images/moto-oglasi-oprema.png',
+  },
 }
 
 export const MOTOCIKLI_BRAND_TAG_CLOUD: Array<{ name: string; slug: string }> = [

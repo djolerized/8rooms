@@ -2,10 +2,23 @@ import Link from "next/link";
 import { Metadata } from "next";
 import KontaktForm from "./KontaktForm";
 
+const KONTAKT_OG = "/og-images/moto-oglasi-kontakt.png";
+const KONTAKT_TITLE = "Kontakt";
+const KONTAKT_DESCRIPTION =
+  "Otvoreni smo za sve vaše sugestije, komentare i kritike. Možete nam pisati na email ili nam se obratiti preko kontakt forme.";
+
 export const metadata: Metadata = {
-  title: "Kontakt | MotoOglasi.rs",
-  description:
-    "Kontaktirajte tim MotoOglasi.rs — pošaljite nam poruku ili nas kontaktirajte putem emaila.",
+  title: KONTAKT_TITLE,
+  description: KONTAKT_DESCRIPTION,
+  openGraph: {
+    title: KONTAKT_TITLE,
+    description: KONTAKT_DESCRIPTION,
+    images: [{ url: KONTAKT_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [KONTAKT_OG],
+  },
 };
 
 export default function KontaktPage() {

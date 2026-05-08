@@ -436,7 +436,7 @@ export default function HeroSearch({ categories, cities, initialCount, onCategor
             <span className="text-[#E86517]">{heroH1?.highlight ?? 'savršen motocikl'}</span>{' '}
             {heroH1?.line2 ?? 'u Srbiji'}
           </h1>
-          <p className="text-lg text-[#717171]">{tagline ?? 'Najveći izbor motocikala na jednom mestu'}</p>
+          <p className="text-lg text-[#717171]">{tagline ?? 'Oglasnik za motore, skutere, kvadove, električna vozila i prateću opremu.'}</p>
         </div>
 
         {/* Filter box */}

@@ -2,10 +2,23 @@ import Link from "next/link";
 import { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const UK_OG = "/og-images/moto-oglasi-uslovi-koriscenja.png";
+const UK_TITLE = "Uslovi korišćenja";
+const UK_DESCRIPTION =
+  "Saznajte Uslove korišćenja platforme Moto oglasi. Šta je dozvoljeno a šta nije dozvoljeno. Jasna pravila za normalno i neometano funkcionisanje Moto oglasa.";
+
 export const metadata: Metadata = {
-  title: "Uslovi korišćenja | MotoOglasi.rs",
-  description:
-    "Uslovi korišćenja platforme MotoOglasi.rs — pravila, obaveze korisnika i politika oglašavanja.",
+  title: UK_TITLE,
+  description: UK_DESCRIPTION,
+  openGraph: {
+    title: UK_TITLE,
+    description: UK_DESCRIPTION,
+    images: [{ url: UK_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [UK_OG],
+  },
 };
 
 async function getTermsHtml(): Promise<string> {

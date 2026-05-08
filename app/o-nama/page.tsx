@@ -1,10 +1,23 @@
 import Link from "next/link";
 import { Metadata } from "next";
 
+const ONAMA_OG = "/og-images/moto-oglasi-onama.png";
+const ONAMA_TITLE = "O nama";
+const ONAMA_DESCRIPTION =
+  "Saznajte više o nama, koje su mogućnosti platforme Moto oglasi i šta nas izdvaja od drugih. Planovi za dalji razvoj u skladu sa potrebama moto zajednice.";
+
 export const metadata: Metadata = {
-  title: "O nama | MotoOglasi.rs",
-  description:
-    "Saznajte više o platformi MotoOglasi.rs — specijalizovanom oglasnom mestu za motocikle, opremu i delove u Srbiji.",
+  title: ONAMA_TITLE,
+  description: ONAMA_DESCRIPTION,
+  openGraph: {
+    title: ONAMA_TITLE,
+    description: ONAMA_DESCRIPTION,
+    images: [{ url: ONAMA_OG, width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: [ONAMA_OG],
+  },
 };
 
 export default function ONamaPage() {
